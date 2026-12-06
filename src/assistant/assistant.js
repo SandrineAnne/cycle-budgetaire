@@ -238,6 +238,16 @@
       }
     }
     const res = fiche ? [{ fiche }] : chercher(IDX, question);
+    // aucune fiche : la question nomme peut-être une ligne du budget (« électricité », « piscine »)
+    if (!res.length && !fiche && typeof C.chiffres === 'function') {
+      let rf = null; try { rf = C.chiffres(question, { force: true }); } catch (e) { rf = null; }
+      if (rf && !rf.faible) {
+        const m = bulle('asst-bot asst-chiffres', rf.html);   // nosec : HTML construit par l'application avec esc()
+        (rf.actions || []).forEach(x => action(m, x.libelle, () => { fermer(); x.fn(); }));
+        avis(m, question, 'chiffres');
+        return;
+      }
+    }
     if (!res.length) {
       noter('sans', question);
       const m = bulle('asst-bot', '<p>Je n\'ai pas trouvé de réponse à cette question dans le guide. Essayez avec d\'autres mots (par exemple « sauvegarder », « rapport », « commission »), ou :</p>');

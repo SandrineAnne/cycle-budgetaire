@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.12.0';
+  const APP_VERSION = '1.12.1';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -355,7 +355,7 @@
     const t = tiroir('Importer : vérifier les colonnes',
       (modele ? '<div class="ok"><b>Modèle reconnu</b> (' + esc(modele.nom || nomFichier) + ', ' + esc(modele.le || '') + ') : les colonnes sont réglées comme la dernière fois.</div>' : '<p>L’outil a reconnu les colonnes de <b>' + esc(nomFichier) + '</b>. Vérifiez chaque choix (ligne d’en-tête : n° ' + (h0 + 1) + (F0.nom ? ', feuille « ' + esc(F0.nom) + ' »' : '') + ').</p>') +
       (feuilles.length > 1 ? '<fieldset class="gimp"><legend>Feuilles à importer</legend>' + feuilles.map((F, k) => '<label><input type="checkbox" class="g-f" value="' + k + '"' + (C.detecterEntete(F.lignes) >= 0 ? ' checked' : '') + '> ' + esc(F.nom || 'Feuille ' + (k + 1)) + ' <span class="cell-small">(' + F.lignes.length + ' lignes)</span></label>').join('') + '</fieldset>' : '') +
-      '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
+      '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(GEN && ch.id === 'dm' ? 'Décision modificative ou budget supplémentaire' : ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
       '<div class="gimp-grille"><label>Exercice (année du budget)<input type="number" id="g-annee" min="2000" max="2100" value="' + esc(map.$annee || new Date().getFullYear()) + '"></label>' +
       '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((modele && modele.nom) || '') + '" placeholder="ex. Commune de …, budget principal"></label></div>' +
       '<fieldset class="gimp"><legend>Cartes en haut de l’écran</legend>' +
@@ -637,14 +637,15 @@
   })();
 
   /* RG-29 : réponses de l'assistant sur les chiffres chargés — calcul local (C.interrogerChiffres), rien ne sort du poste */
-  function repondreChiffres(question) {
-    if (!EX) return C.interrogerChiffres(question, [], {}, {}) ? { html: '<p>Je peux répondre sur les chiffres une fois la requête chargée : déposez la requête « détail crédits annuels » ou chargez vos données.</p>' } : null;
-    const r = C.interrogerChiffres(question, LIG, entries, { N: Nn(), com: S.com, av: AV(), seuil: S.seuil });
+  function repondreChiffres(question, opt) {
+    opt = opt || {};
+    if (!EX) return opt.force ? null : C.interrogerChiffres(question, [], {}, {}) ? { html: '<p>Je peux répondre sur les chiffres une fois la requête chargée : déposez la requête « détail crédits annuels » ou chargez vos données.</p>' } : null;
+    const r = C.interrogerChiffres(question, LIG, entries, { N: Nn(), com: S.com, av: AV(), seuil: S.seuil, elargir: GEN, force: !!opt.force });
     if (!r) return null;
     const portee = perim(r.com) + ' · ' + (r.sens === 'D' ? 'dépenses' : 'recettes') +
-      (r.sec === 'investissement' ? ' d’investissement' : r.sec === 'fonctionnement' ? ' de fonctionnement' : '') + (r.sujet.length ? ' · lignes contenant « ' + r.sujet.join(' ') + ' »' + (r.approche ? ' (au moins un des mots)' : '') : '');
-    let h = '<p class="asst-portee">' + esc(portee) + '</p>';
-    if (r.vide) return { faible: true, sujet: r.sujet, html: h + '<p>Aucune ligne ne correspond. ' + (GEN ? 'Essayez un autre mot, ou choisissez une autre carte en haut de l’écran.' : 'Essayez un autre mot, ou une autre commission (« … en commission D »).') + '</p>' };
+      (r.sec === 'investissement' ? ' d’investissement' : r.sec === 'fonctionnement' ? ' de fonctionnement' : '') + (r.comptes && r.comptes.length ? ' · compte' + (r.comptes.length > 1 ? 's ' : ' ') + r.comptes.join(', ') : '') + (r.sujet.length ? ' · lignes contenant « ' + r.sujet.join(' ') + ' »' + (r.approche ? ' (au moins un des mots)' : '') : '');
+    let h = '<p class="asst-portee">' + esc(portee) + '</p>' + (r.elargi ? '<p class="asst-pied">Rien sur la carte affichée : réponse cherchée dans tout le budget.</p>' : '');
+    if (r.vide) return { faible: true, sujet: r.sujet, html: h + '<p>Aucune ligne ne correspond. ' + (r.comptes && r.comptes.length && !LIG.some(l => r.comptes.some(n => String(l.ac || '').startsWith(n))) ? 'Ce compte n’est pas dans le fichier chargé.' : GEN ? 'Essayez un autre mot, ou choisissez une autre carte en haut de l’écran.' : 'Essayez un autre mot, ou une autre commission (« … en commission D »).') + '</p>' };
     const t = r.total, kv = (l, v, sub) => '<div class="asst-kv"><span>' + esc(l) + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     const li = (v, droite) => '<li><span>' + esc(v.nl) + (r.com === 'all' && v.com ? ' <small>(' + esc(v.com) + ')</small>' : '') + '</span><b>' + droite + '</b></li>';
     const liste = (titre, f) => r.lignes.length ? '<p class="asst-st">' + titre + '</p><ol class="asst-liste">' + r.lignes.map(v => li(v, f(v))).join('') + '</ol>' + (r.nLignes > r.lignes.length ? '<p class="asst-pied">… et ' + (r.nLignes - r.lignes.length) + ' autre(s) ligne(s).</p>' : '') : '';
@@ -890,7 +891,7 @@
     const L = lignesVue(), sens = S.sens, t = C.agreger(L, entries)[sens];
     const av = AV();
     const al = L.filter(l => actif(l, sens) && C.alerteSuivi(l.m[sens], av, S.seuil));
-    let h = '<div class="titre"><h2>Suivi ' + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (EX.ouverture ? 'en attendant la première requête ' + Nn() : 'au ' + jour(EX.dateArrete) + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '')) + '</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
+    let h = '<div class="titre"><h2>' + (GEN ? 'Exécution ' : 'Suivi ') + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (EX.ouverture ? 'en attendant la première requête ' + Nn() : 'au ' + jour(EX.dateArrete) + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '')) + '</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
     const aRef = REF && REF.N === Nn() - 1;
     h += bandeauOuverture('Le consommé ' + Nn() + ' démarrera avec elle.');
     if (!aRef && GEN) { if (!LIG.some(l => l.m.D.r1 || l.m.R.r1)) h += '<div class="note-ref" role="note"><b>Pour comparer avec ' + N1() + '</b>, ajoutez le réalisé ' + N1() + ' : déposez la balance comptable DGFiP de ' + N1() + ' (bouton « Importer un fichier »).</div>'; }
@@ -923,7 +924,7 @@
     const L = lignesVue(), A = C.agreger(lignesCom(), entries), sens = S.sens, t = C.agreger(L, entries)[sens];
     const parSec = sec => C.agreger(lignesCom().filter(l => l.sec === sec), entries);
     const sf = parSec('fonctionnement'), si = parSec('investissement');
-    let h = '<div class="titre"><h2>Décision modificative ' + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">besoins en plus ou en moins par rapport au voté, justifiés</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
+    let h = '<div class="titre"><h2>' + (GEN ? 'Ajustements ' : 'Décision modificative ') + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (GEN ? 'décision modificative ou budget supplémentaire : ' : '') + 'besoins en plus ou en moins par rapport au voté, justifiés</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
     const solde = A.soldeDM;
     h += '<div class="kpis" data-tuto="chiffres">' +
       kpi('DM en dépenses', '<span class="' + cls(A.D.dm, 'D') + '">' + Ms(A.D.dm) + '</span>', 'voté après DM : ' + M(A.D.apresDM), 'var(--saumon)') +

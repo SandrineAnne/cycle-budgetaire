@@ -1416,9 +1416,15 @@
     o = o || {};
     const q = sa(question).replace(/[’']/g, ' ');
     if (/\b(comment|pourquoi|a quoi|faut[- ]il|ou (je|se|sont|est|trouver|mettre)|qu est[- ]ce)\b/.test(q)) return null;   // question d'aide
-    if (!/\b(combien|montants?|totale?s?|budgets?|chiffres?|sommes?|evolution|hausses?|baisses?|augment\w*|diminu\w*|plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top|reste|restant|disponibles?|consomm\w*|taux|realise|engage|depass\w*|surveiller|alertes?|retard)\b/.test(q)) return null;
+    // un numéro de compte présent dans les lignes chargées (« 60612 », « compte 2313 ») suffit à poser une question chiffrée
+    const nums = q.match(/\b\d{3,7}\b/g) || [];
+    const comptes = nums.filter(n => lignes.some(l => String(l.ac || '').startsWith(n)));
+    (q.match(/\bcomptes?\s+(\d{3,7})\b/g) || []).map(x => x.replace(/\D/g, '')).forEach(n => { if (lignes.length && !comptes.includes(n)) comptes.push(n); });   // « compte 2313 » absent du fichier : on le dit
+    if (!o.force && !comptes.length && !/\b(combien|montants?|totale?s?|budgets?|chiffres?|sommes?|evolution|hausses?|baisses?|augment\w*|diminu\w*|plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top|reste|restant|disponibles?|consomm\w*|taux|realise|engage|depass\w*|surveiller|alertes?|retard)\b/.test(q)) return null;
     const N = o.N || 0, Np = N + 1;
-    const mc = q.match(/\bcommission\s+([a-g])\b/), com = mc ? mc[1].toUpperCase() : (/\b(tout le )?departement\b/.test(q) ? 'all' : (o.com || 'all'));
+    const mc = q.match(/\bcommission\s+([a-g])\b/);
+    const toutBudget = /\b(tout|toute|tous|toutes|ensemble)\s+(le|la|les|du|de la)\s+(budgets?|collectivite|departement|cartes?)\b|\bdepartement\b/.test(q);
+    const comExplicite = !!mc || toutBudget, com0 = mc ? mc[1].toUpperCase() : (toutBudget ? 'all' : (o.com || 'all'));
     const sec = /\binvestissement/.test(q) ? 'investissement' : (/\bfonctionnement/.test(q) ? 'fonctionnement' : 'all');
     const sens = /\brecettes?\b/.test(q) ? 'R' : 'D';
     const type = /\b(surveiller|alertes?|depass\w*|retard)\b/.test(q) ? 'alertes'
@@ -1427,17 +1433,29 @@
       : /\b(reste|restant|disponibles?)\b/.test(q) ? 'dispo' : /\b(consomm\w*|taux|realise|engage)\b/.test(q) ? 'conso'
       : /\bevolution\b/.test(q) ? 'evolution' : 'montant';
     const sujet = q.replace(/\bcommission\s+[a-g]\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ')
-      .filter(m => m.length >= 3 && !MOTS_OUTIL.has(m) && !/^(19|20)\d\d$/.test(m));
+      .filter(m => m.length >= 3 && !MOTS_OUTIL.has(m) && m !== 'compte' && m !== 'comptes' && !comptes.includes(m) && !/^(19|20)\d\d$/.test(m) && !/^(collectivite|cartes?)$/.test(m));
+    if (o.force && !sujet.length && !comptes.length) return null;
     const racineS = m => m.length > 4 ? m.replace(/(es|s|x)$/, '') : m;
     const texte = l => sa([l.nl, l.theme && l.theme.lab, l.acL, l.ac, l.pol, l.polL, l.dir, l.svc, (l.cles || []).join(' ')].concat((l.details || []).map(d => d.nl)).join(' '));
-    let L = lignes.filter(l => (com === 'all' || l.com === com) && (sec === 'all' || l.sec === sec));
-    let approche = false;
-    if (sujet.length) {
-      const tous = L.filter(l => { const t = texte(l); return sujet.every(m => t.includes(racineS(m))); });
-      if (tous.length) L = tous;
-      else { L = L.filter(l => { const t = texte(l); return sujet.some(m => m.length >= 4 && t.includes(racineS(m))); }); approche = true; }
+    const filtrer = c => {
+      let X = lignes.filter(l => (c === 'all' || l.com === c) && (sec === 'all' || l.sec === sec));
+      if (comptes.length) X = X.filter(l => comptes.some(n => String(l.ac || '').startsWith(n)));
+      let ap = false;
+      if (sujet.length) {
+        const tous = X.filter(l => { const t = texte(l); return sujet.every(m => t.includes(racineS(m))); });
+        if (tous.length) X = tous;
+        else { X = X.filter(l => { const t = texte(l); return sujet.some(m => m.length >= 4 && t.includes(racineS(m))); }); ap = true; }
+      }
+      return { X, ap };
+    };
+    let com = com0, { X: L, ap: approche } = filtrer(com), elargi = false;
+    // rien sur la carte affichée : on cherche dans tout le budget (si l'application le permet), et on le dit
+    if (o.elargir && !comExplicite && com !== 'all' && (sujet.length || comptes.length) && (!L.length || approche)) {
+      const r2 = filtrer('all');
+      if (r2.X.length && (!r2.ap || !L.length)) { com = 'all'; L = r2.X; approche = r2.ap; elargi = true; }
     }
-    const res = { type, com, sec, sens, sujet, approche, N, Np, n: L.length, filtre: { q: sujet.join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
+    if (o.force && (!L.length || approche)) return null;   // question sans mot chiffré : seulement si des lignes correspondent vraiment
+    const res = { type, com, sec, sens, sujet, comptes, elargi, approche, N, Np, n: L.length, filtre: { q: sujet.concat(comptes).join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
     if (!L.length) return Object.assign(res, { vide: true });
     const a = agreger(L, entries)[sens];
     res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: a.vo - a.en, n: a.n };

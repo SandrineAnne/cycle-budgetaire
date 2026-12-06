@@ -730,13 +730,13 @@ body.replie .pp{display:none}
 <div id="aide-zone"></div>
 <div id="app" tabindex="-1"></div>
 <footer class="pied">
-  Budget et exécution — collectivités v1.12.0 · fichier local : aucune donnée n'est transmise · réglages livrés : Réglages de départ de la version collectivité (créés à l’import)
+  Budget et exécution — collectivités v1.12.1 · fichier local : aucune donnée n'est transmise · réglages livrés : Réglages de départ de la version collectivité (créés à l’import)
   <details><summary>Accessibilité : non conforme</summary><p>Cet outil n'a pas fait l'objet d'un audit d'accessibilité : il est donc déclaré non conforme. Il a été conçu pour être utilisable au clavier, avec un lecteur d'écran et en zoom 200 %.</p></details>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="synth" aria-hidden="true"></section>
 <script>
-window.CB_VERSION = '1.12.0';
+window.CB_VERSION = '1.12.1';
 window.CB_PROFIL = {"id": "budget-collectivite", "nom": "Budget et exécution — collectivités", "ns": "cbcol-", "signataire": "", "organisation": "Collectivité", "conseil": "Conseil", "departement": "", "generique": true};
 window.CB_LOGO = '';
 window.CB_REGLAGES = {"format": "cycle-budgetaire-reglages", "version": 1, "source": "Réglages de départ de la version collectivité (créés à l’import)", "commissions": [], "regles": [], "lignes": [], "themes": {}};
@@ -2164,9 +2164,15 @@ window.CB_PLAN_M57 = {"10": "DOTATIONS, FONDS DIVERS ET RÉSERVES", "102": "Dota
     o = o || {};
     const q = sa(question).replace(/[’']/g, ' ');
     if (/\b(comment|pourquoi|a quoi|faut[- ]il|ou (je|se|sont|est|trouver|mettre)|qu est[- ]ce)\b/.test(q)) return null;   // question d'aide
-    if (!/\b(combien|montants?|totale?s?|budgets?|chiffres?|sommes?|evolution|hausses?|baisses?|augment\w*|diminu\w*|plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top|reste|restant|disponibles?|consomm\w*|taux|realise|engage|depass\w*|surveiller|alertes?|retard)\b/.test(q)) return null;
+    // un numéro de compte présent dans les lignes chargées (« 60612 », « compte 2313 ») suffit à poser une question chiffrée
+    const nums = q.match(/\b\d{3,7}\b/g) || [];
+    const comptes = nums.filter(n => lignes.some(l => String(l.ac || '').startsWith(n)));
+    (q.match(/\bcomptes?\s+(\d{3,7})\b/g) || []).map(x => x.replace(/\D/g, '')).forEach(n => { if (lignes.length && !comptes.includes(n)) comptes.push(n); });   // « compte 2313 » absent du fichier : on le dit
+    if (!o.force && !comptes.length && !/\b(combien|montants?|totale?s?|budgets?|chiffres?|sommes?|evolution|hausses?|baisses?|augment\w*|diminu\w*|plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top|reste|restant|disponibles?|consomm\w*|taux|realise|engage|depass\w*|surveiller|alertes?|retard)\b/.test(q)) return null;
     const N = o.N || 0, Np = N + 1;
-    const mc = q.match(/\bcommission\s+([a-g])\b/), com = mc ? mc[1].toUpperCase() : (/\b(tout le )?departement\b/.test(q) ? 'all' : (o.com || 'all'));
+    const mc = q.match(/\bcommission\s+([a-g])\b/);
+    const toutBudget = /\b(tout|toute|tous|toutes|ensemble)\s+(le|la|les|du|de la)\s+(budgets?|collectivite|departement|cartes?)\b|\bdepartement\b/.test(q);
+    const comExplicite = !!mc || toutBudget, com0 = mc ? mc[1].toUpperCase() : (toutBudget ? 'all' : (o.com || 'all'));
     const sec = /\binvestissement/.test(q) ? 'investissement' : (/\bfonctionnement/.test(q) ? 'fonctionnement' : 'all');
     const sens = /\brecettes?\b/.test(q) ? 'R' : 'D';
     const type = /\b(surveiller|alertes?|depass\w*|retard)\b/.test(q) ? 'alertes'
@@ -2175,17 +2181,29 @@ window.CB_PLAN_M57 = {"10": "DOTATIONS, FONDS DIVERS ET RÉSERVES", "102": "Dota
       : /\b(reste|restant|disponibles?)\b/.test(q) ? 'dispo' : /\b(consomm\w*|taux|realise|engage)\b/.test(q) ? 'conso'
       : /\bevolution\b/.test(q) ? 'evolution' : 'montant';
     const sujet = q.replace(/\bcommission\s+[a-g]\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ')
-      .filter(m => m.length >= 3 && !MOTS_OUTIL.has(m) && !/^(19|20)\d\d$/.test(m));
+      .filter(m => m.length >= 3 && !MOTS_OUTIL.has(m) && m !== 'compte' && m !== 'comptes' && !comptes.includes(m) && !/^(19|20)\d\d$/.test(m) && !/^(collectivite|cartes?)$/.test(m));
+    if (o.force && !sujet.length && !comptes.length) return null;
     const racineS = m => m.length > 4 ? m.replace(/(es|s|x)$/, '') : m;
     const texte = l => sa([l.nl, l.theme && l.theme.lab, l.acL, l.ac, l.pol, l.polL, l.dir, l.svc, (l.cles || []).join(' ')].concat((l.details || []).map(d => d.nl)).join(' '));
-    let L = lignes.filter(l => (com === 'all' || l.com === com) && (sec === 'all' || l.sec === sec));
-    let approche = false;
-    if (sujet.length) {
-      const tous = L.filter(l => { const t = texte(l); return sujet.every(m => t.includes(racineS(m))); });
-      if (tous.length) L = tous;
-      else { L = L.filter(l => { const t = texte(l); return sujet.some(m => m.length >= 4 && t.includes(racineS(m))); }); approche = true; }
+    const filtrer = c => {
+      let X = lignes.filter(l => (c === 'all' || l.com === c) && (sec === 'all' || l.sec === sec));
+      if (comptes.length) X = X.filter(l => comptes.some(n => String(l.ac || '').startsWith(n)));
+      let ap = false;
+      if (sujet.length) {
+        const tous = X.filter(l => { const t = texte(l); return sujet.every(m => t.includes(racineS(m))); });
+        if (tous.length) X = tous;
+        else { X = X.filter(l => { const t = texte(l); return sujet.some(m => m.length >= 4 && t.includes(racineS(m))); }); ap = true; }
+      }
+      return { X, ap };
+    };
+    let com = com0, { X: L, ap: approche } = filtrer(com), elargi = false;
+    // rien sur la carte affichée : on cherche dans tout le budget (si l'application le permet), et on le dit
+    if (o.elargir && !comExplicite && com !== 'all' && (sujet.length || comptes.length) && (!L.length || approche)) {
+      const r2 = filtrer('all');
+      if (r2.X.length && (!r2.ap || !L.length)) { com = 'all'; L = r2.X; approche = r2.ap; elargi = true; }
     }
-    const res = { type, com, sec, sens, sujet, approche, N, Np, n: L.length, filtre: { q: sujet.join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
+    if (o.force && (!L.length || approche)) return null;   // question sans mot chiffré : seulement si des lignes correspondent vraiment
+    const res = { type, com, sec, sens, sujet, comptes, elargi, approche, N, Np, n: L.length, filtre: { q: sujet.concat(comptes).join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
     if (!L.length) return Object.assign(res, { vide: true });
     const a = agreger(L, entries)[sens];
     res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: a.vo - a.en, n: a.n };
@@ -3081,6 +3099,16 @@ window.CB_PLAN_M57 = {"10": "DOTATIONS, FONDS DIVERS ET RÉSERVES", "102": "Dota
       }
     }
     const res = fiche ? [{ fiche }] : chercher(IDX, question);
+    // aucune fiche : la question nomme peut-être une ligne du budget (« électricité », « piscine »)
+    if (!res.length && !fiche && typeof C.chiffres === 'function') {
+      let rf = null; try { rf = C.chiffres(question, { force: true }); } catch (e) { rf = null; }
+      if (rf && !rf.faible) {
+        const m = bulle('asst-bot asst-chiffres', rf.html);   // nosec : HTML construit par l'application avec esc()
+        (rf.actions || []).forEach(x => action(m, x.libelle, () => { fermer(); x.fn(); }));
+        avis(m, question, 'chiffres');
+        return;
+      }
+    }
     if (!res.length) {
       noter('sans', question);
       const m = bulle('asst-bot', '<p>Je n\'ai pas trouvé de réponse à cette question dans le guide. Essayez avec d\'autres mots (par exemple « sauvegarder », « rapport », « commission »), ou :</p>');
@@ -3319,7 +3347,7 @@ window.CB_TUTO = function (APP) {
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.12.0';
+  const APP_VERSION = '1.12.1';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -3670,7 +3698,7 @@ window.CB_TUTO = function (APP) {
     const t = tiroir('Importer : vérifier les colonnes',
       (modele ? '<div class="ok"><b>Modèle reconnu</b> (' + esc(modele.nom || nomFichier) + ', ' + esc(modele.le || '') + ') : les colonnes sont réglées comme la dernière fois.</div>' : '<p>L’outil a reconnu les colonnes de <b>' + esc(nomFichier) + '</b>. Vérifiez chaque choix (ligne d’en-tête : n° ' + (h0 + 1) + (F0.nom ? ', feuille « ' + esc(F0.nom) + ' »' : '') + ').</p>') +
       (feuilles.length > 1 ? '<fieldset class="gimp"><legend>Feuilles à importer</legend>' + feuilles.map((F, k) => '<label><input type="checkbox" class="g-f" value="' + k + '"' + (C.detecterEntete(F.lignes) >= 0 ? ' checked' : '') + '> ' + esc(F.nom || 'Feuille ' + (k + 1)) + ' <span class="cell-small">(' + F.lignes.length + ' lignes)</span></label>').join('') + '</fieldset>' : '') +
-      '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
+      '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(GEN && ch.id === 'dm' ? 'Décision modificative ou budget supplémentaire' : ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
       '<div class="gimp-grille"><label>Exercice (année du budget)<input type="number" id="g-annee" min="2000" max="2100" value="' + esc(map.$annee || new Date().getFullYear()) + '"></label>' +
       '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((modele && modele.nom) || '') + '" placeholder="ex. Commune de …, budget principal"></label></div>' +
       '<fieldset class="gimp"><legend>Cartes en haut de l’écran</legend>' +
@@ -3952,14 +3980,15 @@ window.CB_TUTO = function (APP) {
   })();
 
   /* RG-29 : réponses de l'assistant sur les chiffres chargés — calcul local (C.interrogerChiffres), rien ne sort du poste */
-  function repondreChiffres(question) {
-    if (!EX) return C.interrogerChiffres(question, [], {}, {}) ? { html: '<p>Je peux répondre sur les chiffres une fois la requête chargée : déposez la requête « détail crédits annuels » ou chargez vos données.</p>' } : null;
-    const r = C.interrogerChiffres(question, LIG, entries, { N: Nn(), com: S.com, av: AV(), seuil: S.seuil });
+  function repondreChiffres(question, opt) {
+    opt = opt || {};
+    if (!EX) return opt.force ? null : C.interrogerChiffres(question, [], {}, {}) ? { html: '<p>Je peux répondre sur les chiffres une fois la requête chargée : déposez la requête « détail crédits annuels » ou chargez vos données.</p>' } : null;
+    const r = C.interrogerChiffres(question, LIG, entries, { N: Nn(), com: S.com, av: AV(), seuil: S.seuil, elargir: GEN, force: !!opt.force });
     if (!r) return null;
     const portee = perim(r.com) + ' · ' + (r.sens === 'D' ? 'dépenses' : 'recettes') +
-      (r.sec === 'investissement' ? ' d’investissement' : r.sec === 'fonctionnement' ? ' de fonctionnement' : '') + (r.sujet.length ? ' · lignes contenant « ' + r.sujet.join(' ') + ' »' + (r.approche ? ' (au moins un des mots)' : '') : '');
-    let h = '<p class="asst-portee">' + esc(portee) + '</p>';
-    if (r.vide) return { faible: true, sujet: r.sujet, html: h + '<p>Aucune ligne ne correspond. ' + (GEN ? 'Essayez un autre mot, ou choisissez une autre carte en haut de l’écran.' : 'Essayez un autre mot, ou une autre commission (« … en commission D »).') + '</p>' };
+      (r.sec === 'investissement' ? ' d’investissement' : r.sec === 'fonctionnement' ? ' de fonctionnement' : '') + (r.comptes && r.comptes.length ? ' · compte' + (r.comptes.length > 1 ? 's ' : ' ') + r.comptes.join(', ') : '') + (r.sujet.length ? ' · lignes contenant « ' + r.sujet.join(' ') + ' »' + (r.approche ? ' (au moins un des mots)' : '') : '');
+    let h = '<p class="asst-portee">' + esc(portee) + '</p>' + (r.elargi ? '<p class="asst-pied">Rien sur la carte affichée : réponse cherchée dans tout le budget.</p>' : '');
+    if (r.vide) return { faible: true, sujet: r.sujet, html: h + '<p>Aucune ligne ne correspond. ' + (r.comptes && r.comptes.length && !LIG.some(l => r.comptes.some(n => String(l.ac || '').startsWith(n))) ? 'Ce compte n’est pas dans le fichier chargé.' : GEN ? 'Essayez un autre mot, ou choisissez une autre carte en haut de l’écran.' : 'Essayez un autre mot, ou une autre commission (« … en commission D »).') + '</p>' };
     const t = r.total, kv = (l, v, sub) => '<div class="asst-kv"><span>' + esc(l) + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     const li = (v, droite) => '<li><span>' + esc(v.nl) + (r.com === 'all' && v.com ? ' <small>(' + esc(v.com) + ')</small>' : '') + '</span><b>' + droite + '</b></li>';
     const liste = (titre, f) => r.lignes.length ? '<p class="asst-st">' + titre + '</p><ol class="asst-liste">' + r.lignes.map(v => li(v, f(v))).join('') + '</ol>' + (r.nLignes > r.lignes.length ? '<p class="asst-pied">… et ' + (r.nLignes - r.lignes.length) + ' autre(s) ligne(s).</p>' : '') : '';
@@ -4205,7 +4234,7 @@ window.CB_TUTO = function (APP) {
     const L = lignesVue(), sens = S.sens, t = C.agreger(L, entries)[sens];
     const av = AV();
     const al = L.filter(l => actif(l, sens) && C.alerteSuivi(l.m[sens], av, S.seuil));
-    let h = '<div class="titre"><h2>Suivi ' + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (EX.ouverture ? 'en attendant la première requête ' + Nn() : 'au ' + jour(EX.dateArrete) + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '')) + '</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
+    let h = '<div class="titre"><h2>' + (GEN ? 'Exécution ' : 'Suivi ') + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (EX.ouverture ? 'en attendant la première requête ' + Nn() : 'au ' + jour(EX.dateArrete) + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '')) + '</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
     const aRef = REF && REF.N === Nn() - 1;
     h += bandeauOuverture('Le consommé ' + Nn() + ' démarrera avec elle.');
     if (!aRef && GEN) { if (!LIG.some(l => l.m.D.r1 || l.m.R.r1)) h += '<div class="note-ref" role="note"><b>Pour comparer avec ' + N1() + '</b>, ajoutez le réalisé ' + N1() + ' : déposez la balance comptable DGFiP de ' + N1() + ' (bouton « Importer un fichier »).</div>'; }
@@ -4238,7 +4267,7 @@ window.CB_TUTO = function (APP) {
     const L = lignesVue(), A = C.agreger(lignesCom(), entries), sens = S.sens, t = C.agreger(L, entries)[sens];
     const parSec = sec => C.agreger(lignesCom().filter(l => l.sec === sec), entries);
     const sf = parSec('fonctionnement'), si = parSec('investissement');
-    let h = '<div class="titre"><h2>Décision modificative ' + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">besoins en plus ou en moins par rapport au voté, justifiés</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
+    let h = '<div class="titre"><h2>' + (GEN ? 'Ajustements ' : 'Décision modificative ') + Nn() + ' — ' + esc(perim(S.com, true)) + '</h2><span class="s">' + (GEN ? 'décision modificative ou budget supplémentaire : ' : '') + 'besoins en plus ou en moins par rapport au voté, justifiés</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
     const solde = A.soldeDM;
     h += '<div class="kpis" data-tuto="chiffres">' +
       kpi('DM en dépenses', '<span class="' + cls(A.D.dm, 'D') + '">' + Ms(A.D.dm) + '</span>', 'voté après DM : ' + M(A.D.apresDM), 'var(--saumon)') +

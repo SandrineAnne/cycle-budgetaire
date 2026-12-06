@@ -110,3 +110,23 @@ test('RG-35 : documents — vocabulaire et visas selon le type de collectivité,
   const sy = lire({ type: 'syndicat', docs: ['bp'] });
   assert.ok(sy.includes('Le Comité syndical'));
 });
+
+test('RG-29 : assistant — numéro de compte, « tout le budget », mot de ligne, recherche hors de la carte affichée', () => {
+  const { ex, L } = demoCC();
+  const l0 = L.find(l => /^6\d{3,}/.test(l.ac) && l.com), autre = L.find(l => l.com && l.com !== l0.com).com;
+  const o = { N: ex.N, com: autre, elargir: true };
+  const rc = C.interrogerChiffres(l0.ac, L, {}, o);                               // un numéro de compte seul suffit
+  assert.ok(rc && !rc.vide && rc.elargi && rc.com === 'all' && rc.lignes.some(v => v.id === l0.id));
+  assert.deepEqual(rc.comptes, [l0.ac]);
+  assert.ok(C.interrogerChiffres('compte ' + l0.ac, L, {}, o).lignes.some(v => v.id === l0.id));
+  assert.equal(C.interrogerChiffres(l0.ac, L, {}, Object.assign({}, o, { elargir: false })).vide, true);   // sans élargissement : la carte affichée reste la portée
+  const abs = C.interrogerChiffres('compte 9999', L, {}, o); assert.ok(abs.vide && abs.comptes.includes('9999'));   // compte absent : « aucune ligne », pas une fiche au hasard
+  assert.equal(C.interrogerChiffres('tout le budget', L, {}, o).com, 'all');
+  assert.equal(C.interrogerChiffres('combien pour tout le budget ?', L, {}, o).n, L.length);
+  const mot = l0.acL.split(/\s+/).find(m => m.length >= 6);                         // un mot de libellé, sans mot « chiffré »
+  assert.equal(C.interrogerChiffres(mot, L, {}, o), null);
+  const rf = C.interrogerChiffres(mot, L, {}, Object.assign({}, o, { force: true }));
+  assert.ok(rf && rf.lignes.length && rf.elargi !== undefined);
+  assert.equal(C.interrogerChiffres('recette pizza', L, {}, Object.assign({}, o, { force: true })), null);   // « je ne sais pas » reste possible
+  assert.equal(C.interrogerChiffres('comment sauvegarder', L, {}, Object.assign({}, o, { force: true })), null);
+});

@@ -1,5 +1,9 @@
 # Journal des versions
 
+## [1.12.1] — 2026-12-06
+- Assistant : un numéro de compte suffit (« 60612 », « compte 2313 ») ; « tout le budget » répond bien sur tout le budget ; un mot qui désigne une ligne (« électricité ») est cherché dans les chiffres, et dans tout le budget si la carte affichée n'a rien (l'assistant le signale).
+- Libellés : titre « Exécution » dans l'onglet Exécution, « Ajustements » dans l'onglet Ajustements, champ d'import « Décision modificative ou budget supplémentaire ».
+
 ## [1.12.0] — 2026-12-06
 Première publication de la version « collectivités ».
 - Prise en main : accueil en trois portes, « Premiers pas » cochés automatiquement, onglets en langage simple (Vue d'ensemble, Exécution, Budget, Ajustements).
