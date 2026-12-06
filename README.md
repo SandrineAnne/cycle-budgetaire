@@ -2,6 +2,7 @@
 
 <p align="center">
 <a href="https://sandrineanne.github.io/cycle-budgetaire/"><b>▶ Essayer la démonstration</b></a> ·
+<a href="https://github.com/SandrineAnne/cycle-budgetaire/releases/latest"><b>⬇ Télécharger l'outil</b></a> ·
 <a href="#démarrer-en-3-minutes">Démarrer</a> ·
 <a href="#les-rapports-et-délibérations">Rapports et délibérations</a> ·
 <a href="#vos-données-restent-chez-vous">Vos données</a> ·
@@ -62,7 +63,7 @@ Présentation synthétique, rapport d'orientation budgétaire, délibérations :
 
 ## Démarrer en 3 minutes
 
-1. **Ouvrez l'outil** : la [page de démonstration](https://sandrineanne.github.io/cycle-budgetaire/), ou le fichier [`index.html`](index.html) téléchargé sur votre poste (il fonctionne hors ligne).
+1. **Ouvrez l'outil** : la [page de démonstration](https://sandrineanne.github.io/cycle-budgetaire/), ou le fichier téléchargé depuis la [dernière version](https://github.com/SandrineAnne/cycle-budgetaire/releases/latest) (un seul fichier HTML, à garder sur votre poste : il fonctionne hors ligne).
 2. **Choisissez une porte** : la démonstration, votre fichier, ou le modèle vierge à remplir dans Excel.
 3. **Suivez les « Premiers pas »** affichés en haut de l'écran : six gestes, cochés tout seuls au fur et à mesure.
 4. **En fin de séance**, « Enregistrer mes données » : un fichier à recharger la prochaine fois, sur n'importe quel poste.
