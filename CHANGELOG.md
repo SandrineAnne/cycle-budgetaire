@@ -1,5 +1,10 @@
 # Journal des versions
 
+## [1.13.1] — 2026-12-06
+- **Nomenclature contrôlée** : le test des budgets de référence vérifie que l'outil lit l'exercice ET la nomenclature de chaque balance (l'instruction budgétaire change les chapitres) ; les deux s'affichent dans « Vérifier l'outil ».
+- **Balance hors M57** (M14 d'avant 2024, M4, M49…) : importée avec un avertissement clair, à l'import et dans « Contrôle », car ses comptes propres sont classés par approximation selon la M57.
+- « Contrôle » : juste après un import, les lignes écartées sont regroupées par motif (elles s'affichaient une à une, sans nombre).
+
 ## [1.13.0] — 2026-12-06
 - **Budgets de référence** : 4 budgets réels 2024 publiés par la DGFiP (commune en M57 abrégée, commune en M57 développée, communauté de communes, syndicat mixte) et 2 balances d'essai fictives couvrant tout le plan M57. Les résultats attendus sont calculés hors de l'outil et recoupés au centime avec l'OFGL. Test rejouable en une seconde : bouton « Vérifier l'outil » ou `node tests/reference/verifier.js` (aussi lancé par GitHub à chaque modification).
 - **Chapitres conformes au plan de comptes M57 officiel** (TotEM 2024 à 2026), compte par compte et des deux côtés : un crédit sur une immobilisation est une recette d'investissement, un remboursement de subvention une dépense, un rabais une atténuation de charges (013). Les opérations sous mandat (458) et les travaux d'office (454) sont lus, les provisions semi-budgétaires (68) reprises. Le chapitre des groupes d'élus est 6586.

@@ -156,3 +156,10 @@ test('RG-40 : chapitres de la nomenclature officielle, des deux côtés ; exerci
   assert.equal(maj.lignes.length, 1); assert.ok(C.estBalanceDGFiP(H.map(h => h.toUpperCase())));
   assert.equal(C.chapitreDuCompte('739211', 'D'), '014'); assert.equal(C.sectionDuCompte('204111'), 'investissement');
 });
+
+test('RG-40 : nomenclature lue et signalée — une balance hors M57 (M14…) avertit, une balance M57 ou M57A non', () => {
+  const H = ['exer', 'compte', 'lbudg', 'nomen', 'obnetdeb', 'obnetcre', 'oobdeb', 'oobcre'];
+  const b = nomen => C.importerBalance([H, ['2023', '60611', 'X', nomen, 10, 0, 0, 0]], {});
+  for (const n of ['M57', 'M57A']) { const x = b(n); assert.equal(x.balance.nomenclature, n); assert.equal(x.balance.horsM57, false); assert.equal(x.avertissements, undefined); }
+  for (const n of ['M14', 'M14A', 'M49']) { const x = b(n); assert.equal(x.balance.horsM57, true); assert.match(x.avertissements[0], new RegExp('Balance en ' + n + ' \\(exercice 2023\\).*approximation')); }
+});

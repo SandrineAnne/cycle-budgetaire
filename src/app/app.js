@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.13.0';
+  const APP_VERSION = '1.13.1';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -304,8 +304,10 @@
       if (C.estBalanceDGFiP(feuilles[0].lignes[0])) {
         const b = C.importerBalance(feuilles[0].lignes, { plan: PLAN, fichier: f.name });
         if (EX && EX.generique && EX.N === b.N + 1) {
-          const n = C.verserRealiseN1(EX, b); stocker(EX); charger(EX);
-          toast('Réalisé ' + b.N + ' de la balance DGFiP versé sur ' + n + ' compte(s) du budget ' + EX.N + '.'); return;
+          const n = C.verserRealiseN1(EX, b);
+          if (b.avertissements) EX.avertissements = (EX.avertissements || []).concat(b.avertissements);
+          stocker(EX); charger(EX);
+          toast('Réalisé ' + b.N + ' de la balance DGFiP versé sur ' + n + ' compte(s) du budget ' + EX.N + '.' + (b.avertissements ? ' Attention : ' + b.avertissements[0] : '')); return;
         }
         finirImport(b, 'aucun', b.collectivite, 'balance DGFiP ' + b.N + ' (réalisé)'); return;
       }
@@ -342,7 +344,7 @@
     if (Object.keys(entries).length) { versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant import de ' + (ex.nomFichier || quoi), kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) }); enregistrer(); }
     ecrire('reglages', reg); stocker(ex); marquerModifie();
     fermer(); charger(ex, reg);
-    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.');
+    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : ''));
   }
   /* assistant d'import : feuilles retenues, ligne d'en-tête, colonne de chaque champ (proposées, à vérifier), exercice,
      regroupement des cartes ; aperçu et totaux recalculés à chaque choix ; correspondance gardée comme modèle */
@@ -492,7 +494,7 @@
       '<label class="sel">Service gestionnaire <select id="s-svc"><option value="all">Tous</option>' + svcs.map(s => '<option value="' + esc(s) + '"' + (S.svc === s ? ' selected' : '') + '>' + esc(noms[s] ? s + ' — ' + noms[s] : s) + '</option>').join('') + '</select></label>' +
       '<span class="sp"></span>' +
       '<span class="grp" data-tuto="documents"><span>Documents</span><button class="btn pri" id="b-synth">Synthèse élus</button><button class="btn" id="b-xlsx">Excel</button>' + (GEN ? '<button class="btn" id="b-rapports" title="Projets de documents budgétaires en Word : présentation synthétique, rapport d’orientation, délibérations">Rapports budgétaires</button>' : '<button class="btn clignote" id="b-rapports" title="Projets de rapports du BP ' + Np() + ' en Word">Rapports budgétaires ' + Np() + '</button>') + '<button class="btn" id="b-csv" title="Fichier texte, pour un autre logiciel">CSV</button></span>' +
-      '<span class="grp" data-tuto="suivi-outils"><span>' + (GEN ? 'Outils' : 'Suivi') + '</span><button class="btn" id="b-ctrl">Contrôle' + (CTRL.ecarts.length || CTRL.doublons.length ? ' ⚠' : ' ✓') + '</button><button class="btn pri" id="b-vers">Versions</button>' + (GEN ? (window.CB_REFERENCE ? '<button class="btn" id="b-verif" title="Rejoue l’import de 4 budgets réels publics et compare le résultat, au centime, aux chiffres attendus">Vérifier l’outil</button>' : '') : '<button class="btn" id="b-reg">Réglages</button>') + '</span>' +
+      '<span class="grp" data-tuto="suivi-outils"><span>' + (GEN ? 'Outils' : 'Suivi') + '</span><button class="btn" id="b-ctrl">Contrôle' + (CTRL.ecarts.length || CTRL.doublons.length || (EX.avertissements || []).length ? ' ⚠' : ' ✓') + '</button><button class="btn pri" id="b-vers">Versions</button>' + (GEN ? (window.CB_REFERENCE ? '<button class="btn" id="b-verif" title="Rejoue l’import de 4 budgets réels publics et compare le résultat, au centime, aux chiffres attendus">Vérifier l’outil</button>' : '') : '<button class="btn" id="b-reg">Réglages</button>') + '</span>' +
       '</div>';
     if ($('#b-demo-raz')) $('#b-demo-raz').addEventListener('click', () => {
       if (!confirm(GEN ? 'Effacer la démonstration et revenir à l’accueil ?' : 'Effacer vos essais et recharger les données de démonstration ?')) return;
@@ -1156,10 +1158,11 @@
     const k = CTRL;
     const orph = C.saisiesOrphelines(entries, LIG);
     const parCom = {}; LIG.forEach(l => { const c = l.com || '?'; parCom[c] = parCom[c] || { n: 0, bp: 0 }; parCom[c].n++; parCom[c].bp += l.m.D.bp; });
-    const ec = Array.isArray(EX.ecartees) ? EX.ecartees : [];
+    const ec = resumeEcartees(Array.isArray(EX.ecartees) ? EX.ecartees : []);   // détail brut juste après un import : regroupé par motif
     let h = (k.ecarts.length || k.doublons.length ? '<div class="err"><b>' + k.ecarts.length + ' écart(s) avec l\'extraction.</b></div>' :
       '<div class="ok"><b>✓ ' + nf0.format(k.n) + ' contrôles, aucun écart.</b> Les totaux de l\'outil égalent ceux de l\'extraction au centime, par section, sens et politique, sur le réalisé ' + N1() + ', le BP, le voté, l\'engagé et le consommé ' + Nn() + '. Aucune clé n\'est perdue ni comptée deux fois.</div>');
     if (k.ecarts.length) h += '<table><tr><th>Groupe</th><th>Colonne</th><th>Extraction</th><th>Outil</th></tr>' + k.ecarts.slice(0, 50).map(e => '<tr><td>' + esc(e.groupe) + '</td><td>' + esc(e.colonne) + '</td><td>' + E(e.attendu) + '</td><td>' + E(e.obtenu) + '</td></tr>').join('') + '</table>';
+    (EX.avertissements || []).forEach(a => { h = '<div class="warnbox" role="alert"><b>À vérifier.</b> ' + esc(a) + '</div>' + h; });
     h += '<h3>Lignes de l\'extraction écartées (mouvements d\'ordre)</h3><table><tr><th>Motif</th><th>Lignes</th><th>BP ' + Nn() + '</th></tr>' + ec.map(e => '<tr><td>' + esc(e.motif) + '</td><td>' + e.n + '</td><td>' + E(e.bp) + '</td></tr>').join('') + '</table>';
     if (EX.projet !== false && !PJ()) h += '<p class="cell-small">Colonnes « proposé » et « arbitré » retirées : le BP ' + Nn() + ' est voté et la préparation du BP ' + Np() + ' n\'est pas ouverte (extraction antérieure au ' + (REG.debutPreparation || '09-01').split('-').reverse().join('/') + '/' + Nn() + '). BP et voté ' + Nn() + ' font foi.</p>';
     const au = EX.auditions;                                                 // RG-21
@@ -1194,6 +1197,7 @@
       (ex ? ex.lignes : []).forEach(l => { par[l.sens + '|' + l.pol] = (par[l.sens + '|' + l.pol] || 0) + l.re; tot[l.sec + '|' + l.sens] = (tot[l.sec + '|' + l.sens] || 0) + l.re; });
       const cmp = (q, o, a) => { n++; if (typeof a === 'number' ? !(Math.abs((o || 0) - a) <= 0.005) : o !== a) ecarts.push({ q, o: typeof a === 'number' ? (o || 0) : o, a }); };
       cmp('exercice', ex && ex.N, cas.exercice);
+      cmp('nomenclature', ex && ex.balance && ex.balance.nomenclature, cas.nomenclature);
       new Set([...Object.keys(par), ...Object.keys(cas.par_chapitre)]).forEach(k => { const [s, ch] = k.split('|'); cmp((s === 'D' ? 'Dépenses' : 'Recettes') + ', chapitre ' + ch, par[k], +(cas.par_chapitre[k] || 0)); });
       Object.keys(cas.totaux).forEach(k => { const [sec, s] = k.split('|'); cmp('Total ' + sec + ', ' + (s === 'D' ? 'dépenses' : 'recettes'), tot[k], +cas.totaux[k]); });
       if (erreur) ecarts.unshift({ q: 'import', o: erreur, a: 'sans erreur' });
@@ -1206,7 +1210,7 @@
     const m2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), V = v => typeof v === 'number' ? m2.format(v) + ' €' : esc(String(v == null ? '—' : v));
     let h = ko ? '<div class="err" role="alert"><b>' + ko + ' écart(s) sur ' + n + ' vérifications.</b> Les calculs de ce fichier ne donnent plus les résultats attendus : ne l’utilisez pas pour un document officiel avant d’avoir trouvé la cause (fichier modifié ou abîmé ?).</div>'
       : '<div class="ok"><b>✓ ' + nf0.format(n) + ' vérifications, aucun écart</b> (' + ms + ' ms). Sur 4 budgets réels, les chiffres calculés par ce fichier sont identiques, au centime, aux résultats attendus.</div>';
-    h += '<table><tr><th>Budget réel 2024</th><th>Nature</th><th>Lignes de la balance</th><th>Résultat</th></tr>' + res.map(r => '<tr><td>' + esc(r.cas.collectivite) + '</td><td>' + esc(r.cas.type) + '</td><td class="num">' + r.lignes + '</td><td>' + (r.ecarts.length ? '✗ ' + r.ecarts.length + ' écart(s)' : '✓ ' + Object.keys(r.cas.par_chapitre).length + ' chapitres et 4 totaux identiques') + '</td></tr>').join('') + '</table>';
+    h += '<table><tr><th>Budget réel 2024</th><th>Nature</th><th>Lignes de la balance</th><th>Résultat</th></tr>' + res.map(r => '<tr><td>' + esc(r.cas.collectivite) + '</td><td>' + esc(r.cas.type) + '<br><span class="cell-small">' + esc(r.cas.nomenclature + ', exercice ' + r.cas.exercice) + '</span></td><td class="num">' + r.lignes + '</td><td>' + (r.ecarts.length ? '✗ ' + r.ecarts.length + ' écart(s)' : '✓ ' + Object.keys(r.cas.par_chapitre).length + ' chapitres et 4 totaux identiques') + '</td></tr>').join('') + '</table>';
     res.filter(r => r.ecarts.length).forEach(r => { h += '<h3>' + esc(r.cas.collectivite) + '</h3><table><tr><th>Contrôle</th><th>Obtenu</th><th>Attendu</th></tr>' + r.ecarts.slice(0, 30).map(e => '<tr><td>' + esc(e.q) + '</td><td class="num">' + V(e.o) + '</td><td class="num">' + V(e.a) + '</td></tr>').join('') + '</table>'; });
     h += '<h3>Ce qui est vérifié</h3><ul>' +
       '<li>Quatre budgets principaux réels de 2024, publiés par la DGFiP (balances comptables, licence ouverte) : une petite commune en M57 abrégée, une commune moyenne en M57 développée, une communauté de communes et un syndicat mixte.</li>' +

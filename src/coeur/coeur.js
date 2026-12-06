@@ -1712,7 +1712,9 @@
       }
     }
     const ex = extractionGenerique(lignes, ecartees, N || new Date().getFullYear(), Object.assign({ nom: lisible(nom) }, o), false);
-    ex.balance = { exercice: N, nomenclature: nomen };
+    ex.balance = { exercice: N, nomenclature: nomen, horsM57: !!nomen && !/^M57/i.test(nomen) };
+    // l'outil ne connaît que la M57 (généralisée en 2024) : une balance en M14, M4, M49… est rangée par approximation, et on le dit
+    if (ex.balance.horsM57) ex.avertissements = ['Balance en ' + nomen + ' (exercice ' + N + ') : l’outil range les comptes selon les chapitres de la M57, en vigueur depuis 2024. Les comptes propres à la ' + nomen + ' sont classés par approximation : vérifiez les chapitres avant tout document officiel.'];
     return ex;
   }
   /* réalisé N−1 d'une balance versé dans un budget N déjà chargé (par compte et sens) ; renvoie le nombre de comptes reliés */

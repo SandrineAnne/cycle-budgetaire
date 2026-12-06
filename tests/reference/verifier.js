@@ -37,6 +37,8 @@ for (const cas of REF.cas) {
   const ecarts = [];
   const comparer = (quoi, obtenu, attendu) => { verifs++; if (Math.abs((obtenu || 0) - attendu) > 0.005) ecarts.push(quoi + ' : obtenu ' + e2(obtenu || 0) + ', attendu ' + e2(attendu)); };
   comparer('exercice', ex.N, cas.exercice);
+  verifs++; const nomen = ex.balance && ex.balance.nomenclature;   // l'instruction (M14, M57, M57A…) change les chapitres : elle doit être lue
+  if (nomen !== cas.nomenclature) ecarts.push('nomenclature : lue ' + (nomen || 'aucune') + ', attendue ' + cas.nomenclature);
   for (const k of new Set([...Object.keys(par), ...Object.keys(cas.par_chapitre)])) {
     const [s, ch] = k.split('|'); comparer((s === 'D' ? 'dépenses' : 'recettes') + ', chapitre ' + ch, par[k], +(cas.par_chapitre[k] || 0));
   }
@@ -45,7 +47,7 @@ for (const cas of REF.cas) {
   }
   for (const k of Object.keys(cas.totaux)) { const [sec, s] = k.split('|'); comparer('total ' + sec + ' ' + (s === 'D' ? 'dépenses' : 'recettes'), tot[k], +cas.totaux[k]); }
   ko += ecarts.length;
-  console.log((ecarts.length ? '✗ ' : '✓ ') + cas.collectivite + ' (' + cas.type + ', ' + cas.exercice + ') : '
+  console.log((ecarts.length ? '✗ ' : '✓ ') + cas.collectivite + ' (' + cas.type + ' — ' + cas.nomenclature + ', exercice ' + cas.exercice + ') : '
     + Object.keys(cas.par_chapitre).length + ' chapitres' + (cas.par_compte ? ', ' + Object.keys(cas.par_compte).length + ' comptes' : '') + ' et 4 totaux ' + (ecarts.length ? '— ' + ecarts.length + ' écart(s)' : 'identiques au centime'));
   ecarts.slice(0, 10).forEach(e => console.log('    ' + e));
 }

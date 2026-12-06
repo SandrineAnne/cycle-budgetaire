@@ -13,7 +13,9 @@ node tests/reference/verifier.js                 # vérifie index.html
 node tests/reference/verifier.js mon-outil.html  # vérifie VOTRE fichier, même modifié
 ```
 
-Le résultat s'affiche en moins d'une seconde : `CONFORME : 2555 vérifications, aucun écart`, ou la liste des écarts (chapitre, montant obtenu, montant attendu). Le code de retour vaut 1 en cas d'écart : le test peut tourner dans une chaîne d'intégration continue (c'est le cas sur ce dépôt, à chaque modification).
+Pour chaque budget, le test vérifie d'abord que l'outil a bien lu **l'exercice et la nomenclature** (M57 développée ou abrégée) : l'instruction budgétaire change les numéros de chapitre. Les deux sont indiqués pour chaque cas dans `attendus.json`, et les chiffres attendus sont calculés avec le plan de comptes officiel de cet exercice et de cette déclinaison.
+
+Le résultat s'affiche en moins d'une seconde : `CONFORME : 2561 vérifications, aucun écart`, ou la liste des écarts (chapitre, montant obtenu, montant attendu). Le code de retour vaut 1 en cas d'écart : le test peut tourner dans une chaîne d'intégration continue (c'est le cas sur ce dépôt, à chaque modification).
 
 ## Les budgets
 
@@ -29,6 +31,10 @@ Le résultat s'affiche en moins d'une seconde : `CONFORME : 2555 vérifications,
 **Source des budgets réels :** balances comptables publiées par la DGFiP sur data.economie.gouv.fr (jeux « Balances comptables des communes en 2024 », « des groupements à fiscalité propre », « des syndicats »), licence ouverte Etalab 2.0. Les fichiers sont tels que servis par l'API, filtrés sur l'identifiant du budget principal. Seule la colonne `exer` du jeu des syndicats, publiée en date (`2024-01-01`), est ramenée à l'année. L'outil lit d'ailleurs les deux formes.
 
 **Les balances d'essai** donnent à chaque compte feuille du plan officiel des mouvements au débit et au crédit, avec une part d'ordre, des centimes et des montants de moins d'un euro. Elles éprouvent la règle sur environ 2 000 comptes, des deux côtés. Pour elles, le contrôle porte aussi compte par compte.
+
+## Nomenclatures prises en charge
+
+L'outil range les comptes selon la **M57** (développée et abrégée), généralisée aux communes, intercommunalités et syndicats depuis 2024. Une balance dans une autre instruction (M14 d'avant 2024, M4, M49…) est importée avec un **avertissement** : à l'écran au moment de l'import, puis dans « Contrôle ». Ses comptes propres sont en effet classés par approximation. Les budgets de référence sont donc tous en M57.
 
 ## Comment les résultats attendus sont calculés (`attendus.json`)
 

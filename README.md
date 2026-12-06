@@ -12,7 +12,7 @@
 
 <p align="center">
 <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-283583">
-<img alt="Version" src="https://img.shields.io/badge/version-1.13.0-44BDD0">
+<img alt="Version" src="https://img.shields.io/badge/version-1.13.1-44BDD0">
 <img alt="100 % local" src="https://img.shields.io/badge/donn%C3%A9es-100%20%25%20locales-1b7a43">
 <img alt="Navigateurs" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Firefox%20%C2%B7%20Safari-test%C3%A9s-ED6E6C">
 <a href="tests/reference/README.md"><img alt="Tests sur de vrais budgets" src="https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg"></a>
