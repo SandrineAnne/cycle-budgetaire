@@ -1,0 +1,1735 @@
+/* ==========================================================================
+   Cycle budgétaire — cœur de calcul (sans interface, sans réseau, sans stockage)
+   Toutes les règles de gestion (RG-xx) de SPEC.md sont ici ; l'interface ne fait qu'afficher.
+   Utilisable dans le navigateur (window.Coeur) et sous Node (require) pour les tests.
+   ========================================================================== */
+(function (racine, fabrique) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrique();
+  else racine.Coeur = fabrique();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- montants : centimes entiers pour additionner sans erreur d'arrondi ---------- */
+  const cts = v => Math.round((Number(v) || 0) * 100);
+  const eur = c => c / 100;
+
+  /* Montant au format français de l'extraction : « 135 499 288,82 », espaces insécables, vide = 0 */
+  function nombre(s) {
+    if (s == null) return 0;
+    const t = String(s).replace(/[\s  ]/g, '').replace('%', '').replace(',', '.');
+    if (t === '' || t === '-') return 0;
+    const n = Number(t);
+    if (!Number.isFinite(n)) throw new Error('Montant illisible : « ' + String(s).slice(0, 30) + ' »');
+    return n;
+  }
+
+  /* ---------- lecture CSV (guillemets, virgule ou point-virgule) ---------- */
+  function lireCSV(texte) {
+    const t = String(texte).replace(/^﻿/, '');
+    // séparateur : celui qui revient le plus sur les 20 premières lignes (une ligne de titre peut n'en porter aucun : RG-32)
+    const debut = t.split(/\r?\n/).slice(0, 20), cpt = c => debut.reduce((a, l) => a + l.split(c).length - 1, 0);
+    const sep = [';', '\t', ','].sort((a, b) => cpt(b) - cpt(a))[0] || ',';
+    const lignes = []; let champ = '', ligne = [], guill = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (guill) {
+        if (c === '"') { if (t[i + 1] === '"') { champ += '"'; i++; } else guill = false; }
+        else champ += c;
+      } else if (c === '"') guill = true;
+      else if (c === sep) { ligne.push(champ); champ = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && t[i + 1] === '\n') i++;
+        ligne.push(champ); champ = '';
+        if (ligne.some(x => x !== '')) lignes.push(ligne);
+        ligne = [];
+      } else champ += c;
+    }
+    ligne.push(champ); if (ligne.some(x => x !== '')) lignes.push(ligne);
+    return lignes;
+  }
+
+  /* ---------- RG-01, RG-02, RG-02bis, RG-03 : lire l'extraction BI ---------- */
+  const COLONNES = ["Clé d'imputation", 'Type de mouvement', 'Section', 'Sens', 'Politique', 'Politique libellé',
+    'Action', 'Action libellé', 'Nature', 'Nature libellé', 'Service gestionnaire', 'Divers1',
+    'BP N', 'Voté N', 'Engagé N', 'Réalisé N'];
+  // RG-02bis : « Montant demandé » ignoré ; « Montant arbitré », à défaut « Montant proposé », donne le projet du BP N+1
+  const IGNOREES = ['Montant Demandé'];
+  const TAILLE_MAX = 30 * 1024 * 1024;
+
+  /* RG-01bis : la « base de données BP » de la direction des Finances (ex. « BP 27 post auditions budgétaires ») porte
+     les mêmes données que l'extraction BI sous d'autres noms de colonnes (« Clé », « CA 2025 », « BP 2026 »,
+     « Projet de BP 2027 (proposé) »…) et des colonnes en plus (commission, direction, descriptif) : on la ramène au format BI. */
+  const net = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+  const estEntete = r => r.some(c => net(c) === "Clé d'imputation") || (r.some(c => net(c) === 'Clé') && r.some(c => net(c) === 'Type de mouvement'));
+  function normaliserEntete(h0) {
+    const h = h0.map(net);
+    if (h.includes("Clé d'imputation")) return { h, format: 'BI' };
+    const a = h.slice(), ren = (de, vers) => { const i = a.indexOf(de); if (i >= 0) a[i] = vers; };
+    if (h.includes('Politique (code)')) ren('Politique', 'Politique (finances)');   // colonne « G04 - … » en fin de tableau
+    if (h.includes('Section (code)')) { ren('Section', 'Section libellé'); ren('Section (code)', 'Section'); }
+    if (h.includes('Sens (code)')) { ren('Sens', 'Sens libellé'); ren('Sens (code)', 'Sens'); }
+    ren('Clé', "Clé d'imputation"); ren('Politique (code)', 'Politique'); ren('Politique (libellé', 'Politique libellé'); ren('Politique (libellé)', 'Politique libellé');
+    ren('Action (code)', 'Action'); ren('Action (libellé)', 'Action libellé'); ren('Libellé nature', 'Nature libellé'); ren('Divers 1', 'Divers1');
+    a.forEach((c, i) => { const m = /^CA (20\d\d)$/.exec(c); if (m) a[i] = m[1]; });
+    let anneeBP = null;
+    a.forEach((c, i) => {
+      let m = /^(BP|Voté|Engagé|Réalisé|Disponible) (20\d\d)$/.exec(c);
+      if (m) { a[i] = m[1] === 'Disponible' ? 'Disponible' : m[1] + ' N'; if (m[1] === 'BP') anneeBP = +m[2]; return; }
+      m = /^Projet de BP 20\d\d \((demandé|arbitré|proposé)\)$/i.exec(c);
+      if (m) a[i] = 'Montant ' + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+    });
+    return { h: a, format: 'finances', anneeBP };
+  }
+
+  function dateDuNom(nom) {
+    const s = String(nom || '');
+    let m = s.match(/(20\d\d)[-_.](\d\d)[-_.](\d\d)/);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = s.match(/(\d\d)[-_.](\d\d)[-_.](20\d\d)/);
+    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    return null;
+  }
+
+  /* source : texte CSV, ou tableau de lignes déjà lu (classeur Excel, voir lireXlsx) */
+  function lireExtraction(source, nomFichier) {
+    if (typeof source === 'string' && source.length > TAILLE_MAX) throw new Error('Fichier trop volumineux (plus de 30 Mo) : est-ce bien l\'extraction « détail crédits annuels » ?');
+    const brut = Array.isArray(source) ? source : lireCSV(source);
+    if (!brut.length) throw new Error('Le fichier est vide.');
+    // l'en-tête peut être précédé de lignes de titre (export Excel) : on la cherche dans les 30 premières lignes
+    let d0 = brut.slice(0, 30).findIndex(estEntete);
+    if (d0 < 0) d0 = 0;
+    const L = brut.slice(d0);
+    const E = normaliserEntete(L[0]), h = E.h;
+    const manquantes = COLONNES.filter(c => !h.includes(c));
+    if (manquantes.length) throw new Error('Colonne absente de l\'extraction : « ' + manquantes.join(' », « ') + ' ». Vérifiez qu\'il s\'agit bien de l\'extraction BI « détail crédits annuels ».');
+    const ix = {}; h.forEach((c, i) => { ix[c] = i; });
+    const annees = h.filter(c => /^20\d\d$/.test(c)).map(Number).sort();
+    if (!annees.length) throw new Error('Aucune colonne d\'année de réalisé (2019, 2020…) : impossible de déduire l\'année du budget.');
+    const N = annees[annees.length - 1] + 1;                                  // RG-02
+    if (E.anneeBP && E.anneeBP !== N) throw new Error('Colonnes incohérentes : dernier compte administratif ' + (N - 1) + ' mais « BP ' + E.anneeBP + ' ».');
+    const lignes = [], ecartees = [];
+    for (let i = 1; i < L.length; i++) {
+      const r = L[i];
+      if (!r.some(c => c !== '' && c != null)) continue;
+      if (r.length < h.length && !Array.isArray(source)) { if (r.length > 1) ecartees.push({ motif: 'ligne incomplète', rang: i + 1 }); continue; }
+      const g = c => (r[ix[c]] == null ? '' : String(r[ix[c]])).trim();
+      const rea = {}; annees.forEach(a => { rea[a] = nombre(g(String(a))); });
+      const l = {
+        cle: g("Clé d'imputation"), mvt: g('Type de mouvement'), sec: g('Section') === 'F' ? 'fonctionnement' : 'investissement',
+        sens: g('Sens') === 'R' ? 'R' : 'D', pol: g('Politique'), polL: g('Politique libellé'), ac: g('Action'), acL: g('Action libellé'),
+        nat: g('Nature'), natL: g('Nature libellé'), svc: g('Service gestionnaire'), div: g('Divers1'),
+        rea, bp: nombre(g('BP N')), vo: nombre(g('Voté N')), en: nombre(g('Engagé N')), re: nombre(g('Réalisé N')),
+        // RG-02bis : projet du BP N+1 avant son vote = montant arbitré, à défaut montant proposé (vide ≠ 0)
+        ar: ix['Montant Arbitré'] != null && g('Montant Arbitré') !== '' ? nombre(g('Montant Arbitré')) : null,
+        pr: ix['Montant Proposé'] != null && g('Montant Proposé') !== '' ? nombre(g('Montant Proposé')) : null
+      };
+      if (E.format === 'finances') {                                         // RG-01bis : colonnes en plus du fichier des Finances
+        const v = c => { const x = ix[c] != null ? g(c) : ''; return x === '#N/A' ? '' : x; };
+        l.comF = (/^([A-G]) - /.exec(v('Commission')) || [])[1] || ''; l.dir = v('Direction'); l.desc = v('Descriptif');
+      }
+      // RG-03 : mouvements réels, quelle que soit la catégorie « Divers1 » (AP, AE, HAP, HAE, HOP, NR) — la catégorie NR porte
+      // notamment l'essentiel de l'investissement (routes, collèges, très haut débit, électrification), repris par les esquisses
+      if (l.mvt !== 'R') { ecartees.push(Object.assign({ motif: 'mouvement d\'ordre ' + (l.mvt || '?') }, l)); continue; }
+      // reprise du résultat de l'exercice précédent (001, 002) : ni un crédit à préparer ni une dépense de l'année
+      if (l.nat === '001' || l.nat === '002') { ecartees.push(Object.assign({ motif: 'résultat reporté (' + l.nat + ')' }, l)); continue; }
+      if (!l.cle) { ecartees.push(Object.assign({ motif: 'sans clé' }, l)); continue; }
+      lignes.push(l);
+    }
+    return { lecture: LECTURE, N, annees, format: E.format, dateArrete: dateDuNom(nomFichier), nomFichier: nomFichier || '', lignes, ecartees,
+      ignorees: IGNOREES.filter(c => h.includes(c)), projet: h.includes('Montant Arbitré') || h.includes('Montant Proposé') };
+  }
+
+  /* ---------- RG-01 : classeur Excel (.xlsx), lu sans bibliothèque ----------
+     Un .xlsx est une archive zip de fichiers XML. On lit l'annuaire de l'archive, on décompresse avec le
+     DecompressionStream du navigateur, puis on lit les cellules. Garde-fous (règle 10) : taille décompressée
+     plafonnée, XML refusé s'il déclare un DOCTYPE ou des entités, aucun contenu inséré tel quel dans la page. */
+  const XLSX_MAX = 200 * 1024 * 1024;
+  async function lireZip(buf) {
+    const dv = new DataView(buf);
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('Ce fichier n\'est pas un classeur Excel .xlsx lisible.');
+    const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+    const E = {}; const dec = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Classeur Excel endommagé (annuaire de l\'archive illisible).');
+      const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+      E[dec.decode(new Uint8Array(buf, p + 46, nl))] = { m: dv.getUint16(p + 10, true), cs: dv.getUint32(p + 20, true), us: dv.getUint32(p + 24, true), lh: dv.getUint32(p + 42, true) };
+      p += 46 + nl + el + cl;
+    }
+    let total = 0;
+    return {
+      noms: Object.keys(E),
+      async lire(nom) {
+        const e = E[nom]; if (!e) return null;
+        total += e.us; if (e.us > XLSX_MAX || total > XLSX_MAX) throw new Error('Classeur trop volumineux une fois décompressé.');
+        const nl = dv.getUint16(e.lh + 26, true), el = dv.getUint16(e.lh + 28, true);
+        const data = new Uint8Array(buf, e.lh + 30 + nl + el, e.cs);
+        let txt;
+        if (e.m === 0) txt = dec.decode(data);
+        else if (e.m === 8) txt = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+        else throw new Error('Classeur Excel compressé d\'une façon non prise en charge.');
+        if (/<!DOCTYPE|<!ENTITY/i.test(txt)) throw new Error('Classeur refusé : il contient des déclarations XML non autorisées.');
+        return txt;
+      }
+    };
+  }
+  const xmlTexte = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (k[0] === '#') return String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
+    return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[k];
+  });
+  const textesDe = frag => { let t = ''; frag.replace(/<t\b[^>]*>([\s\S]*?)<\/t>/g, (m, x) => { t += xmlTexte(x); return m; }); return t; };
+  function colonne(ref) { let n = 0; for (const ch of String(ref).replace(/\d+/g, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
+  function feuilleEnLignes(xml, partages) {
+    const lignes = [];
+    xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g, (m, attr, corps) => {
+      const rr = /\br="(\d+)"/.exec(attr); const ri = rr ? Number(rr[1]) - 1 : lignes.length;
+      const ligne = [];
+      corps.replace(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, (m2, a, v) => {
+        const ref = /\br="([A-Z]+)\d*"/.exec(a), t = /\bt="(\w+)"/.exec(a);
+        const ci = ref ? colonne(ref[1]) : ligne.length;
+        let val = '';
+        if (v != null) {
+          const vv = /<v>([\s\S]*?)<\/v>/.exec(v);
+          if (t && t[1] === 's') val = vv ? (partages[Number(vv[1])] || '') : '';
+          else if (t && t[1] === 'inlineStr') val = textesDe(v);
+          else val = vv ? xmlTexte(vv[1]) : '';
+        }
+        ligne[ci] = val; return m2;
+      });
+      for (let i = 0; i < ligne.length; i++) if (ligne[i] == null) ligne[i] = '';
+      lignes[ri] = ligne; return m;
+    });
+    for (let i = 0; i < lignes.length; i++) if (!lignes[i]) lignes[i] = [];
+    return lignes;
+  }
+  async function lireXlsx(buf, toutes) {
+    const z = await lireZip(buf);
+    if (!z.noms.includes('xl/workbook.xml')) throw new Error('Ce fichier n\'est pas un classeur Excel .xlsx.');
+    const ss = await z.lire('xl/sharedStrings.xml');
+    const partages = [];
+    if (ss) ss.replace(/<si\b[^>]*>([\s\S]*?)<\/si>/g, (m, x) => { partages.push(textesDe(x)); return m; });
+    const wb = await z.lire('xl/workbook.xml'), rels = (await z.lire('xl/_rels/workbook.xml.rels')) || '';
+    const cible = {}; rels.replace(/<Relationship\b([^>]*)\/?>/g, (m, a) => { const id = /\bId="([^"]+)"/.exec(a), t = /\bTarget="([^"]+)"/.exec(a); if (id && t) cible[id[1]] = t[1].replace(/^\/?(xl\/)?/, 'xl/'); return m; });
+    const feuilles = []; wb.replace(/<sheet\b([^>]*)\/?>/g, (m, a) => { const r = /\br:id="([^"]+)"/.exec(a) || /\bid="([^"]+)"/.exec(a), nm = /\bname="([^"]*)"/.exec(a); if (r && cible[r[1]]) feuilles.push({ nom: nm ? xmlTexte(nm[1]) : '', chemin: cible[r[1]] }); return m; });
+    if (!feuilles.length) z.noms.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort().forEach(c => feuilles.push({ nom: c, chemin: c }));
+    if (toutes) { const R = []; for (const f of feuilles) R.push({ nom: f.nom, lignes: feuilleEnLignes(await z.lire(f.chemin) || '', partages) }); return R; }   // RG-32 : toutes les feuilles
+    for (const f of feuilles) {                                     // la première feuille qui porte l'en-tête attendu
+      const L = feuilleEnLignes(await z.lire(f.chemin) || '', partages);
+      if (L.slice(0, 30).some(estEntete)) {
+        // RG-02 : à défaut de date dans le nom du fichier, la plus récente des dates de création et de dernière
+        // modification du classeur (un classeur modèle des Finances peut avoir été créé des années plus tôt)
+        const core = (await z.lire('docProps/core.xml')) || '';
+        const dt = t => (new RegExp('<dcterms:' + t + '\\b[^>]*>(\\d{4}-\\d\\d-\\d\\d)').exec(core) || [])[1] || '';
+        const d = [dt('created'), dt('modified')].sort().pop() || null;
+        return { lignes: L, feuille: f.nom, date: d };
+      }
+    }
+    throw new Error('Aucune feuille du classeur ne contient la colonne « Clé d\'imputation » (ou « Clé ») : est-ce bien l\'extraction « détail crédits annuels » ou la base de données BP des Finances ?');
+  }
+
+  /* ---------- RG-04, RG-14 : commission d'une clé, la règle la plus précise l'emportant ---------- */
+  /* RG-04bis : la commission portée par le fichier des Finances (colonne « Commission ») passe avant les répartitions
+     par politique « à confirmer » (poids 10) mais après les choix arrêtés : règles par clé, service ou action, et règles
+     par politique marquées « ferme » (informatique et numérique en B, D03 en D…) ou ajoutées sur le poste. */
+  const POIDS = { cle: 100, svcpol: 40, svc: 30, ac: 20, polferme: 16, finances: 15, pol: 10 };
+  function poidsRegle(r) {
+    if (r.cle) return POIDS.cle;
+    if (r.svc && r.pol) return POIDS.svcpol;
+    if (r.svc) return POIDS.svc;
+    if (r.ac) return POIDS.ac;
+    if (r.pol) return r.ferme ? POIDS.polferme : POIDS.pol;
+    return 0;
+  }
+  const REGLE_FINANCES = { source: 'fichier des Finances (colonne « Commission »)', finances: true };
+  function commissionDe(l, regles) {
+    let meilleure = null, p = 0;
+    for (const r of regles || []) {
+      if (r.cle && r.cle !== l.cle) continue;
+      if (r.svc && r.svc !== l.svc) continue;
+      if (r.ac && r.ac !== l.ac) continue;
+      if (r.pol && r.pol !== l.pol) continue;
+      const w = poidsRegle(r);
+      if (w > p) { p = w; meilleure = r; }
+    }
+    if (l.comF && p < POIDS.finances) return { com: l.comF, regle: REGLE_FINANCES };
+    return meilleure ? { com: meilleure.com, regle: meilleure } : { com: null, regle: null };
+  }
+
+  /* ---------- thématique d'une ligne (préfixe d'action, sinon politique) ---------- */
+  function themeDe(l, themes) {
+    let best = null, sc = 0;
+    for (const t of themes || []) for (const p of t.m || []) {
+      const s = (p.length >= 5 && String(l.ac || '').startsWith(p)) ? 10 + p.length : (l.pol === p ? 1 : 0);
+      if (s > sc) { best = t; sc = s; }
+    }
+    return best ? { id: best.id, lab: best.lab, color: best.color } : { id: 'P:' + l.pol, lab: lisible(l.polL) || l.pol, color: null };
+  }
+  /* RG-05 : réglages d'avant la 0.3.2 — les thématiques portaient des codes de la chaîne D/E/F (A06A, A06S, A06N, D03D, C01H…)
+     absents de l'extraction ; on les traduit en préfixes d'action pour que chaque ligne trouve sa thématique. */
+  const SOUS_BLOCS = { A06A: ['A0604104'], A06S: ['A0603103', 'A0603503'], A06N: ['A0603507', 'A0603504'], D03D: ['D0301203'],
+    C01H: ['C0104'], C01A: ['C0101'], C01M: ['C0102'], C01P: ['C01031'], C01S: ['C01033'] };
+  function migrerReglages(R, livres) {
+    if (!R) return R;
+    // les thématiques ne se modifient pas dans l'outil : des réglages mémorisés plus anciens reprennent celles livrées
+    if (livres && livres.themes && (R.versionThemes || 1) < (livres.versionThemes || 1)) R = Object.assign({}, R, { themes: livres.themes, versionThemes: livres.versionThemes });
+    // lignes de lecture : non modifiables dans l'outil, celles livrées remplacent des réglages mémorisés plus anciens
+    if (livres && livres.lignes && (R.versionLignes || 1) < (livres.versionLignes || 1)) R = Object.assign({}, R, { lignes: livres.lignes, versionLignes: livres.versionLignes });
+    if (livres && Array.isArray(R.regles) && (R.versionRegles || 1) < (livres.versionRegles || 1)) {
+      const cle = r => ['cle', 'svc', 'ac', 'pol'].map(k => r[k] || '').join('|');
+      const fermes = new Map((livres.regles || []).filter(r => r.ferme).map(r => [cle(r), r]));
+      const regles = R.regles.map(r => { const f = fermes.get(cle(r)); return f ? Object.assign({}, r, { com: f.com, ferme: true, source: f.source }) : r; });
+      for (const [k, f] of fermes) if (!R.regles.some(r => cle(r) === k)) regles.push(f);
+      R = Object.assign({}, R, { regles, versionRegles: livres.versionRegles });
+    }
+    if (!R.themes) return R;
+    let change = false;
+    const themes = {};
+    for (const [com, ths] of Object.entries(R.themes)) themes[com] = (ths || []).map(t => {
+      const m = [];
+      for (const p of t.m || []) for (const q of (SOUS_BLOCS[p] || [p])) { if (SOUS_BLOCS[p]) change = true; if (!m.includes(q)) m.push(q); }
+      return Object.assign({}, t, { m });
+    });
+    return change ? Object.assign({}, R, { themes }) : R;
+  }
+  function lisible(s) {
+    const t = String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return t ? t[0].toUpperCase() + t.slice(1) : '';
+  }
+
+  /* ---------- RG-05, RG-15 : lignes de lecture ---------- */
+  function vide() { return { r1: 0, r2: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0, npj: 0, nar: 0, pr: 0, npr: 0, ar: 0, bp1: 0, vo1: 0, nref: 0 }; }
+  /* RG-02bis : la colonne « Montant Arbitré » n'est prise en compte que si l'arbitrage a commencé, c'est-à-dire si au moins
+     une ligne retenue porte un arbitré non nul ; une colonne entièrement à 0 (export avant arbitrage) vaut « pas encore arbitré ». */
+  function arbitrageCommence(ex) { return ex.lignes.some(l => l.ar); }
+  /* RG-02ter : les colonnes « proposé » et « arbitré » ne valent projet du BP N+1 que pendant sa préparation, c'est-à-dire
+     pour une extraction de l'année N arrêtée à partir du 1er septembre N (réglable : debutPreparation, « MM-JJ »).
+     Une fois le BP N+1 voté, l'extraction passe à l'année N+1 : ses colonnes « BP N » et « Voté N » prennent le relais
+     et les montants proposés ou arbitrés qu'elle porte encore (ceux du BP voté) sont retirés jusqu'à la préparation suivante. */
+  const DEBUT_PREPARATION = '09-01';
+  function projetActif(ex, reglages) {
+    if (!ex || ex.projet === false) return false;
+    const debut = (reglages && reglages.debutPreparation) || DEBUT_PREPARATION;
+    return !ex.dateArrete || ex.dateArrete >= ex.N + '-' + debut;
+  }
+  function projetDe(l, arb) { const ar = arb ? l.ar : null; return ar != null ? ar : l.pr; }
+  /* RG-16 : référence de l'année N−1 = BP et voté de la dernière extraction de cette année-là (le réalisé N−1,
+     lui, vient de la colonne « N−1 » de l'extraction en cours, qui est le compte administratif). */
+  function reference(ex) {
+    const cles = {};
+    for (const l of ex.lignes) cles[l.cle] = { bp: cts(l.bp), vo: cts(l.vo), re: cts(l.re) };
+    return { N: ex.N, dateArrete: ex.dateArrete || null, cles, lecture: LECTURE };
+  }
+  /* RG-03 : version des règles de lecture de la requête. Une requête lue et mémorisée sur le poste par une version dont
+     les règles diffèrent (jusqu'à la 0.8.3, la catégorie NR était écartée) ne doit pas resservir : ses montants
+     manqueraient en face des chiffres des auditions, qui eux la comprennent. On demande de la déposer à nouveau. */
+  const LECTURE = 2;
+  function lectureAJour(x) { return !!(x && x.lecture === LECTURE); }
+  /* RG-23 : ouverture de l'année N+1 avant sa première requête (outil « Suivi du budget N+1 »).
+     À partir de la requête de l'année N (auditions appliquées), on bâtit l'extraction de l'année N+1 telle qu'elle
+     s'ouvrira : BP N+1 = projet (arbitré, sinon proposé) ; voté N+1 = BP N+1 ; engagé et consommé N+1 à zéro ;
+     réalisé N = réalisé de la requête à sa date (provisoire), en colonne « N » ; BP et voté N passent en référence
+     (reference()). Les saisies de DM N+1 faites sur cette base restent quand la vraie requête N+1 arrive (même année). */
+  function ouvrirAnnee(ex, reglages) {
+    const ARB = arbitrageCommence(ex);
+    const N = ex.N + 1, annees = (ex.annees || []).concat([ex.N]);
+    const lignes = ex.lignes.map(l => {
+      const pj = projetDe(l, ARB);
+      const rea = Object.assign({}, l.rea, { [ex.N]: l.re });
+      return Object.assign({}, l, { rea, bp: pj || 0, vo: pj || 0, en: 0, re: 0, pr: null, ar: null });
+    });
+    return { N, annees, format: ex.format, dateArrete: ex.dateArrete, dateDevinee: ex.dateDevinee, dateSource: ex.dateSource, nomFichier: ex.nomFichier,
+      lignes, ecartees: ex.ecartees, ignorees: ex.ignorees, projet: false, auditions: ex.auditions, lecture: ex.lecture,
+      ouverture: { depuis: ex.N, dateArrete: ex.dateArrete || null, source: ARB ? 'arbitré' : 'proposé' } };
+  }
+  function construire(ex, reglages, ref) {
+    const R = reglages || {};
+    const REF = (ref && ref.N === ex.N - 1) ? ref.cles : null;
+    const ACT = projetActif(ex, R), ARB = ACT && arbitrageCommence(ex);
+    const parCle = new Map(ex.lignes.map(l => [l.cle, l]));
+    const N1 = ex.N - 1, N2 = ex.N - 2;
+    const vues = new Set(); const lignes = []; const signal = [];
+    const ajouter = (def, cles) => {
+      const src = cles.map(c => parCle.get(c));
+      const coms = new Map();
+      for (const l of src) { const r = commissionDe(l, R.regles); coms.set(r.com, r); }
+      const premier = src[0];
+      const m = { D: vide(), R: vide() };
+      for (const l of src) {
+        const t = m[l.sens];
+        t.r1 += cts(l.rea[N1]); t.r2 += cts(l.rea[N2]); t.bp += cts(l.bp); t.vo += cts(l.vo); t.en += cts(l.en); t.re += cts(l.re);
+        const pj = ACT ? projetDe(l, ARB) : null;                                // RG-02bis, RG-02ter
+        if (pj != null) { t.pj += cts(pj); t.npj++; if (ARB && l.ar != null) { t.nar++; t.ar += cts(l.ar); } }
+        if (ACT && l.pr != null) { t.pr += cts(l.pr); t.npr++; }
+        if (REF && REF[l.cle]) { t.bp1 += REF[l.cle].bp; t.vo1 += REF[l.cle].vo; t.nref++; }
+      }
+      const com = [...coms.keys()][0];
+      if (coms.size > 1) signal.push({ type: 'commissions mêlées', id: def.id, cles });
+      const lig = {
+        id: def.id, sec: premier.sec, com, regle: coms.get(com).regle, pol: premier.pol, polL: premier.polL,
+        ac: premier.ac, acL: premier.acL, svc: premier.svc, nat: premier.natL, dir: premier.dir || '',
+        comF: [...new Set(src.map(l => l.comF).filter(Boolean))].join(', '),
+        // RG-05 : à défaut d'intitulé des réglages, le descriptif des Finances s'il est unique, sinon action — nature
+        nl: def.nl || (src.length === 1 && premier.desc ? lisible(premier.desc) + ' — ' + lisible(premier.acL)
+          : lisible(premier.acL) + (premier.natL && !(ex.generique && sansAcc(lisible(premier.natL.replace(/^\S+\s*-\s*/, ''))).replace(/[^a-z0-9]/g, '') === sansAcc(lisible(premier.acL)).replace(/[^a-z0-9]/g, '')) ? ' — ' + lisible(premier.natL.replace(/^\S+\s*-\s*/, '')) : '')),   // RG-32 : pas de libellé redoublé (« Eau — Eau »)
+        cles, details: (def.details || []).map(d => ({ id: d.id, nl: d.nl, bpD: cts(d.bpD), bpR: cts(d.bpR), cles: d.cles || null, pjD: d.pjD == null ? null : d.pjD, pjR: d.pjR == null ? null : d.pjR })),
+        defaut: !def.nl || !!def.groupe, groupe: !!def.groupe, autres: !!def.autres, m
+      };
+      lig.ref = !!REF;
+      lig.theme = themeDe(lig, (R.themes || {})[com]);
+      lignes.push(lig);
+    };
+    /* RG-15bis : une clé nouvelle (sans réalisé ni BP sur les années passées) qui porte un montant reprend la ligne des
+       clés de même action, nature et sens, quand cette ligne est seule : c'est le cas des crédits qu'une audition ou un BP
+       passe d'une ancienne clé sur une nouvelle (programme renommé ou recodé d'une année sur l'autre). */
+    const definies = new Map(); for (const def of R.lignes || []) for (const c of def.cles || []) if (!definies.has(c)) definies.set(c, def.id);
+    const ajouts = new Map();
+    const montant = l => l.bp || l.vo || l.pr || l.ar || l.re || l.en;
+    // sans passé : aucun réalisé avant l'année N, aucun BP N−1 en référence, et, pendant la préparation du BP N+1, pas de BP N
+    const sansPasse = l => !Object.entries(l.rea || {}).some(([a, v]) => Number(a) < ex.N && v) && !(REF && REF[l.cle] && (REF[l.cle].bp || REF[l.cle].vo)) && !(ACT && (l.bp || l.vo));
+    const sœurs = new Map();
+    for (const l of ex.lignes) if (definies.has(l.cle)) { const k = l.ac + '|' + l.nat + '|' + l.sens; if (!sœurs.has(k)) sœurs.set(k, new Set()); sœurs.get(k).add(definies.get(l.cle)); }
+    for (const l of ex.lignes) {
+      if (definies.has(l.cle) || !montant(l) || !sansPasse(l)) continue;
+      const s = sœurs.get(l.ac + '|' + l.nat + '|' + l.sens);
+      if (s && s.size === 1) { const id = [...s][0]; if (!ajouts.has(id)) ajouts.set(id, []); ajouts.get(id).push(l.cle); signal.push({ type: 'clé nouvelle rattachée', id, cle: l.cle }); }
+    }
+    for (const def0 of R.lignes || []) {
+      const def = ajouts.has(def0.id) ? Object.assign({}, def0, { cles: (def0.cles || []).concat(ajouts.get(def0.id)) }) : def0;
+      const cles = (def.cles || []).filter(c => parCle.has(c) && !vues.has(c));
+      (def.cles || []).filter(c => !parCle.has(c)).forEach(c => signal.push({ type: 'clé absente de l\'extraction', id: def.id, cle: c }));
+      if (!cles.length) continue;
+      cles.forEach(c => vues.add(c));
+      ajouter(def, cles);
+    }
+    /* RG-15 : les clés sans ligne de lecture sont regroupées par commission, action et section (une ligne au libellé de
+       l'action, le détail des clés restant dans la fiche) ; une clé seule garde sa ligne, au libellé « action — nature ». */
+    const groupes = new Map();
+    for (const l of ex.lignes) {
+      if (vues.has(l.cle)) continue;
+      vues.add(l.cle);
+      const k = (commissionDe(l, R.regles).com || '?') + ':' + l.ac + ':' + (l.sec === 'fonctionnement' ? 'F' : 'I');
+      if (!groupes.has(k)) groupes.set(k, []);
+      groupes.get(k).push(l);
+    }
+    /* Présentation des fichiers « Esquisse » préservée : dans une commission qui a ses lignes de lecture, les clés restantes
+       ne s'intercalent pas entre elles ; elles forment, par thématique et par section, une seule ligne « Autres crédits »
+       dont les sous-lignes sont les actions (montants et projet des clés, saisie possible par action). */
+    const avecLignes = new Set(lignes.map(l => l.com || '?'));
+    const autres = new Map();
+    for (const [k, G] of groupes) {
+      const [com, , s] = k.split(':');
+      if (!avecLignes.has(com)) {
+        if (G.length === 1) ajouter({ id: G[0].cle }, [G[0].cle]);
+        else {
+          const autre = k.slice(0, -1) + (k.endsWith('F') ? 'I' : 'F'), suffixe = groupes.has(autre) ? (k.endsWith('F') ? ' (fonctionnement)' : ' (investissement)') : '';
+          ajouter({ id: 'G:' + k, nl: (lisible(G[0].acL) || G[0].ac) + suffixe, groupe: true }, G.map(l => l.cle));
+        }
+        continue;
+      }
+      const th = themeDe(G[0], (R.themes || {})[com]);
+      const ka = com + ':' + th.id + ':' + s;
+      if (!autres.has(ka)) autres.set(ka, { th, s, G: [] });
+      autres.get(ka).G.push(G);
+    }
+    for (const [ka, x] of autres) {
+      const cles = x.G.flat().map(l => l.cle);
+      const somme = (G, sens, f) => G.filter(l => l.sens === sens).reduce((a, l) => a + cts(f(l)), 0);
+      const pj = (G, sens) => { const v = G.filter(l => l.sens === sens).map(l => ACT ? projetDe(l, ARB) : null).filter(v => v != null); return v.length ? v.reduce((a, b) => a + cts(b), 0) : null; };
+      const deux = [...autres.keys()].includes(ka.slice(0, -1) + (x.s === 'F' ? 'I' : 'F'));
+      ajouter({ id: 'A:' + ka, nl: 'Autres crédits' + (deux ? (x.s === 'F' ? ' de fonctionnement' : ' d\'investissement') : '') + ' — ' + x.th.lab.toLowerCase().replace(/^./, c => c), groupe: true, autres: true,
+        details: x.G.map(G => ({ id: 'G:' + (G[0] && (commissionDe(G[0], R.regles).com || '?')) + ':' + G[0].ac + ':' + x.s, nl: (lisible(G[0].desc && G.length === 1 ? G[0].desc : G[0].acL) || G[0].ac) + (G.length === 1 && !G[0].desc && G[0].natL ? ' — ' + lisible(G[0].natL.replace(/^\S+\s*-\s*/, '')) : ''),
+          bpD: somme(G, 'D', l => l.bp) / 100, bpR: somme(G, 'R', l => l.bp) / 100, pjD: pj(G, 'D'), pjR: pj(G, 'R'), cles: G.map(l => l.cle) })) }, cles);
+    }
+    return { lignes, signal };
+  }
+
+  /* ---------- saisie d'une ligne (avec ou sans détail : RG-15) ---------- */
+  function saisieLigne(lig, entries) {
+    const E = entries || {};
+    const get = id => E[id] || {};
+    const somme = f => {
+      if (lig.details.length && lig.details.some(d => get(d.id)[f] != null)) {
+        // sous-ligne sans saisie : son projet s'il est connu (sous-lignes « Autres crédits »), sinon 0
+        const pjd = d => f === 'd' ? d.pjD : f === 'r' ? d.pjR : null;
+        return lig.details.reduce((a, d) => a + (get(d.id)[f] != null ? cts(get(d.id)[f]) : (pjd(d) || 0)), 0);
+      }
+      const v = get(lig.id)[f];
+      return v == null ? null : cts(v);
+    };
+    const d = somme('d'), r = somme('r');
+    // RG-07 : esquisse N+1 = saisie, à défaut projet du BP N+1 lu dans l'extraction (arbitré, sinon proposé)
+    const pjD = lig.m.D.npj ? lig.m.D.pj : null, pjR = lig.m.R.npj ? lig.m.R.pj : null;
+    return { d, r, dmd: somme('dmd'), dmr: somme('dmr'),
+      ed: d != null ? d : pjD, er: r != null ? r : pjR, sd: d != null ? 'saisie' : (pjD != null ? 'projet' : null), sr: r != null ? 'saisie' : (pjR != null ? 'projet' : null) };
+  }
+  function ecartDetails(lig) {
+    if (!lig.details.length) return null;
+    return { D: lig.details.reduce((a, d) => a + d.bpD, 0) - lig.m.D.bp, R: lig.details.reduce((a, d) => a + d.bpR, 0) - lig.m.R.bp };
+  }
+
+  /* ---------- agrégats, RG-07 évolution sur lignes arbitrées, RG-08 consommé ---------- */
+  function agreger(lignes, entries) {
+    const t = { D: Object.assign(vide(), { es: 0, base: 0, n: 0, ns: 0, np: 0, dm: 0, lref: 0 }), R: Object.assign(vide(), { es: 0, base: 0, n: 0, ns: 0, np: 0, dm: 0, lref: 0 }), lignes: lignes.length };
+    for (const l of lignes) {
+      const s = saisieLigne(l, entries);
+      for (const S of ['D', 'R']) {
+        const a = t[S], m = l.m[S];
+        a.r1 += m.r1; a.r2 += m.r2; a.bp += m.bp; a.vo += m.vo; a.en += m.en; a.re += m.re;
+        a.pj += m.pj; a.npj += m.npj; a.nar += m.nar; a.pr += m.pr; a.npr += m.npr; a.ar += m.ar; a.bp1 += m.bp1; a.vo1 += m.vo1; if (l.ref) a.lref++;
+        const e = S === 'D' ? s.ed : s.er, src = S === 'D' ? s.sd : s.sr;
+        if (e != null) { a.es += e; a.base += m.bp; a.n++; if (src === 'saisie') a.ns++; else a.np++; }
+        const dm = S === 'D' ? s.dmd : s.dmr;
+        if (dm != null) a.dm += dm;
+      }
+    }
+    for (const S of ['D', 'R']) {
+      const a = t[S];
+      a.ecart = a.n ? a.es - a.base : null;                     // RG-07
+      a.taux = a.vo ? a.re / a.vo : null;                        // RG-08 : 100 % = voté N
+      a.apresDM = a.vo + a.dm;                                   // RG-10
+    }
+    t.soldeDM = t.D.dm - t.R.dm;                                 // RG-10 : dépenses moins recettes
+    return t;
+  }
+
+  /* ---------- RG-21 : chiffres des auditions budgétaires figés dans l'outil ----------
+     Les montants proposés à l'issue des auditions du BP N+1 (fichier des Finances) sont livrés avec l'outil. Avec une
+     extraction BI de l'année N antérieure à leur date (ou sans date), ils remplacent la colonne « Montant Proposé » de
+     l'extraction (qui peut être vide ou plus ancienne) ; une extraction du même jour ou plus récente fait foi ; la commission et la direction des Finances sont reprises ; une clé des auditions absente de
+     l'extraction est ajoutée (sans BP, voté ni réalisé) pour que son montant ne se perde pas. L'arbitré de l'extraction,
+     s'il existe, garde la priorité (RG-02bis) ; après le vote du BP N+1, l'extraction passe à l'année N+1 et rien
+     n'est appliqué (RG-02ter). L'opération ne s'applique qu'une fois par extraction. */
+  function appliquerAuditions(ex, A) {
+    const bilan = { applique: false, annee: A && A.annee, source: A && A.source, remplaces: 0, gardes: 0, ajoutees: 0, ajoutD: 0, ajoutR: 0, cles: 0 };
+    if (!ex || !A || !A.cles) return bilan;
+    if (ex.auditions) return ex.auditions;
+    if (ex.N === A.annee) {                                                  // RG-23 : année N+1 votée — commission, direction
+      for (const l of ex.lignes) {                                         // et descriptif des Finances seulement, pour que
+        const a = A.cles[l.cle]; if (!a) continue;                          // chaque clé reste dans sa commission
+        if (!l.comF && a[7]) l.comF = a[7];
+        if (!l.dir && a[8] >= 0) l.dir = A.directions[a[8]] || '';
+        if (!l.desc && a[9]) l.desc = a[9];
+      }
+      ex.auditions = Object.assign(bilan, { commissions: true });
+      return bilan;
+    }
+    if (ex.N !== A.annee - 1) return bilan;
+    // une extraction datée du jour des chiffres figés ou après, qui porte la colonne « Montant Proposé », fait foi pour ce montant
+    const recente = !!(ex.dateArrete && A.date && ex.dateArrete >= A.date && ex.projet);
+    bilan.recente = recente;
+    const vus = new Set();
+    for (const l of ex.lignes) {
+      const a = A.cles[l.cle]; if (!a) continue;
+      vus.add(l.cle);
+      if (recente && l.pr != null) { if (a[0] !== l.pr) bilan.gardes++; }       // requête au moins aussi récente : elle fait foi
+      // les auditions sont complètes : une clé sans montant proposé n'aura rien au BP N+1 (0, et non « à renseigner »),
+      // pour que l'évolution porte sur tout le BP N, comme un calcul direct sur la requête
+      else { const v = a[0] == null ? 0 : a[0]; if (v !== l.pr) { if (l.pr != null || a[0] != null) bilan.remplaces++; l.pr = v; } }
+      if (!l.comF && a[7]) l.comF = a[7];
+      if (!l.dir && a[8] >= 0) l.dir = A.directions[a[8]] || '';
+      if (!l.desc && a[9]) l.desc = a[9];
+    }
+    for (const [cle, a] of Object.entries(A.cles)) {
+      if (vus.has(cle) || a[0] == null || !a[0]) continue;
+      const rea = {}; (ex.annees || []).forEach(y => { rea[y] = null; });
+      ex.lignes.push({ cle, mvt: 'R', sec: a[2] === 'F' ? 'fonctionnement' : 'investissement', sens: a[1] === 'R' ? 'R' : 'D', pol: a[3], polL: (A.politiques || {})[a[3]] || '',
+        ac: a[4], acL: (A.actions || {})[a[4]] || '', nat: a[5], natL: (A.natures || {})[a[5]] || '', svc: a[6], div: '', rea, bp: null, vo: null, en: null, re: null,
+        ar: null, pr: a[0], comF: a[7] || '', dir: a[8] >= 0 ? (A.directions[a[8]] || '') : '', desc: a[9] || '', aud: true });
+      bilan.ajoutees++; if (a[1] === 'R') bilan.ajoutR += cts(a[0]); else bilan.ajoutD += cts(a[0]);
+    }
+    bilan.cles = vus.size + bilan.ajoutees; bilan.applique = true;
+    ex.auditions = bilan; ex.projet = true;
+    return bilan;
+  }
+
+  /* ---------- RG-19 : export Excel (.xlsx) écrit dans l'outil, sans bibliothèque ----------
+     Archive zip « stockée » (sans compression) ; textes en chaînes en ligne (jamais de formule : rien ne s'exécute à
+     l'ouverture) ; nombres en vrais nombres au format « # ##0 » ; première ligne en gras, figée. */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStocke(fichiers) {
+    const enc = new TextEncoder(), parts = [], centre = []; let off = 0;
+    for (const [nom, txt] of fichiers) {
+      const n = enc.encode(nom), d = enc.encode(txt), c = crc32(d);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true);
+      h.setUint16(26, n.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), n, d);
+      const z = new DataView(new ArrayBuffer(46));
+      z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x0800, true); z.setUint16(10, 0, true);
+      z.setUint16(12, 0, true); z.setUint16(14, 0x21, true); z.setUint32(16, c, true); z.setUint32(20, d.length, true); z.setUint32(24, d.length, true);
+      z.setUint16(28, n.length, true); z.setUint32(42, off, true);
+      centre.push(new Uint8Array(z.buffer), n);
+      off += 30 + n.length + d.length;
+    }
+    const tc = centre.reduce((a, x) => a + x.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, fichiers.length, true); e.setUint16(10, fichiers.length, true); e.setUint32(12, tc, true); e.setUint32(16, off, true);
+    const tout = [...parts, ...centre, new Uint8Array(e.buffer)], out = new Uint8Array(tout.reduce((a, x) => a + x.length, 0));
+    let p = 0; for (const x of tout) { out.set(x, p); p += x.length; }
+    return out;
+  }
+  const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  const lettre = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  function ecrireXlsx(feuilles, meta) {
+    const F = feuilles.map((f, k) => {
+      const lignes = f.lignes.map((r, i) => '<row r="' + (i + 1) + '">' + r.map((v, j) => {
+        const ref = lettre(j) + (i + 1), st = i === 0 ? ' s="1"' : (f.gras && f.gras.includes(i) ? ' s="3"' : '');
+        if (v == null || v === '') return '';
+        if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (i === 0 ? st : (f.gras && f.gras.includes(i) ? ' s="4"' : ' s="2"')) + '><v>' + v + '</v></c>';
+        return '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
+      }).join('') + '</row>').join('');
+      const cols = (f.largeurs || []).map((w, j) => '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>').join('');
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<sheetViews><sheetView workbookViewId="0"' + (k === 0 ? ' tabSelected="1"' : '') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+        (cols ? '<cols>' + cols + '</cols>' : '') + '<sheetData>' + lignes + '</sheetData></worksheet>';
+    });
+    const nomF = feuilles.map(f => xe(String(f.nom).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31)));
+    const fich = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+        F.map((x, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+      ['docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + xe((meta && meta.titre) || '') + '</dc:title><dc:creator>' + xe((meta && meta.auteur) || '') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + ((meta && meta.date) || new Date().toISOString().slice(0, 19) + 'Z') + '</dcterms:created></cp:coreProperties>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        nomF.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        F.map((x, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
+        '<Relationship Id="rId' + (F.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>' +
+        '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF283583"/><name val="Arial"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F8"/></patternFill></fill></fills>' +
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/>' +
+        '<xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" applyNumberFormat="1"/>' +
+        '<xf fontId="1" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ...F.map((x, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', x])
+    ];
+    return zipStocke(fich);
+  }
+
+  /* RG-04bis : commission de l'outil comparée à celle du fichier des Finances, quand il la porte ; les règles de l'outil
+     (choix de l'émettrice, ex. RG-14) restent celles qui s'appliquent, les différences sont seulement montrées. */
+  function ecartsCommission(lignes) {
+    const g = new Map();
+    for (const l of lignes) {
+      if (!l.comF || l.comF === (l.com || '?')) continue;
+      const k = (l.com || '?') + '|' + l.comF + '|' + l.pol;
+      const x = g.get(k) || { outil: l.com || '?', finances: l.comF, pol: l.pol, polL: l.polL, n: 0, bp: 0, pj: 0 };
+      x.n++; x.bp += l.m.D.bp + l.m.R.bp; x.pj += l.m.D.pr + l.m.R.pr; g.set(k, x);
+    }
+    return [...g.values()].sort((a, b) => b.n - a.n);
+  }
+
+  /* ---------- RG-06 : contrôle au centime contre l'extraction ---------- */
+  function controler(ex, lignes, reglages) {
+    const cle = (a, b, c, d) => a + '|' + b + '|' + c + '|' + d;
+    const attendu = new Map(), obtenu = new Map();
+    const N1 = ex.N - 1;
+    const ajout = (M, k, l) => { const t = M.get(k) || { r1: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0 }; for (const f in t) t[f] += l[f]; M.set(k, t); };
+    const ACT = projetActif(ex, reglages), ARB = ACT && arbitrageCommence(ex);
+    const val = l => ({ r1: cts(l.rea[N1]), bp: cts(l.bp), vo: cts(l.vo), en: cts(l.en), re: cts(l.re), pj: ACT ? cts(projetDe(l, ARB)) : 0 });
+    for (const l of ex.lignes) ajout(attendu, cle(l.sec, l.sens, l.pol, '*'), val(l));
+    const vu = new Map();
+    for (const lg of lignes) for (const c of lg.cles) vu.set(c, (vu.get(c) || 0) + 1);
+    for (const l of ex.lignes) if (vu.get(l.cle)) for (let i = 0; i < vu.get(l.cle); i++) ajout(obtenu, cle(l.sec, l.sens, l.pol, '*'), val(l));
+    const ecarts = [];
+    let n = 0;
+    for (const [k, a] of attendu) {
+      const o = obtenu.get(k) || { r1: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0 };
+      for (const f of ['r1', 'bp', 'vo', 'en', 're', 'pj']) { n++; if (a[f] !== o[f]) ecarts.push({ groupe: k, colonne: f, attendu: a[f], obtenu: o[f] }); }
+    }
+    const doublons = [...vu.entries()].filter(([, v]) => v > 1).map(([c]) => c);
+    const sansCommission = lignes.filter(l => !l.com).map(l => l.id);
+    return { n, ecarts, doublons, sansCommission, ecartees: (ex.ecartees || []).reduce((a, e) => a + (e.n != null && !e.cle ? e.n : 1), 0) };
+  }
+
+  /* ---------- RG-09 : suivi de la consommation ---------- */
+  function avancementAnnee(dateIso, N) {
+    if (!dateIso) return null;
+    const d = new Date(dateIso + 'T12:00:00Z');
+    if (d.getUTCFullYear() !== N - 1 && d.getUTCFullYear() !== N) return null;
+    const debut = Date.UTC(d.getUTCFullYear(), 0, 1), fin = Date.UTC(d.getUTCFullYear() + 1, 0, 1);
+    return Math.min(1, Math.max(0, (d - debut) / (fin - debut)));
+  }
+  function alerteSuivi(m, avancement, seuilPoints) {
+    if (!m.vo) return m.re > 0 ? 'sans crédit' : null;
+    const t = m.re / m.vo;
+    if (m.re > m.vo + 50) return 'dépassement';                  // au-delà de 0,50 € (arrondis)
+    const s = (seuilPoints == null ? 30 : seuilPoints) / 100;
+    if (avancement != null && t < avancement - s) return 'en retard';
+    return null;
+  }
+  /* RG-24 : crédits engagés. Disponible = voté − engagé (même règle que la colonne « Disponible » de la requête BI) ;
+     négatif quand l'engagé dépasse le voté. Une DM qui rend plus que le disponible retire des crédits déjà engagés. */
+  function disponible(m) { return (m.vo || 0) - (m.en || 0); }
+  function dmAuDelaDuDisponible(m, dm) {
+    if (dm == null || dm >= 0) return false;
+    return -dm > Math.max(0, disponible(m)) + 50;                       // au-delà de 0,50 € (arrondis)
+  }
+
+  /* ---------- RG-11, RG-12 : journal ---------- */
+  function egales(a, b) {
+    const k = o => JSON.stringify(Object.keys(o || {}).sort().map(x => [x, o[x]]));
+    return k(a) === k(b);
+  }
+  function importerJournal(courant, versions, journal, maintenant) {
+    if (!journal || typeof journal !== 'object' || (!journal.courant && !Array.isArray(journal.versions))) throw new Error('Ce fichier n\'est pas un journal de saisie.');
+    const vs = (versions || []).slice();
+    if (Object.keys(courant || {}).length && !egales(courant, journal.courant || {})) {
+      vs.unshift({ id: 'auto-' + (maintenant || Date.now()), label: 'Saisie de ce poste avant import du journal', kind: 'auto',
+        createdAt: new Date(maintenant || Date.now()).toISOString(), entries: JSON.parse(JSON.stringify(courant)) });
+    }
+    const ids = new Set(vs.map(v => v.id));
+    for (const v of journal.versions || []) if (v && v.entries && !ids.has(v.id)) vs.push(v);
+    vs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return { courant: JSON.parse(JSON.stringify(journal.courant || courant || {})), versions: vs };
+  }
+  /* RG-11 : import d'un journal « commentaires seulement » — utile pour un journal des anciens fichiers « Esquisse », dont
+     les montants 2027 (saisis avant les auditions) ne doivent pas passer devant les auditions : seuls le commentaire et
+     la justification de DM sont repris ; les montants de ce poste ne bougent pas. */
+  function commentairesSeuls(courant, journal) {
+    const out = JSON.parse(JSON.stringify(courant || {})); let n = 0;
+    for (const [id, e] of Object.entries((journal && journal.courant) || {})) for (const f of ['n', 'dmn']) {
+      if (e && typeof e[f] === 'string' && e[f].trim()) { out[id] = Object.assign({}, out[id], { [f]: e[f].trim().slice(0, 1000) }); n++; }
+    }
+    return { courant: out, n };
+  }
+  /* RG-15 : une saisie faite sur une clé (ligne d'une version précédente) passe sur la ligne qui la regroupe désormais :
+     montants additionnés, textes mis bout à bout ; renvoie le nombre de saisies déplacées. */
+  function regrouperSaisies(entries, lignes) {
+    let n = 0;
+    for (const l of lignes) {
+      if (!l.groupe) continue;
+      for (const c of l.cles) {
+        const e = entries[c]; if (!e) continue;
+        const dst = (l.details.find(d => d.cles && d.cles.includes(c)) || l).id;
+        const t = Object.assign({}, entries[dst]);
+        for (const f of ['d', 'r', 'dmd', 'dmr']) if (e[f] != null) t[f] = Math.round(((t[f] || 0) + e[f]) * 100) / 100;
+        for (const f of ['n', 'dmn']) if (e[f]) t[f] = t[f] ? t[f] + ' ; ' + e[f] : e[f];
+        entries[dst] = t; delete entries[c]; n++;
+      }
+    }
+    return n;
+  }
+  function saisiesOrphelines(entries, lignes) {
+    const ids = new Set();
+    for (const l of lignes) { ids.add(l.id); l.details.forEach(d => ids.add(d.id)); }
+    return Object.keys(entries || {}).filter(k => !ids.has(k) && Object.values(entries[k] || {}).some(v => v !== '' && v != null));
+  }
+
+  /* ---------- RG-25 : projets de rapports budgétaires (Word) ----------
+     Un rapport par politique, au modèle des rapports de session (en-tête, I présentation, II propositions avec le tableau
+     de synthèse « budget pluriannuel / budget annuel », détail par action, III décisions). Chiffres : CFU N−1
+     (réalisé N−1), voté N et projet de BP N+1 (saisie de l'outil, à défaut auditions), par section et par sens, au
+     centime ; les totaux de la politique égalent ceux des lignes de l'outil. Ce que l'outil ne sait pas (présentation,
+     autorisations de programme, références de séance, décisions) est laissé en texte surligné jaune, à compléter. */
+  function rapportsBudgetaires(lignes, entries, ex, opts) {
+    const o = opts || {}, E = entries || {}, N = ex.N, arb = !!o.arb;
+    const parCle = new Map(ex.lignes.map(l => [l.cle, l]));
+    const SECS = ['fonctionnement', 'investissement'];
+    const zero = () => ({ r1: 0, vo: 0, es: 0 });
+    const bloc = () => ({ fonctionnement: { D: zero(), R: zero() }, investissement: { D: zero(), R: zero() } });
+    /* regroupement : affectation(politique, action) donne la clé du rapport (null = non repris) ;
+       par défaut, un rapport par politique. Les politiques et actions de même clé font un seul rapport. */
+    const aff = typeof o.affectation === 'function' ? o.affectation : pol => pol;
+    const pjAbs = x => Math.abs(cts(projetDe(x, arb) || 0));
+    const raps = new Map(), actionsDePol = new Map(), libPol = new Map();
+    const rapDe = cle => {
+      if (!raps.has(cle)) raps.set(cle, { cle, coms: new Map(), dirs: new Map(), t: bloc(), actions: new Map() });
+      return raps.get(cle);
+    };
+    const polDeCle = (x, l) => x.pol || l.pol;
+    const actDe = (R, x, l) => {
+      if (!R.actions.has(x.ac)) R.actions.set(x.ac, { ac: x.ac, acL: lisible(x.acL), pol: polDeCle(x, l), t: bloc(), commentaires: [], lignes: [] });
+      return R.actions.get(x.ac);
+    };
+    const ajoute = (R, A, sec, sens, k, v) => { if (!v) return; R.t[sec][sens][k] += v; A.t[sec][sens][k] += v; };
+    const nonNul = t => SECS.some(sc => ['D', 'R'].some(sn => t[sc][sn].r1 || t[sc][sn].vo || t[sc][sn].es));
+    for (const l of lignes) {
+      if (!l.cles.length || (o.pols && !o.pols.includes(l.pol))) continue;
+      const s = saisieLigne(l, E);
+      const xs = l.cles.map(c => parCle.get(c)).filter(Boolean);
+      if (!xs.length) continue;
+      const cleRap = x => aff(polDeCle(x, l), x.ac);
+      for (const x of xs) {
+        const pol = polDeCle(x, l);
+        if (!libPol.has(pol)) libPol.set(pol, lisible(x.polL || l.polL));
+        const v = cts(x.rea[N - 1]) || cts(x.vo) || cts(projetDe(x, arb) || 0);
+        if (v) { if (!actionsDePol.has(pol)) actionsDePol.set(pol, new Set()); actionsDePol.get(pol).add(x.ac); }
+        const k = cleRap(x); if (k == null) continue;
+        const R = rapDe(k), A = actDe(R, x, l), pj = projetDe(x, arb);
+        R.coms.set(l.com || '', (R.coms.get(l.com || '') || 0) + 1);
+        ajoute(R, A, x.sec, x.sens, 'r1', cts(x.rea[N - 1]));
+        ajoute(R, A, x.sec, x.sens, 'vo', cts(x.vo));
+        if (pj != null) ajoute(R, A, x.sec, x.sens, 'es', cts(pj));
+      }
+      // par défaut, projet de BP N+1 = chiffres des auditions ; sur option, les corrections saisies dans l'outil s'y ajoutent
+      // (l'écart avec le projet va à l'action qui porte la ligne ou la sous-ligne)
+      const pjL = sens => (l.m[sens].npj ? l.m[sens].pj : null);
+      const ed = o.saisies ? s.ed : pjL('D'), er = o.saisies ? s.er : pjL('R');
+      for (const [sens, f, e, src] of [['D', 'd', s.ed, s.sd], ['R', 'r', s.er, s.sr]]) {
+        if (!o.saisies || src !== 'saisie') continue;
+        const avecSous = l.details.length && l.details.some(d => (E[d.id] || {})[f] != null);
+        const parts = avecSous
+          ? l.details.map(d => { const pjd = (f === 'd' ? d.pjD : d.pjR) || 0, v = (E[d.id] || {})[f]; return { cles: d.cles || l.cles, delta: v == null ? 0 : cts(v) - pjd }; })
+          : [{ cles: l.cles, delta: e - (l.m[sens].npj ? l.m[sens].pj : 0) }];
+        for (const p of parts) {
+          if (!p.delta) continue;
+          const xs2 = p.cles.map(c => parCle.get(c)).filter(x => x && x.sens === sens).sort((a, b) => pjAbs(b) - pjAbs(a));
+          const x = xs2[0] || xs.find(y => y.sens === sens) || xs[0], k = cleRap(x);
+          if (k == null) continue;
+          ajoute(rapDe(k), actDe(rapDe(k), x, l), l.sec, sens, 'es', p.delta);
+        }
+      }
+      const principal = xs.slice().sort((a, b) => pjAbs(b) - pjAbs(a))[0], kp = cleRap(principal);
+      if (kp != null) {
+        const R = rapDe(kp), A = actDe(R, principal, l);
+        const com = (E[l.id] || {}).n;
+        if (com && String(com).trim()) A.commentaires.push({ ligne: l.nl, texte: String(com).trim() });
+        for (const [sens, e] of [['D', ed], ['R', er]]) if (e) A.lignes.push({ nl: l.nl, sec: l.sec, sens, es: e });
+        if (l.dir && ed) R.dirs.set(l.dir, (R.dirs.get(l.dir) || 0) + Math.abs(ed));
+      }
+    }
+    /* AP/AE du BP N+1 (feuille « ajustements apae » des Finances) : rangées dans le rapport et l'action de leur politique et
+       de leur action, comme les crédits ; le tableau « budget pluriannuel » porte les dépenses (AE en fonctionnement, AP en
+       investissement), comme le modèle des Finances. Sans aucune AP/AE, le rapport n'a pas de tableau pluriannuel. */
+    for (const z of o.apae || []) {
+      const [code, sens, sc, , pol, ac, lib, m] = z;
+      if (!m || (o.pols && !o.pols.includes(pol))) continue;
+      const k = aff(pol, ac); if (k == null || !raps.has(k)) continue;
+      const R = raps.get(k), sec = sc === 'F' ? 'fonctionnement' : 'investissement', v = cts(m);
+      if (!R.pluri) R.pluri = { fonctionnement: 0, investissement: 0, n: 0 };
+      if (sens === 'D') { R.pluri[sec] += v; R.pluri.n++; }
+      if (!R.actions.has(ac)) R.actions.set(ac, { ac, acL: lisible(lib), pol, t: bloc(), commentaires: [], lignes: [] });
+      const A = R.actions.get(ac);
+      if (!A.ap) A.ap = { fonctionnement: 0, investissement: 0, lignes: [] };
+      if (sens === 'D') A.ap[sec] += v;
+      A.ap.lignes.push({ code, sens, sec, lib: lisible(lib), montant: v });
+    }
+    const tri = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });
+    return [...raps.values()].filter(R => nonNul(R.t)).sort((a, b) => tri(a.cle, b.cle)).map(R => {
+      const actions = [...R.actions.values()].filter(A => nonNul(A.t) || (A.ap && A.ap.lignes.length)).sort((a, b) => a.ac.localeCompare(b.ac)).map(A => {
+        const pref = A.lignes.map(z => (/^(.{3,}?) : /.exec(z.nl) || [])[1]).filter(Boolean);
+        const freq = new Map(); pref.forEach(p => freq.set(p, (freq.get(p) || 0) + 1));
+        const best = [...freq.entries()].sort((a, b) => b[1] - a[1])[0];
+        const intitule = best && best[1] * 2 > A.lignes.length ? best[0] : '';
+        return Object.assign(A, { intitule, lignes: A.lignes.map(z => Object.assign(z, { court: intitule && z.nl.startsWith(intitule + ' : ') ? z.nl.slice(intitule.length + 3) : z.nl })) });
+      });
+      // parties du rapport : une politique entière, ou seulement certaines de ses actions
+      const parPol = new Map(); actions.forEach(A => { if (!parPol.has(A.pol)) parPol.set(A.pol, []); parPol.get(A.pol).push(A); });
+      const parties = [...parPol.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([pol, As]) => {
+        const toutes = actionsDePol.get(pol) || new Set();
+        const entiere = [...toutes].every(ac => As.some(A => A.ac === ac));
+        const hors = [...toutes].filter(ac => !As.some(A => A.ac === ac)).sort();
+        // la plupart des actions restent : on parle toujours de la politique (ex. A05 sans le partenariat SDIS, comme dans les rapports)
+        return { pol, polL: libPol.get(pol) || '', entiere, majoritaire: !entiere && As.length > hors.length, hors, actions: entiere ? [] : As.map(A => ({ ac: A.ac, lib: A.intitule || A.acL })) };
+      });
+      const p0 = parties[0] || { pol: '', polL: '' };
+      return {
+        cle: R.cle, pol: p0.pol, polL: p0.polL, parties, N,
+        com: [...R.coms.entries()].sort((a, b) => b[1] - a[1])[0][0],
+        direction: [...R.dirs.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '',
+        sections: SECS.filter(sc => ['D', 'R'].some(sn => R.t[sc][sn].r1 || R.t[sc][sn].vo || R.t[sc][sn].es)),
+        t: R.t, pluri: R.pluri || null, actions
+      };
+    });
+  }
+
+
+  /* RG-26 : textes des rapports budgétaires de l'année précédente (session du BP N, lus dans les PDF).
+     affectationPrecedente : numéros de rapport de l'année précédente dans la commission, par politique et pour les actions
+     qui étaient dans un autre rapport que leur politique (ex. G0103102 avec A02, partenariat SDIS à part). */
+  function affectationPrecedente(prec, com, pols) {
+    const rs = ((prec && prec.rapports) || []).filter(r => r.com === com);
+    const pol = new Map(), act = new Map();
+    for (const p of pols || []) {
+      let best = null, sc = 0;
+      for (const r of rs) {
+        const n = r.actions.filter(a => a.ac.slice(0, 3) === p).length + (r.actionsObjet || []).filter(a => a.slice(0, 3) === p).length;
+        const s2 = (r.pols.includes(p) ? 100 : 0) + n;
+        if (s2 > sc) { sc = s2; best = r; }
+      }
+      if (best) pol.set(p, best.num);
+    }
+    for (const r of rs) for (const ac of r.actions.map(a => a.ac).concat(r.actionsObjet || [])) {
+      if (pol.get(ac.slice(0, 3)) !== r.num && !act.has(ac)) act.set(ac, r.num);
+    }
+    const nums = rs.map(r => Number(r.num)).filter(Boolean);
+    return { pol, act, max: nums.length ? Math.max(...nums) : 0 };
+  }
+  /* enrichirRapports : pour chaque rapport, le rapport de l'année précédente qui lui correspond (même numéro dans la
+     commission, mêmes politiques ou mêmes actions) ; objet, introduction, présentation et blocs repris seulement si le
+     périmètre est le même ; texte de chaque action repris par son code. */
+  // phrase d'introduction (« … au titre de l'année 2026. ») et ce qui la suit avant la partie I
+  function introDe(t) {
+    const m = /^(.*?au titre de l['’]ann[ée]e \d{4}\s*\.)\s*(.*)$/s.exec(String(t || ''));
+    return m ? { phrase: m[1], suite: m[2].trim() } : { phrase: String(t || ''), suite: '' };
+  }
+  function enrichirRapports(raps, prec, com) {
+    if (!prec || !prec.rapports || !prec.rapports.length) return raps;
+    const A0 = prec.annee, A1 = A0 + 1;
+    const parCode = new Map();
+    for (const r of prec.rapports) for (const a of r.actions) if (!parCode.has(a.ac)) parCode.set(a.ac, { r, a });
+    const progs = new Map();                              // intitulés des programmes, tous rapports confondus (« PROGRAMME 01 – … »)
+    for (const r of prec.rapports) for (const q of r.programmes || []) if (!progs.has(q.code)) progs.set(q.code, q);
+    for (const R of raps) {
+      const parts = R.parties || [];
+      const pols = parts.filter(q => q.entiere || q.majoritaire).map(q => q.pol).sort();
+      const acts = R.actions.map(a => a.ac);
+      let best = null, sc = 0;
+      for (const r of prec.rapports) {
+        const ra = new Set(r.actions.map(a => a.ac).concat(r.actionsObjet || []));
+        const ov = acts.filter(a => ra.has(a)).length / Math.max(1, acts.length);
+        const op = pols.filter(p => (r.pols.length ? r.pols : r.actions.map(a => a.ac.slice(0, 3))).includes(p)).length;
+        if (!ov && !op) continue;
+        const s2 = (r.com === com && r.num === String(R.cle).split('|')[0] ? 2 : 0) + ov + op;
+        if (s2 > sc) { sc = s2; best = r; }
+      }
+      const r = best;
+      // exact : mêmes politiques (et actions de l'objet) qu'à la session précédente ; proche : une politique en commun ou
+      // la plupart des actions ; proche suffit pour reprendre présentation et blocs, l'objet repris est alors surligné
+      let meme = false, exact = false;
+      if (r) {
+        const ra = new Set(r.actions.map(a => a.ac).concat(r.actionsObjet || []));
+        const ov = acts.filter(a => ra.has(a)).length / Math.max(1, acts.length);
+        // politiques de l'ancien rapport : celles de son objet, à défaut celles de ses actions (ex. un objet qui ne cite aucun code de politique)
+        const rp = r.pols.length ? r.pols : [...new Set(r.actions.map(a => a.ac.slice(0, 3)))];
+        // couverture : politiques citées ou dont une action figure au rapport, des deux côtés
+        const couv26 = [...new Set(rp.concat(r.actions.map(a => a.ac.slice(0, 3)), (r.actionsObjet || []).map(a => a.slice(0, 3))))].sort().join();
+        const couv27 = [...new Set(parts.map(q => q.pol))].sort().join();
+        exact = couv26 === couv27 && (r.actionsObjet || []).every(a => acts.includes(a));
+        meme = exact || (pols.some(p => rp.includes(p)) && ov > 0) || ov >= 0.6;
+      }
+      R.prec = r ? {
+        annee: A0, com: r.com, num: r.num, meme, exact, direction: meme ? r.direction || '' : '',
+        objet: meme ? r.objet : '', intro: meme ? introDe(r.intro).phrase.replace(new RegExp('\\b' + A0 + '\\b', 'g'), String(A1)) : '',
+        presentation: meme ? (introDe(r.intro).suite ? [{ t: introDe(r.intro).suite }] : []).concat(r.presentation) : [], blocs: meme ? (r.blocs || []).filter(b => b.paras && b.paras.length) : []
+      } : null;
+      R.programmes = {};
+      for (const A of R.actions) {
+        const pc = A.ac.slice(0, 5);
+        if (R.programmes[pc]) continue;
+        const pr = (r && (r.programmes || []).find(q => q.code === pc)) || progs.get(pc);
+        if (pr) R.programmes[pc] = { titre: pr.titre, paras: r && (r.programmes || []).includes(pr) ? pr.paras || [] : [] };
+      }
+      for (const A of R.actions) {
+        const dans = r && r.actions.find(a => a.ac === A.ac);
+        const x = dans ? { a: dans } : parCode.get(A.ac);
+        if (x && (x.a.paras.length || x.a.intitule)) A.prec = { intitule: x.a.intitule || '', paras: x.a.paras };
+      }
+    }
+    return raps;
+  }
+  /* euros au format des rapports : « 63 840 € », « 16 054,48 € » (centimes seulement s'il y en a) */
+  function eurosRapport(c) {
+    const v = Math.round(c), a = Math.abs(v), e = Math.floor(a / 100), d = a % 100;
+    return (v < 0 ? '-' : '') + String(e).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (d ? ',' + String(d).padStart(2, '0') : '') + ' €';
+  }
+  /* évolution du voté N au projet de BP N+1, comme le modèle : « -82,3 % », « 0,0 % » ; 0 € face à 0 € : « 0 % » */
+  function evolutionRapport(es, vo) {
+    if (!vo) return es ? 'n.s.' : '0 %';
+    return (Math.round((es - vo) / vo * 1000) / 10).toFixed(1).replace('.', ',') + ' %';
+  }
+  function phraseVariation(es, vo, annee) {
+    const d = es - vo;
+    if (!d) return ' (identique à ' + annee + ')';
+    return ', soit une ' + (d > 0 ? 'hausse' : 'baisse') + ' de ' + eurosRapport(Math.abs(d)) + ' par rapport à ' + annee;
+  }
+
+  function ecrireDocx(rapports, meta) {
+    const M = meta || {};
+    const x = s => xe(s);
+    // runs : [texte, options] ; options : b, i, u, hl (surligné jaune), sz (demi-points), caps, color
+    const run = (t, f) => {
+      f = f || {};
+      const fo = f.font || 'Arial';
+      const pr = '<w:rFonts w:ascii="' + fo + '" w:hAnsi="' + fo + '" w:cs="' + fo + '"/>' + (f.b ? '<w:b/><w:bCs/>' : '') + (f.i ? '<w:i/><w:iCs/>' : '') + (f.smcaps ? '<w:smallCaps/>' : '') +
+        (f.color ? '<w:color w:val="' + f.color + '"/>' : '') + (f.sz ? '<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>' : '') +
+        (f.hl ? '<w:highlight w:val="yellow"/>' : '') + (f.u ? '<w:u w:val="single"/>' : '');
+      return String(t).split('\t').map((seg, i) => (i ? '<w:r><w:rPr>' + pr + '</w:rPr><w:tab/></w:r>' : '') +
+        (seg ? '<w:r><w:rPr>' + pr + '</w:rPr><w:t xml:space="preserve">' + x(seg) + '</w:t></w:r>' : '')).join('');
+    };
+    const A_COMPLETER = t => run('[' + t + ']', { hl: true });
+    // texte repris de l'année précédente : années, montants et pourcentages surlignés, à actualiser
+    const RE_CHIFFRE = /((?:19|20)\d{2}(?:[-–](?:19|20)?\d{2})?|\d[\d\s\u00A0\u202F.,]*\s?(?:M\s?€|k€|€|%|millions?\b|milliards?\b|euros?\b))/g;
+    const runRepris = (t, f) => String(t).split(RE_CHIFFRE).map((x, k) => !x ? '' : run(x, k % 2 ? Object.assign({}, f, { hl: true }) : f)).join('');
+    /* retours à la ligne du modèle : les espaces entre titres, sous-parties et paragraphes sont de vrais paragraphes vides
+       (Arial 11), comme dans les rapports de session ; deux espaces qui se suivent sont fusionnés (le plus grand l'emporte) */
+    const BL = n => '\u0000BL' + n + '\u0000';
+    const VIDE = '<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>';
+    const retours = xml => xml.replace(/(?:\u0000BL\d+\u0000)+/g, m => VIDE.repeat(Math.max(...m.match(/\d+/g).map(Number))));
+    // paragraphe : contenu (runs déjà écrits), options de mise en forme ; ap / av = lignes vides après / avant (1 après par défaut)
+    const par = (contenu, f) => {
+      f = f || {};
+      const pr = (f.style ? '<w:pStyle w:val="' + f.style + '"/>' : '') + (f.keep ? '<w:keepNext/>' : '') + (f.saut ? '<w:pageBreakBefore/>' : '') +
+        (f.puce ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : '') +
+        (f.bordBas || f.bordHaut ? '<w:pBdr>' + (f.bordHaut ? '<w:top w:val="single" w:sz="' + (f.bordSz || 4) + '" w:space="' + (f.bordHaut === true ? 1 : f.bordHaut) + '" w:color="000000"/>' : '') + (f.bordBas ? '<w:bottom w:val="single" w:sz="' + (f.bordSz || 4) + '" w:space="' + (f.bordBas === true ? 1 : f.bordBas) + '" w:color="000000"/>' : '') + '</w:pBdr>' : '') +
+        (f.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f.fond + '"/>' : '') + (f.tabs ? '<w:tabs>' + f.tabs + '</w:tabs>' : '') +
+        '<w:spacing w:before="' + (f.avant || 0) + '" w:after="0" w:line="240" w:lineRule="auto"/>' +
+        (f.ind ? '<w:ind ' + f.ind + '/>' : '') + (f.jc ? '<w:jc w:val="' + f.jc + '"/>' : '') + (f.sect || '');
+      const apres = f.ap != null ? f.ap : f.apres == null ? 1 : Math.round(f.apres / 240);
+      return (f.av ? BL(f.av) : '') + '<w:p><w:pPr>' + pr + '</w:pPr>' + (contenu || '') + '</w:p>' + (apres ? BL(apres) : '');
+    };
+    const P = (t, f, rf) => par(run(t, rf), f);
+    const cellule = (contenu, w, f) => {
+      f = f || {};
+      const b = f.sansBord ? '<w:tcBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>'
+        : f.coin ? '<w:tcBorders><w:top w:val="nil"/><w:left w:val="nil"/></w:tcBorders>' : '';
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (f.span ? '<w:gridSpan w:val="' + f.span + '"/>' : '') + b +
+        (f.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f.fond + '"/>' : '') + (f.noWrap ? '<w:noWrap/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' +
+        (Array.isArray(contenu) ? contenu.join('') : contenu) + '</w:tc>';
+    };
+    const pc = (t, f, rf) => par(run(t, Object.assign({ sz: 18 }, rf)), Object.assign({ apres: 0, jc: 'center', ligne: true }, f));
+    const eur0 = c => eurosRapport(Math.round(c / 100) * 100);
+    const tableau = (largeurs, lignesXml, f) => {
+      f = f || {};
+      const total = largeurs.reduce((a, b) => a + b, 0);
+      const bord = f.sansBord ? '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(c => '<w:' + c + ' w:val="nil"/>').join('') + '</w:tblBorders>'
+        : '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(c => '<w:' + c + ' w:val="single" w:sz="4" w:space="0" w:color="000080"/>').join('') + '</w:tblBorders>';
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + total + '" w:type="dxa"/>' + (f.ind ? '<w:tblInd w:w="' + f.ind + '" w:type="dxa"/>' : '') + bord +
+        '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="' + (f.marge == null ? 40 : f.marge) + '" w:type="dxa"/><w:right w:w="' + (f.marge == null ? 40 : f.marge) + '" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+        largeurs.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' + lignesXml.map(r => '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r + '</w:tr>').join('') + '</w:tbl>';
+    };
+    const sansRatifier = t => String(t).replace(/\bratifier\b/g, 'adopter').replace(/\bRatifier\b/g, 'Adopter');
+    const CI = M.type === 'commission';                  // RG-27 : rapport de Commission intérieure (avis) ou de Session (décision)
+    const titreSection = t => par(run(t, { b: true, sz: 28 }), { keep: true, av: 3, ap: 2, style: 'TitreSection' });
+    const LARG = 9372;                                   // largeur du texte : A4, marges 2 cm à gauche, 2,47 cm à droite (modèle)
+    const blocs = rapports.map((R, k) => {
+      const N = R.N, Np = N + 1, N1 = N - 1;
+      const com = R.com || '';
+      const out = [];
+      // périmètre du rapport : politiques entières et actions isolées (rapports regroupés, RG-25)
+      const parties = R.parties && R.parties.length ? R.parties : [{ pol: R.pol, polL: R.polL, entiere: true, actions: [] }];
+      const items = parties.flatMap(q => q.entiere || q.majoritaire ? [{ type: 'politique', code: q.pol, lib: q.polL || 'politique ' + q.pol }] : q.actions.map(a => ({ type: 'action', code: a.ac, lib: a.lib || a.ac })));
+      const etListe = t => t.length < 2 ? t.join('') : t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1];
+      const pols = items.filter(i => i.type === 'politique').map(i => i.code), acts = items.filter(i => i.type === 'action').map(i => i.code);
+      const codes = etListe([pols.length ? (pols.length > 1 ? 'politiques ' : 'politique ') + etListe(pols) : '', acts.length ? (acts.length > 1 ? 'actions ' : 'action ') + etListe(acts) : ''].filter(Boolean));
+      const codesArt = etListe([pols.length ? (pols.length > 1 ? 'les politiques ' : 'la politique ') + etListe(pols) : '', acts.length ? (acts.length > 1 ? 'les actions ' : 'l’action ') + etListe(acts) : ''].filter(Boolean));
+      const plusieurs = items.length > 1, lib = etListe(items.map(i => i.lib));
+      // en-tête, au modèle des rapports de session (le bandeau du conseil est dans l'en-tête de la 1re page)
+      const dirTxt = (R.prec && R.prec.direction) || R.direction;
+      out.push(par(dirTxt ? run(dirTxt.toUpperCase(), { b: true, i: true }) : A_COMPLETER('DIRECTION À COMPLÉTER'), { avant: 0, apres: 0, ind: 'w:left="60"' }));
+      // « Ref : » à gauche et « N° D … » à droite, sur la même ligne (modèle)
+      out.push(par(run('Ref : ', { sz: 16 }) + A_COMPLETER('référence') + run('\t') + run('N° ', { b: true, sz: 24 }) + run(com + ' ', { sz: 32 }) + (R.numero ? run(R.numero, { sz: 32, hl: true }) : A_COMPLETER('numéro attribué par le service des Assemblées')),
+        { av: 1, apres: 0, tabs: '<w:tab w:val="right" w:pos="' + (LARG + 220) + '"/>' }));
+      out.push(CI ? par(run('Commission intérieure ', { sz: 28, u: true }) + (M.commissionDate ? run(M.commissionDate, { b: true, sz: 28, u: true }) : A_COMPLETER('du … janvier ' + Np)), { av: 4, apres: 0 })
+        : par(run('Session ', { sz: 28, u: true }) + (M.session ? run(M.session, { b: true, sz: 28, u: true }) : A_COMPLETER('des … ' + Np)), { av: 4, apres: 0 }));
+      const PR = R.prec || null, AP0 = PR ? PR.annee : N;
+      const tagRepris = pres => par(A_COMPLETER('Texte du rapport BP ' + AP0 + ' repris : à actualiser (années et chiffres surlignés)' + (pres ? ' ; présentation : 1 page maximum' : '')), { apres: 0 });
+      const parasRepris = ps => ps.forEach((q, i) => out.push(par(runRepris(sansRatifier(q.t), q.gras ? { b: true } : {}), q.puce ? { puce: true, apres: ps[i + 1] && ps[i + 1].puce ? 0 : 240, jc: 'both' } : { jc: 'both', keep: !!q.gras })));
+      const objetRuns = (PR && PR.objet ? run(PR.objet, { b: true, hl: !PR.exact }) + (PR.exact ? '' : run(' [périmètre ' + Np + ' : ' + codes + ']', { b: true, hl: true })) : run(lib, { b: true, hl: true }) + run(' (' + codes + ')', { b: true }));
+      out.push(par(run('Objet :', { u: true }) + run('\t') + objetRuns,
+        { ind: 'w:left="920" w:hanging="860"', tabs: '<w:tab w:val="left" w:pos="920"/>', av: 2, apres: 0 }));
+      out.push(P(CI ? 'POUR AVIS AVANT PRESENTATION EN SESSION' : 'POUR DECISION', { jc: 'right', bordHaut: 13, bordBas: 12, av: 5, apres: 0, ind: 'w:left="-40" w:right="-580"' }, { b: true }));
+      const intro = PR && PR.intro ? run(PR.intro.replace(/^Le présent rapport a pour objet (de vous|de) présenter les moyens à allouer\s*/, '').replace(/\.$/, '')) : plusieurs && !acts.length
+        ? run('aux politiques départementales ') + items.map((i, n) => (n ? run(n === items.length - 1 ? ' et ' : ', ') : '') + run('« ') + run(i.lib, { hl: true }) + run(' » (' + i.code + ')')).join('')
+        : items.map((i, n) => (n ? run(n === items.length - 1 ? ' et ' : ', ') : '') + run(i.type === 'politique' ? 'à la politique départementale « ' : 'à l’action « ') + run(i.lib, { hl: true }) + run(' »' + (plusieurs ? ' (' + i.code + ')' : ''))).join('');
+      if (PR && PR.intro) out.push(par(run(PR.intro), { jc: 'both', av: 2, apres: 0 }));
+      else out.push(par(run('Le présent rapport a pour objet de présenter les moyens à allouer ') + intro + run(', au titre de l’année ' + Np + '.'), { jc: 'both', av: 2, apres: 0 }));
+      // I
+      out.push(titreSection(plusieurs ? (pols.length > 1 && !acts.length ? 'I – PRESENTATION DES POLITIQUES' : 'I – PRESENTATION') : 'I – PRESENTATION DE LA POLITIQUE'));
+      if (PR && PR.presentation.length) { out.push(tagRepris(true)); parasRepris(PR.presentation); } else {
+      out.push(par(A_COMPLETER('À compléter (1 page maximum) : contexte ' + (plusieurs ? 'des politiques' : 'de la politique') + ', rôle et compétences du Département, objectifs, faits marquants de ' + N + ' et orientations pour ' + Np), { jc: 'both' }));
+      out.push(par(run((plusieurs ? 'Ce rapport porte sur ' : 'Cette politique départementale s’organise autour de ') + R.actions.length + ' action' + (R.actions.length > 1 ? 's' : '') + ' :', { hl: true }), { jc: 'both' }));
+      R.actions.forEach((A, i) => out.push(par(run(A.intitule || A.acL || A.ac, { hl: true }) + run(R.actions.length > 1 ? (A === R.actions[R.actions.length - 1] ? '.' : ',') : '.', { hl: true }), { puce: true, apres: i === R.actions.length - 1 ? 240 : 0 })));
+      }
+      // II
+      out.push(titreSection('II – PROPOSITIONS AU TITRE DU BUDGET PRIMITIF ' + Np));
+      out.push(P('Globalement, pour ' + (plusieurs ? codesArt : (acts.length ? 'cette action' : 'cette politique')) + ', il vous est proposé de prévoir pour ' + Np + ' :', { jc: 'both' }));
+      const secs = R.sections.length ? R.sections : ['fonctionnement'];
+      const nomSec = sc => sc === 'fonctionnement' ? 'Fonctionnement' : 'Investissement';
+      const BLEU = '0066CC', CYAN = 'CCFFFF';
+      // budget pluriannuel : AE (fonctionnement) et AP (investissement) votées au BP N+1, dépenses ; sans AP/AE, pas de tableau (modèle E02)
+      if ((R.pluri && R.pluri.n) || (!R.pluri && M.apaeInconnues)) {
+        out.push(P('budget pluriannuel', { puce: true, keep: true }));
+        if (R.pluri && R.pluri.n) {
+          const sp = ['fonctionnement', 'investissement'].filter(sc => secs.includes(sc) || R.pluri[sc]);
+          const lp = sp.map(sc => sc === 'fonctionnement' ? 1960 : 1840);
+          out.push(tableau(lp, [
+            sp.map((sc, i) => cellule(pc(nomSec(sc), {}, { b: true, sz: 22, color: '000000' }), lp[i], { fond: BLEU })).join(''),
+            sp.map((sc, i) => cellule(pc(eurosRapport(R.pluri[sc]), {}, { sz: 22 }), lp[i], { noWrap: true })).join('')
+          ], { ind: -20 }) + BL(1));
+        } else out.push(par(A_COMPLETER('AP / AE à compléter, ou supprimer'), {}));
+      }
+      // budget annuel : tableau du modèle (CFU N−1, voté N, projet de BP N+1, évolution), 9 pt, colonnes à la largeur des montants
+      out.push(P('budget annuel', { puce: true, keep: true }));
+      const cel = (sc, sens) => { const v = R.t[sc][sens]; return [eurosRapport(v.r1), eurosRapport(v.vo), eurosRapport(v.es), evolutionRapport(v.es, v.vo)]; };
+      const lab = 1140, minC = [1000, 960, 1000, 1000];
+      let larg0 = secs.flatMap(sc => [0, 1, 2, 3].map(j => Math.max(minC[j], Math.max(...['D', 'R'].map(sn => cel(sc, sn)[j].length)) * 100 + 140)));
+      const dispo = 10500 - lab, tot0 = larg0.reduce((a, b) => a + b, 0);
+      const sz = tot0 > dispo ? 16 : 18;
+      if (tot0 > dispo) larg0 = larg0.map(w => Math.floor(w * dispo / tot0));
+      const larg = [lab].concat(larg0), totL = larg.reduce((a, b) => a + b, 0);
+      const ind = Math.round(Math.min(-240, (LARG - totL) / 2));                           // centré sur la page, débordant un peu les marges comme le modèle
+      const ent1 = cellule(pc(''), lab, { coin: true }) + secs.map((sc, i) => cellule(pc(nomSec(sc), {}, { b: true, sz: 18 }), larg0.slice(i * 4, i * 4 + 4).reduce((a, b) => a + b, 0), { span: 4 })).join('');
+      const ent2 = cellule(pc(''), lab, { coin: true }) + secs.map((sc, i) => ['CFU ' + N1, 'Voté ' + N, 'Projet de BP ' + Np, 'Evolution Voté à BP (%)'].map((t, j) => cellule(pc(t, {}, { b: true, sz: 18 }), larg0[i * 4 + j])).join('')).join('');
+      const ligneT = sens => cellule(pc(sens === 'D' ? 'DEPENSES REELLES' : 'RECETTES REELLES', { jc: 'left' }, { b: true, sz: 18 }), lab) + secs.map((sc, i) =>
+        cel(sc, sens).map((t, j) => cellule(pc(t, { jc: 'right' }, { sz }), larg0[i * 4 + j], j === 2 ? { fond: CYAN, noWrap: true } : { noWrap: true })).join('')).join('');
+      out.push(tableau(larg, [ent1, ent2, ligneT('D'), ligneT('R')], { ind }) + BL(1));
+      out.push(P('Le détail de ces propositions vous est présenté, ci-après, par programme et par action.', { jc: 'both' }));
+      if (PR && PR.blocs.length) {
+        out.push(par(A_COMPLETER('Textes du rapport BP ' + AP0 + ' sans code d’action (programmes, dispositifs) : à répartir dans les actions ci-dessous, ou supprimer'), {}));
+        PR.blocs.forEach(b => { out.push(par(run(b.titre, { b: true }), { keep: true })); parasRepris(b.paras); });
+      }
+      // programme (5 premiers caractères du code d'action) : Arial 13 gras, petites majuscules, grisé −15 %, retrait 1,25 cm,
+      // 2 interlignes avant et après ; l'intitulé vient du rapport précédent, sinon à compléter
+      const progs = R.programmes || {};
+      let progCourant = null;
+      const actionsTriees = R.actions.slice().sort((a, b) => a.ac < b.ac ? -1 : a.ac > b.ac ? 1 : 0);
+      for (const A of actionsTriees) {
+        const pc = A.ac.slice(0, 5);
+        if (pc !== progCourant) {
+          progCourant = pc;
+          const pg = progs[pc];
+          out.push(par(run('PROGRAMME ' + pc.slice(3, 5) + ' – ', { b: true, sz: 26, smcaps: true }) + (pg ? run(pg.titre, { b: true, sz: 26, smcaps: true }) : run('[nom du programme ' + pc + ']', { b: true, sz: 26, smcaps: true, hl: true })),
+            { keep: true, av: 2, ap: 2, fond: 'D9D9D9', ind: 'w:left="709"' }));
+          if (pg && pg.paras && pg.paras.length) { out.push(tagRepris()); parasRepris(pg.paras); }
+        }
+        out.push(par(run('Action ' + A.ac + ' : ', { b: true, sz: 26 }) + run((A.prec && A.prec.intitule) || A.intitule || A.acL || '', { b: true, sz: 26, hl: !(A.prec && A.prec.intitule) && !A.intitule }), { keep: true, av: 2, jc: 'both', ind: 'w:left="1418"' }));
+        if (A.prec && A.prec.paras.length) { out.push(tagRepris()); parasRepris(A.prec.paras); } else
+        out.push(par(A_COMPLETER('À compléter : présentation de l’action, dispositifs, bénéficiaires et justification de l’évolution proposée'), { jc: 'both' }));
+        const liste = (titre, items) => { out.push(par(run(titre, { i: true, hl: true }), { keep: true, apres: 0 })); items.forEach((t, i) => out.push(par(run(t, { hl: true }), { puce: true, jc: 'both', apres: i === items.length - 1 ? 240 : 0 }))); };
+        if (A.commentaires.length) liste('Éléments saisis dans l’outil (à reformuler) :', A.commentaires.map(c => c.ligne + ' : ' + c.texte));
+        const det = A.lignes.filter(z => z.es).sort((a, b) => b.es - a.es);
+        if (det.length > 1) liste('Répartition des crédits proposés par ligne (à reprendre ou supprimer) :', det.slice(0, 12).map(z => z.court + ' (' + (z.sens === 'D' ? 'dépenses' : 'recettes') + ' de ' + z.sec + ') : ' + eurosRapport(z.es)).concat(det.length > 12 ? ['… et ' + (det.length - 12) + ' autre(s) ligne(s), détail dans l’outil'] : []));
+        if (A.ap && A.ap.lignes.length > 1) liste('Autorisations de programme et d’engagement de l’action (à reprendre ou supprimer) :', A.ap.lignes.map(z => z.lib + ' (' + z.code + (z.sens === 'R' ? ', recette' : '') + ') : ' + eurosRapport(z.montant)));
+        /* propositions (consignes du service des Assemblées) : toujours « Propositions budgétaires pour cette action : »,
+           CP et AE / AP comparés à l'exercice précédent, recettes toujours renseignées ; « ; » entre dépenses et recettes,
+           « . » en fin de section, une ligne vide entre fonctionnement et investissement (modèle) */
+        let secsA = ['fonctionnement', 'investissement'].filter(sc => ['D', 'R'].some(sn => A.t[sc][sn].es || A.t[sc][sn].vo || A.t[sc][sn].r1) || (A.ap && A.ap[sc]));
+        if (!secsA.length) secsA = ['fonctionnement'];
+        out.push(par(run('Propositions budgétaires pour cette action :', { b: true }), { keep: true, av: 1, apres: 0 }));
+        secsA.forEach((sc, k) => {
+          const fct = sc === 'fonctionnement', d = A.t[sc].D, r = A.t[sc].R;
+          const comp = v => v.es === v.vo ? ', identique au budget voté ' + N : ', contre ' + eurosRapport(v.vo) + ' au budget voté ' + N;
+          const mAp = A.ap ? A.ap[sc] : 0, nomAp = fct ? 'autorisation d’engagement' : 'autorisation de programme';
+          const ap = !mAp ? '' : run(' (et ' + (mAp > 0 ? eurosRapport(mAp) + ' en ' + nomAp : 'une réduction de ' + eurosRapport(-mAp) + ' d’' + nomAp) + ', contre ') + A_COMPLETER('… € en ' + N) + run(')');
+          out.push(par(run('En dépenses ' + (fct ? 'de fonctionnement' : 'd’investissement') + ' : ' + eurosRapport(d.es) + ' en crédits de paiement' + comp(d)) + ap + run(' ;'), { ind: 'w:left="709"', jc: 'both', apres: 0, keep: true }));
+          out.push(par(run('En recettes ' + (fct ? 'de fonctionnement' : 'd’investissement') + ' : ' + (r.es || r.vo ? eurosRapport(r.es) + comp(r) : 'néant') + '.'), { ind: 'w:left="709"', jc: 'both', apres: 0 }));
+          if (k < secsA.length - 1) out.push(BL(1));
+        });
+        out.push(BL(2));
+      }
+      // III
+      /* III : formulations imposées par le service des Assemblées (jamais « ratifier ») ; décisions toujours prévues :
+         opérations nouvelles, nouvelles adhésions, subventions, conventions et avenants, demandes de subventions —
+         surlignées, à compléter ou supprimer */
+      const objPol = (plusieurs && pols.length > 1 && !acts.length ? 'des politiques, présentées' : plusieurs ? 'des politiques et actions, présentées' : (acts.length ? 'de l’action, présentée' : 'de la politique, présentée')) + ' ci-dessus';
+      const tiret = (contenu, f) => par(run('- ') + contenu, Object.assign({ ind: 'w:left="709"', jc: 'both' }, f || {}));
+      if (CI) {
+        out.push(titreSection('III – AVIS SOLLICITES'));
+        out.push(par(run('La Commission ') + (M.commission ? run(M.commission, { hl: true }) : A_COMPLETER('…')) + run(' est sollicitée sur ce dossier à présenter aux délibérations de la Session ') + (M.session ? run(M.session) : A_COMPLETER('des …')) + run(' pour :'), { jc: 'both' }));
+      } else {
+        out.push(titreSection('III – DECISIONS PROPOSEES'));
+        out.push(P('Il est proposé d’ :'));
+      }
+      out.push(tiret(run('adopter les crédits ' + Np + ' nécessaires à la mise en œuvre ' + objPol + '.')));
+      out.push(tiret(A_COMPLETER('adopter les opérations nouvelles telles que proposées dans le rapport (préciser dans le corps du rapport le numéro d’opération, le libellé et le montant), ou supprimer') + run(',')));
+      out.push(tiret(A_COMPLETER('adhérer aux organismes : uniquement pour les nouvelles adhésions et préciser le nom de l’organisme, montant de l’adhésion/cotisation, ou supprimer') + run(',')));
+      out.push(tiret(A_COMPLETER('allouer à l’association XXXX une subvention de XXXX € avec la modalité de versement « XX » conformément à l’annexe 1 du règlement budgétaire et financier. Cette subvention sera imputée au chapitre XXX, nature XXX, fonction XXX du budget départemental …, ou supprimer') + run(','), { apres: 0 }));
+      out.push(par(run('NB : préciser dans le rapport le montant de subventions allouées, les imputations budgétaires et les modalités de versement en adoptant la nouvelle codification définie dans la nouvelle version du Règlement Budgétaire et Financier adoptée lors de la Session des 12 et 13 décembre 2024 (F1, F2, I1, I2).', { i: true, sz: 18, hl: true }), { ind: 'w:left="1418"', jc: 'both' }));
+      out.push(tiret(A_COMPLETER('adopter les termes de la convention/de l’avenant … tel qu’annexé et ' + (CI ? 'autoriser Monsieur le Président du Conseil Départemental' : 'm’autoriser') + ' à la/le signer, ou supprimer') + run(',')));
+      out.push(tiret(A_COMPLETER((CI ? 'autoriser Monsieur le Président du Conseil Départemental' : 'm’autoriser') + ' à solliciter les subventions pouvant être allouées par l’Etat, l’Union européenne, ' + (M.region || 'la Région') + ', les agences de l’eau, etc., ou supprimer') + run('.')));
+      out.push(P('J’ai l’honneur de soumettre le présent rapport à vos délibérations.', { av: 2 }));
+      out.push(P('Le Président', { ind: 'w:left="3380"', jc: 'center', apres: 0 }));
+      out.push(P('du Conseil Départemental', { ind: 'w:left="3380"', jc: 'center', apres: 0 }));
+      out.push(par(M.president ? run(M.president) : A_COMPLETER('Prénom NOM'), { ind: 'w:left="3380"', jc: 'center', av: 3, apres: 0 }));
+      out.push(par(run('Annexe', { u: true }) + run(' : ') + A_COMPLETER('liste des annexes (conventions, avenants…), ou supprimer'), { av: 2, apres: 0 }));
+      // projet de délibération (consignes : articles 1 et 2 imposés, à compléter des autres décisions proposées)
+      if (M.deliberation) {
+        out.push(par(run('PROJET DE DELIBERATION', { b: true, sz: 28 }), { saut: true, jc: 'center', ap: 2 }));
+        out.push(par(run('Objet :', { u: true }) + run('\t') + objetRuns, { ind: 'w:left="920" w:hanging="860"', tabs: '<w:tab w:val="left" w:pos="920"/>', ap: 2 }));
+        out.push(par(run('Article 1', { b: true }) + run(' : Le rapport (et son annexe, le cas échéant) sont adoptés.'), { jc: 'both' }));
+        out.push(par(run('Article 2', { b: true }) + run(' : Les crédits ' + Np + ' nécessaires à la mise en œuvre ' + objPol.replace(/, présentées? ci-dessus$/, '') + ' sont adoptés.'), { jc: 'both' }));
+        out.push(par(A_COMPLETER('Article 3 et suivants : autres décisions proposées dans le rapport (opérations nouvelles, nouvelles adhésions, subventions, conventions et avenants, demandes de subventions), ou supprimer'), { jc: 'both', apres: 0 }));
+      }
+      // fin de section : la pagination repart à 1 pour chaque rapport, pas de numéro sur la première page
+      const sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdEnTete"/><w:headerReference w:type="first" r:id="rIdBandeau"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1400" w:bottom="1200" w:left="1134" w:header="740" w:footer="567" w:gutter="0"/><w:pgNumType w:start="1"/><w:titlePg/></w:sectPr>';
+      return { xml: retours(out.join('')).replace(new RegExp('(' + VIDE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')+$'), ''), sect, dernier: k === rapports.length - 1 };
+    });
+    const corps = blocs.map(b => b.dernier ? b.xml : b.xml + par('', { apres: 0, sect: b.sect })).join('') + (blocs.length ? blocs[blocs.length - 1].sect : '');
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + corps + '</w:body></w:document>';
+    const tnr = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="20"/></w:rPr>';
+    const entete = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r>' + tnr + '<w:fldChar w:fldCharType="begin"/></w:r><w:r>' + tnr + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>' + tnr + '<w:fldChar w:fldCharType="separate"/></w:r><w:r>' + tnr + '<w:t>2</w:t></w:r><w:r>' + tnr + '<w:fldChar w:fldCharType="end"/></w:r></w:p></w:hdr>';
+    // bandeau de la 1re page : nom du conseil (Arial Black 18) et, à droite, « REPUBLIQUE FRANCAISE » filet nom du département (Arial Black 10)
+    const bandeau = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + tableau([6500, 3400], [
+      cellule(par(run(M.conseil || 'Conseil départemental', { font: 'Arial Black', sz: 36 }), { apres: 0 }), 6500, { sansBord: true, noWrap: true }) +
+      cellule([par(run('REPUBLIQUE FRANCAISE', { font: 'Arial Black', sz: 20, u: true }), { jc: 'center', apres: 0 }), par(run(M.departement || 'DÉPARTEMENT', { font: 'Arial Black', sz: 20 }), { jc: 'center', apres: 0 })], 3400, { sansBord: true, noWrap: true })
+    ], { sansBord: true, ind: -80, marge: 0 }) + '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:hdr>';
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR" w:eastAsia="fr-FR" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      '<w:style w:type="paragraph" w:styleId="TitreSection"><w:name w:val="Titre de partie (rapport)"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="1" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="1" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="1" w:color="000000"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="BFBFBF"/><w:spacing w:before="0" w:after="0"/><w:ind w:left="-20" w:right="-100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>' +
+      '<w:style w:type="table" w:default="1" w:styleId="TableauNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>';
+    const numerotation = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="-"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>';
+    const reglagesDoc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="709"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
+    const fich = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+        '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
+        '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+      ['docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + x(M.titre || 'Projets de rapports budgétaires') + '</dc:title><dc:creator>' + x(M.auteur || '') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + (M.date || new Date().toISOString().slice(0, 19) + 'Z') + '</dcterms:created></cp:coreProperties>'],
+      ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdEnTete" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdBandeau" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/></Relationships>'],
+      ['word/document.xml', doc], ['word/styles.xml', styles], ['word/numbering.xml', numerotation], ['word/settings.xml', reglagesDoc], ['word/header1.xml', entete], ['word/header2.xml', bandeau]
+    ];
+    return zipStocke(fich);
+  }
+
+  /* =====================================================================================================================
+     RG-35 : documents budgétaires d'une collectivité (version publique) — projets pré-rédigés, à relire : présentation
+     brève et synthétique (CGCT L1612-35 IV), rapport d'orientation budgétaire (L1612-26), délibérations de prise d'acte du
+     débat, d'adoption du budget primitif et de décision modificative. Pas d'IA : des modèles remplis avec les chiffres de
+     l'outil ; ce qui reste à écrire ou à vérifier est surligné en jaune. Articles vérifiés sur Légifrance (rédaction en
+     vigueur au 1er janvier 2026, ordonnance n° 2025-526).
+     ===================================================================================================================== */
+  const TYPES_COLL = {
+    commune: { nom: 'commune', assemblee: 'conseil municipal', Assemblee: 'Le Conseil municipal', executif: 'le Maire', Executif: 'Le Maire', membres: 'conseillers municipaux',
+      visas: ['L2121-29'], dob: 'Les communes de moins de 3 500 habitants ne sont pas tenues de présenter ce rapport (CGCT, art. L2312-1).' },
+    cc: { nom: 'communauté de communes', assemblee: 'conseil communautaire', Assemblee: 'Le Conseil communautaire', executif: 'le Président', Executif: 'Le Président', membres: 'conseillers communautaires',
+      visas: ['L5211-36'], dob: 'Obligatoire si la communauté comprend au moins une commune de 3 500 habitants et plus ; le rapport est alors transmis aux communes membres (CGCT, art. L5211-36).' },
+    ca: { nom: 'communauté d’agglomération', assemblee: 'conseil communautaire', Assemblee: 'Le Conseil communautaire', executif: 'le Président', Executif: 'Le Président', membres: 'conseillers communautaires',
+      visas: ['L5211-36'], dob: 'Le rapport est transmis aux communes membres (CGCT, art. L5211-36).' },
+    syndicat: { nom: 'syndicat', assemblee: 'comité syndical', Assemblee: 'Le Comité syndical', executif: 'le Président', Executif: 'Le Président', membres: 'délégués',
+      visas: ['L5211-36'], dob: 'Pour un syndicat de communes : obligatoire s’il comprend au moins une commune de 3 500 habitants et plus (CGCT, art. L5211-36) ; syndicat mixte : à vérifier selon ses statuts.' }
+  };
+  /* chiffres utiles aux documents, calculés sur les lignes de l'outil (montants en centimes) */
+  function donneesDocsCollectivite(lignes, entries, ex) {
+    const N = ex.N, D = { N, Np: N + 1, N1: N - 1, dateArrete: ex.dateArrete || null, nom: ex.collectivite || '' };
+    const cle = (sec, sens) => sec[0].toUpperCase() + sens;
+    const tot = {}; ['FD', 'FR', 'ID', 'IR'].forEach(k => { tot[k] = { bp: 0, vo: 0, re: 0, r1: 0, es: 0, dm: 0 }; });
+    const chap = {}, lignesInv = [], dm = [];
+    for (const l of lignes) {
+      const s = saisieLigne(l, entries);
+      for (const S of ['D', 'R']) {
+        const m = l.m[S]; if (!m.bp && !m.vo && !m.re && !m.r1 && !(S === 'D' ? s.ed : s.er) && !(S === 'D' ? s.dmd : s.dmr)) continue;
+        const k = cle(l.sec, S), t = tot[k], es = (S === 'D' ? s.ed : s.er);
+        const esv = es != null ? es : m.vo;   // sans proposition : voté reconduit
+        t.bp += m.bp; t.vo += m.vo; t.re += m.re; t.r1 += m.r1; t.es += esv;
+        const dmv = S === 'D' ? s.dmd : s.dmr; if (dmv) { t.dm += dmv; dm.push({ sens: S, sec: l.sec, chap: l.pol, chapL: l.polL, compte: l.ac || '', lib: l.acL || l.nl, montant: dmv, note: ((entries || {})[l.id] || {}).dmn || '' }); }
+        const kc = k + '|' + l.pol; chap[kc] = chap[kc] || { k, chap: l.pol, lib: l.polL, bp: 0, es: 0, r1: 0 };
+        chap[kc].bp += m.bp; chap[kc].es += esv; chap[kc].r1 += m.r1;
+        if (k === 'ID' && esv) lignesInv.push({ lib: l.acL || l.nl, es: esv, chap: l.pol });
+      }
+    }
+    D.tot = tot;
+    D.chap = Object.values(chap).sort((a, b) => b.es - a.es);
+    D.inv = lignesInv.sort((a, b) => b.es - a.es).slice(0, 6);
+    D.dm = dm.sort((a, b) => (a.sec === b.sec ? 0 : a.sec === 'fonctionnement' ? -1 : 1) || (a.sens === b.sens ? 0 : a.sens === 'D' ? -1 : 1) || b.montant - a.montant);
+    const c = (k, ch) => D.chap.find(x => x.k === k && x.chap === ch) || { bp: 0, es: 0, r1: 0 };
+    D.personnel = c('FD', '012'); D.interets = c('FD', '66'); D.capital = c('ID', '16'); D.emprunt = c('IR', '16');
+    D.epargneN1 = tot.FR.r1 - tot.FD.r1; D.epargneNp = tot.FR.es - tot.FD.es;
+    return D;
+  }
+  function ecrireDocsCollectivite(D, M) {
+    M = M || {};
+    const T = TYPES_COLL[M.type] || TYPES_COLL.commune, docs = M.docs || [], N = D.N, Np = D.Np, N1 = D.N1;
+    const x = s => xe(s);
+    const run = (t, f) => { f = f || {}; const pr = (f.b ? '<w:b/><w:bCs/>' : '') + (f.i ? '<w:i/>' : '') + (f.u ? '<w:u w:val="single"/>' : '') + (f.color ? '<w:color w:val="' + f.color + '"/>' : '') +
+      (f.sz ? '<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>' : '') + (f.hl ? '<w:highlight w:val="yellow"/>' : '') + (f.caps ? '<w:caps/>' : '');
+      return '<w:r>' + (pr ? '<w:rPr>' + pr + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + x(t) + '</w:t></w:r>'; };
+    const AC = t => run('[' + t + ']', { hl: true });
+    const par = (c, f) => { f = f || {}; return '<w:p><w:pPr>' + (f.style ? '<w:pStyle w:val="' + f.style + '"/>' : '') + (f.saut ? '<w:pageBreakBefore/>' : '') + (f.keep ? '<w:keepNext/>' : '') +
+      (f.puce ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : '') + (f.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f.fond + '"/>' : '') +
+      '<w:spacing w:before="' + (f.av == null ? 0 : f.av) + '" w:after="' + (f.ap == null ? 120 : f.ap) + '"/>' + (f.ind ? '<w:ind ' + f.ind + '/>' : '') + (f.jc ? '<w:jc w:val="' + f.jc + '"/>' : '') + '</w:pPr>' + (c || '') + '</w:p>'; };
+    const P = (t, f, rf) => par(run(t, rf), f);
+    const H1 = (t, saut) => par(run(t), { style: 'Titre1', saut, keep: true });
+    const H2 = t => par(run(t), { style: 'Titre2', keep: true });
+    const puce = c => par(c, { puce: true, ap: 60 });
+    const E = c => eurosRapport(Math.round((c || 0) / 100) * 100);
+    const pct = (a, b) => b ? (a / b * 100 - 100 >= 0 ? '+' : '') + (a / b * 100 - 100).toFixed(1).replace('.', ',') + ' %' : '—';
+    const part = (a, b) => b ? Math.round(a / b * 100) + ' %' : '—';
+    const LARG = 9638;
+    const cell = (c, w, f) => { f = f || {}; return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (f.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f.fond + '"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' +
+      par(run(c, { b: f.b, sz: 19, color: f.color }), { ap: 0, jc: f.jc || 'left' }) + '</w:tc>'; };
+    const tab = (larg, entete, rows, totalRow) => {
+      const tot = larg.reduce((a, b) => a + b, 0), bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(c => '<w:' + c + ' w:val="single" w:sz="4" w:space="0" w:color="9AA3BF"/>').join('');
+      const ligne = (r, f) => '<w:tr><w:trPr><w:cantSplit/>' + (f && f.head ? '<w:tblHeader/>' : '') + '</w:trPr>' + r.map((c, i) => cell(c, larg[i], Object.assign({ jc: i ? 'right' : 'left' }, f))).join('') + '</w:tr>';
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + tot + '" w:type="dxa"/><w:tblBorders>' + bd + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+        larg.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' + ligne(entete, { b: true, fond: 'E8EBF4', head: true }) + rows.map(r => ligne(r)).join('') + (totalRow ? ligne(totalRow, { b: true, fond: 'F4F6FA' }) : '') + '</w:tbl>' + P('', { ap: 60 });
+    };
+    const nomColl = M.nom || D.nom || 'Nom de la collectivité';
+    const seance = M.seance ? run(M.seance, { b: true }) : AC('date de la séance');
+    const signe = (fonction) => [P('Fait et délibéré les jour, mois et an susdits.', { av: 240 }), P(fonction || ('Pour extrait conforme, ' + T.executif + ',').replace(/^./, c => c.toUpperCase()), { ind: 'w:left="5200"', ap: 0 }),
+      par(M.signataire ? run(M.signataire, { b: true }) : AC('Prénom NOM'), { ind: 'w:left="5200"', av: 600 })].join('');
+    const entete = (titre, sousTitre, saut) => [par(run(nomColl.toUpperCase(), { b: true, sz: 24, color: '283583' }), { saut, ap: 0 }),
+      P(T.nom.replace(/^./, c => c.toUpperCase()), { ap: 240 }, { sz: 18, color: '5F6783' }),
+      par(run(titre, { b: true, sz: 34 }), { ap: 60, style: 'Titre' }), sousTitre ? P(sousTitre, { ap: 240 }, { i: true, color: '5F6783' }) : ''].join('');
+    const visas = arts => P('Vu le code général des collectivités territoriales, notamment ses articles ' + arts.concat(T.visas).filter((v, i, a) => a.indexOf(v) === i).join(', ').replace(/, ([^,]*)$/, ' et $1') + ',', { jc: 'both', ap: 60 });
+    const delibEntete = (objet, saut) => [entete('Extrait du registre des délibérations', T.assemblee.replace(/^./, c => c.toUpperCase()) + ' · séance du ' + (M.seance || '…'), saut),
+      par(run('Membres en exercice : ') + AC('…') + run('   Présents : ') + AC('…') + run('   Votants : ') + AC('…'), { ap: 60 }),
+      par(run('Date de la convocation : ') + AC('…') + run('   Secrétaire de séance : ') + AC('…'), { ap: 240 }),
+      par(run('Objet : ', { b: true }) + run(objet, { b: true }), { fond: 'F4F6FA', ap: 240 })].join('');
+    const SEC = { fonctionnement: 'Fonctionnement', investissement: 'Investissement' };
+    const totaux = () => tab([3238, 1600, 1600, 1600, 1600], ['', 'Dépenses BP ' + Np, 'Recettes BP ' + Np, 'Rappel dépenses BP ' + N, 'Rappel recettes BP ' + N], [
+      ['Fonctionnement', E(D.tot.FD.es), E(D.tot.FR.es), E(D.tot.FD.bp), E(D.tot.FR.bp)],
+      ['Investissement', E(D.tot.ID.es), E(D.tot.IR.es), E(D.tot.ID.bp), E(D.tot.IR.bp)]],
+      ['Total (mouvements réels)', E(D.tot.FD.es + D.tot.ID.es), E(D.tot.FR.es + D.tot.IR.es), E(D.tot.FD.bp + D.tot.ID.bp), E(D.tot.FR.bp + D.tot.IR.bp)]);
+    const chapitres = (k, max) => { const L = D.chap.filter(c => c.k === k && c.es), t = L.reduce((a, c) => a + c.es, 0), top = L.slice(0, max || 8);
+      return tab([4838, 1600, 1600, 1600], ['Chapitre', 'BP ' + Np, 'Part', 'Évolution / BP ' + N], top.map(c => [c.chap + ' – ' + c.lib, E(c.es), part(c.es, t), pct(c.es, c.bp)]), ['Total', E(t), '100 %', pct(t, L.reduce((a, c) => a + c.bp, 0))]); };
+    const out = [];
+    let premier = true;
+    const saut = () => { const s = !premier; premier = false; return s; };
+    // ---------- présentation brève et synthétique ----------
+    if (docs.includes('presentation')) {
+      out.push(entete('Le budget ' + Np + ' en bref', 'Présentation brève et synthétique jointe au budget primitif, à mettre en ligne après son adoption (CGCT, art. L1612-35 IV)', saut()));
+      out.push(P('Ce document permet à chacun de saisir les enjeux du budget ' + Np + ' de la ' + T.nom + '. Il est établi à partir du projet de budget soumis au ' + T.assemblee + '.', { jc: 'both' }));
+      out.push(par(AC('Une ou deux phrases sur les priorités de l’année : ce que le budget ' + Np + ' permet de faire pour les habitants.'), { jc: 'both' }));
+      out.push(H2('Le budget ' + Np + ' en chiffres'));
+      out.push(totaux());
+      out.push(P('Montants des mouvements réels, hors opérations d’ordre et reports.', { ap: 200 }, { i: true, sz: 18, color: '5F6783' }));
+      out.push(H2('D’où viennent les recettes de fonctionnement ?')); out.push(chapitres('FR', 6));
+      out.push(H2('À quoi servent les dépenses de fonctionnement ?')); out.push(chapitres('FD', 6));
+      out.push(H2('Les principaux investissements'));
+      if (D.inv.length) D.inv.forEach(i => out.push(puce(run(i.lib + ' : ') + run(E(i.es), { b: true }))));
+      else out.push(par(AC('principaux projets d’investissement')));
+      out.push(puce(run('Financés notamment par : ') + AC('subventions (État, Région, Département), FCTVA, autofinancement') + run(D.emprunt.es ? ' et un emprunt prévu de ' + E(D.emprunt.es) + '.' : '.')));
+      out.push(H2('La dette'));
+      out.push(puce(run('Remboursement du capital prévu en ' + Np + ' : ' + E(D.capital.es) + ' ; intérêts : ' + E(D.interets.es) + '.')));
+      out.push(puce(run('Encours de la dette au 1er janvier ' + Np + ' : ') + AC('montant') + run('.')));
+      out.push(H2('Pour aller plus loin'));
+      out.push(par(run('Le budget complet est consultable ') + AC('lieu et site internet') + run('.'), { jc: 'both' }));
+    }
+    // ---------- rapport d'orientation budgétaire ----------
+    if (docs.includes('rob')) {
+      out.push(entete('Rapport d’orientation budgétaire ' + Np, 'Présenté par ' + T.executif + ' au ' + T.assemblee + ' dans les dix semaines précédant l’examen du budget (CGCT, art. L1612-26)', saut()));
+      out.push(par(run('À savoir : ', { b: true }) + run(T.dob), { fond: 'FFF8E1', jc: 'both' }));
+      out.push(H1('1. Le contexte'));
+      out.push(par(AC('Contexte national (loi de finances ' + Np + ', dotations, inflation, taux d’intérêt) et local (population, projets du territoire). Quelques lignes.'), { jc: 'both' }));
+      out.push(H1('2. La situation financière'));
+      out.push(H2('Exercice ' + N1 + ' (réalisé)'));
+      out.push(puce(run('Recettes réelles de fonctionnement : ' + E(D.tot.FR.r1) + ' ; dépenses réelles de fonctionnement : ' + E(D.tot.FD.r1) + '.')));
+      out.push(puce(run('Épargne brute estimée (recettes moins dépenses réelles de fonctionnement) : ') + run(E(D.epargneN1), { b: true }) + run('.')));
+      out.push(puce(run('Dépenses réelles d’investissement : ' + E(D.tot.ID.r1) + '.')));
+      out.push(H2('Exercice ' + N + ' (exécution au ' + (D.dateArrete ? D.dateArrete.split('-').reverse().join('/') : '…') + ')'));
+      out.push(puce(run('Fonctionnement : ' + E(D.tot.FD.re) + ' de dépenses réalisées sur ' + E(D.tot.FD.vo) + ' votés (' + part(D.tot.FD.re, D.tot.FD.vo) + ').')));
+      out.push(puce(run('Investissement : ' + E(D.tot.ID.re) + ' réalisés sur ' + E(D.tot.ID.vo) + ' votés (' + part(D.tot.ID.re, D.tot.ID.vo) + ').')));
+      out.push(puce(AC('Faits marquants de l’année ' + N)));
+      out.push(H1('3. Les orientations pour ' + Np));
+      out.push(H2('Fonctionnement'));
+      out.push(puce(run('Dépenses : ' + E(D.tot.FD.es) + ' (' + pct(D.tot.FD.es, D.tot.FD.bp) + ' par rapport au BP ' + N + ').')));
+      out.push(puce(run('Recettes : ' + E(D.tot.FR.es) + ' (' + pct(D.tot.FR.es, D.tot.FR.bp) + ').')));
+      out.push(puce(run('Épargne brute prévisionnelle : ') + run(E(D.epargneNp), { b: true }) + run('.')));
+      out.push(puce(AC('Évolution des taux de fiscalité envisagée, ou maintien')));
+      out.push(H2('Investissement'));
+      out.push(puce(run('Dépenses réelles prévues : ' + E(D.tot.ID.es) + ' ; recettes : ' + E(D.tot.IR.es) + '.')));
+      D.inv.slice(0, 4).forEach(i => out.push(puce(run(i.lib + ' : ' + E(i.es)))));
+      out.push(H1('4. Les engagements pluriannuels'));
+      out.push(par(AC('Autorisations de programme et crédits de paiement, plan pluriannuel d’investissement : projets, montants et calendrier.'), { jc: 'both' }));
+      out.push(H1('5. Les dépenses de personnel et les effectifs'));
+      out.push(puce(run('Dépenses de personnel (chapitre 012) : ' + E(D.personnel.r1) + ' réalisés en ' + N1 + ', ' + E(D.personnel.bp) + ' au BP ' + N + ', ' + E(D.personnel.es) + ' proposés pour ' + Np + ' (' + pct(D.personnel.es, D.personnel.bp) + ').')));
+      out.push(puce(AC('Structure et évolution des effectifs, rémunérations, avantages en nature, temps de travail (contenu prévu par l’art. L1612-26)')));
+      out.push(H1('6. La dette'));
+      out.push(puce(run('Annuité prévue en ' + Np + ' : ' + E(D.capital.es + D.interets.es) + ' (capital ' + E(D.capital.es) + ', intérêts ' + E(D.interets.es) + ')' + (D.emprunt.es ? ' ; emprunt nouveau envisagé : ' + E(D.emprunt.es) : '') + '.')));
+      out.push(puce(AC('Encours, structure (taux fixe / variable), durée de vie résiduelle, capacité de désendettement')));
+    }
+    // ---------- délibération : prise d'acte du débat d'orientation budgétaire ----------
+    if (docs.includes('dob')) {
+      out.push(delibEntete('Débat d’orientation budgétaire ' + Np, saut()));
+      out.push(P(T.Assemblee + ',', { ap: 60 }));
+      out.push(visas(['L1612-26']));
+      out.push(P('Vu le rapport d’orientation budgétaire ' + Np + ' présenté par ' + T.executif + ' et transmis aux ' + T.membres + ',', { jc: 'both', ap: 60 }));
+      out.push(par(run('Considérant que ce rapport a donné lieu à un débat lors de la séance du ') + seance + run(',')));
+      out.push(P('Après en avoir débattu,', { av: 120 }));
+      out.push(P('PREND ACTE', { jc: 'center', av: 120, ap: 120 }, { b: true }));
+      out.push(par(run('Article 1', { b: true }) + run(' : de la tenue du débat d’orientation budgétaire pour l’exercice ' + Np + ', sur la base du rapport annexé à la présente délibération.'), { jc: 'both' }));
+      out.push(par(run('Article 2', { b: true }) + run(' : la présente délibération et le rapport sont transmis au représentant de l’État et publiés' + (M.type === 'commune' ? '' : ', et le rapport est transmis aux communes membres') + '.'), { jc: 'both' }));
+      out.push(signe());
+    }
+    // ---------- délibération : budget primitif ----------
+    if (docs.includes('bp')) {
+      out.push(delibEntete('Budget primitif ' + Np, saut()));
+      out.push(P(T.Assemblee + ',', { ap: 60 }));
+      out.push(visas(['L1612-2', 'L1612-26', 'L1612-35']));
+      out.push(P('Vu l’instruction budgétaire et comptable M57,', { ap: 60 }));
+      out.push(par(run('Vu le débat d’orientation budgétaire du ') + AC('date, ou supprimer si non requis') + run(',')));
+      out.push(P('Vu le projet de budget primitif ' + Np + ' et ses annexes, communiqués aux ' + T.membres + ' douze jours au moins avant la séance,', { jc: 'both', ap: 60 }));
+      out.push(P('Après en avoir délibéré,', { av: 120 }));
+      out.push(P('DÉCIDE', { jc: 'center', av: 120, ap: 120 }, { b: true }));
+      out.push(par(run('Article 1', { b: true }) + run(' : le budget primitif ' + Np + ' est adopté. Il s’équilibre en dépenses et en recettes comme suit :'), { jc: 'both' }));
+      out.push(totaux());
+      out.push(par(AC('Ajouter les opérations d’ordre et le virement entre sections : le tableau ne reprend que les mouvements réels de l’outil ; vérifier l’équilibre de chaque section'), { jc: 'both' }));
+      out.push(par(run('Article 2', { b: true }) + run(' : le budget est voté ') + AC('par nature, au niveau du chapitre (à vérifier selon le mode de vote retenu)') + run('.'), { jc: 'both' }));
+      out.push(par(run('Article 3', { b: true }) + run(' : ' + T.Executif + ' est chargé de l’exécution de la présente délibération.'), { jc: 'both' }));
+      out.push(signe());
+    }
+    // ---------- délibération : décision modificative ----------
+    if (docs.includes('dm')) {
+      // RG-35 : budget supplémentaire (reprise des résultats de l'exercice précédent, une fois par an) ou décision modificative numérotée ;
+      // les deux sont votés par l'assemblée (L1612-26) et redonnent les annexes modifiées (L1612-35 III)
+      const BS = M.modif === 'bs';
+      out.push(delibEntete(BS ? 'Budget supplémentaire ' + N : 'Décision modificative n° ' + (M.numDM || '1') + ' – budget ' + N, saut()));
+      out.push(P(T.Assemblee + ',', { ap: 60 }));
+      out.push(visas(['L1612-26', 'L1612-35']));
+      out.push(par(run('Vu le budget primitif ' + N + ' adopté le ') + AC('date') + run(','), { ap: 60 }));
+      if (BS) out.push(par(run('Vu le compte financier unique ' + N1 + ' adopté le ') + AC('date') + run(' et la délibération d’affectation du résultat du ') + AC('date') + run(','), { ap: 60 }));
+      out.push(P(BS ? 'Considérant la nécessité de reprendre les résultats de l’exercice ' + N1 + ' et d’ajuster les crédits ouverts au budget ' + N + ' pour les motifs indiqués ci-dessous,' : 'Considérant la nécessité d’ajuster les crédits ouverts au budget ' + N + ' pour les motifs indiqués ci-dessous,', { jc: 'both', ap: 60 }));
+      out.push(P('Après en avoir délibéré,', { av: 120 }));
+      out.push(P('DÉCIDE', { jc: 'center', av: 120, ap: 120 }, { b: true }));
+      out.push(par(run('Article 1', { b: true }) + run(BS ? ' : le budget supplémentaire ' + N + ' est adopté. Il reprend les résultats de l’exercice ' + N1 + ' et modifie les crédits comme suit :' : ' : les crédits du budget ' + N + ' sont modifiés comme suit :'), { jc: 'both' }));
+      if (BS) out.push(par(AC('Résultats repris : excédent ou déficit de fonctionnement reporté (002), solde d’exécution d’investissement reporté (001), restes à réaliser, affectation au compte 1068'), { jc: 'both' }));
+      if (D.dm.length) {
+        const rows = D.dm.map(d => [SEC[d.sec] + ' · ' + (d.sens === 'D' ? 'dépense' : 'recette') + ' · ' + d.chap + (d.compte ? ' / ' + d.compte : '') + ' – ' + d.lib + (d.note ? ' (' + d.note + ')' : ''), E(d.montant)]);
+        out.push(tab([7638, 2000], ['Section, sens, chapitre / compte, objet', 'Montant'], rows));
+        const solde = sec => D.dm.filter(d => d.sec === sec).reduce((a, d) => a + (d.sens === 'R' ? d.montant : -d.montant), 0);
+        ['fonctionnement', 'investissement'].forEach(sec => { const s = solde(sec); if (D.dm.some(d => d.sec === sec)) out.push(par(run(SEC[sec] + ' : recettes moins dépenses modifiées = ' + E(s) + '. ') + (s ? AC('à équilibrer : ajouter les recettes, les dépenses imprévues ou le virement entre sections correspondants') : run('Section équilibrée.')), { ap: 60 })); });
+      } else out.push(par(AC('tableau des crédits modifiés : saisissez les besoins dans l’onglet « Ajustements » de l’outil')));
+      out.push(par(run('Article 2', { b: true }) + run(' : ' + T.Executif + ' est chargé de l’exécution de la présente délibération.'), { jc: 'both', av: 120 }));
+      out.push(signe());
+    }
+    out.push(P('Projet préparé avec l’outil Cycle budgétaire à partir des chiffres saisis : à relire, compléter (passages surlignés) et faire valider avant toute diffusion.', { av: 360, ap: 0 }, { i: true, sz: 16, color: '5F6783' }));
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rIdPied"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
+    const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + out.join('') + sect + '</w:body></w:document>';
+    const pied = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="5F6783"/></w:rPr><w:t xml:space="preserve">' + x(nomColl) + ' · page </w:t></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+    const sty = (id, nom, rpr, ppr) => '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + nom + '"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>' + ppr + '</w:pPr><w:rPr>' + rpr + '</w:rPr></w:style>';
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      sty('Titre', 'Title', '<w:b/><w:sz w:val="34"/><w:color w:val="15192B"/>', '<w:spacing w:before="0" w:after="60"/><w:outlineLvl w:val="0"/>') +
+      sty('Titre1', 'heading 1', '<w:b/><w:sz w:val="28"/><w:color w:val="283583"/>', '<w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="1"/>') +
+      sty('Titre2', 'heading 2', '<w:b/><w:sz w:val="24"/><w:color w:val="283583"/>', '<w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="2"/>') + '</w:styles>';
+    const numerotation = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>';
+    const CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+    return zipStocke([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="' + CT + 'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' + CT + 'styles+xml"/><Override PartName="/word/numbering.xml" ContentType="' + CT + 'numbering+xml"/><Override PartName="/word/footer1.xml" ContentType="' + CT + 'footer+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rIdPied" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+      ['word/document.xml', doc], ['word/styles.xml', styles], ['word/numbering.xml', numerotation], ['word/footer1.xml', pied]
+    ]);
+  }
+
+
+  /* ---------- RG-29 : questions sur les chiffres posées à l'assistant (calcul local, sur les lignes déjà chargées) ----------
+     « combien pour le tourisme ? », « quelles lignes à surveiller en commission D ? », « plus grosses hausses en
+     investissement », « reste disponible sur les collèges »… Renvoie null si la question ne porte pas sur les chiffres. */
+  const sa = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const MOTS_OUTIL = new Set(('combien montant montants total totaux budget budgets chiffre chiffres somme evolution evolue hausse hausses baisse baisses augmente augmentent augmentation diminue diminuent diminution ' +
+    'plus gros grosse grosses grands grandes principales principaux top premieres lignes ligne reste restant disponible disponibles consomme consommation consommes taux realise realisation engage engages ' +
+    'depasse depassement depassements surveiller alerte alertes retard vote votes propose proposes retenu bp dm cfu depense depenses recette recettes fonctionnement investissement commission ' +
+    'departement tout tous toutes quel quelle quels quelles est sont pour sur dans les des la le de du en au aux et a l d un une qui quoi y il on me nous vous mon ma mes notre nos cette ce cet ces ' +
+    'donne donner moi montre montrer affiche afficher liste lister voir sait savoir peux peut fait faire avons avez ont ai annee euros euro million millions mille par entre ' +
+    'plus moins tres fort forte forts fortes faible faibles importante importantes importants gros grandes niveau niveaux point etat situation actuel actuelle actuellement').split(' '));
+  function interrogerChiffres(question, lignes, entries, o) {
+    o = o || {};
+    const q = sa(question).replace(/[’']/g, ' ');
+    if (/\b(comment|pourquoi|a quoi|faut[- ]il|ou (je|se|sont|est|trouver|mettre)|qu est[- ]ce)\b/.test(q)) return null;   // question d'aide
+    if (!/\b(combien|montants?|totale?s?|budgets?|chiffres?|sommes?|evolution|hausses?|baisses?|augment\w*|diminu\w*|plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top|reste|restant|disponibles?|consomm\w*|taux|realise|engage|depass\w*|surveiller|alertes?|retard)\b/.test(q)) return null;
+    const N = o.N || 0, Np = N + 1;
+    const mc = q.match(/\bcommission\s+([a-g])\b/), com = mc ? mc[1].toUpperCase() : (/\b(tout le )?departement\b/.test(q) ? 'all' : (o.com || 'all'));
+    const sec = /\binvestissement/.test(q) ? 'investissement' : (/\bfonctionnement/.test(q) ? 'fonctionnement' : 'all');
+    const sens = /\brecettes?\b/.test(q) ? 'R' : 'D';
+    const type = /\b(surveiller|alertes?|depass\w*|retard)\b/.test(q) ? 'alertes'
+      : /\b(hausses?|augment\w*)\b/.test(q) ? 'hausses' : /\b(baisses?|diminu\w*)\b/.test(q) ? 'baisses'
+      : /\b(plus (gros|grosse|grosses|grands?|grandes?)|principa\w*|top)\b/.test(q) ? 'top'
+      : /\b(reste|restant|disponibles?)\b/.test(q) ? 'dispo' : /\b(consomm\w*|taux|realise|engage)\b/.test(q) ? 'conso'
+      : /\bevolution\b/.test(q) ? 'evolution' : 'montant';
+    const sujet = q.replace(/\bcommission\s+[a-g]\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ')
+      .filter(m => m.length >= 3 && !MOTS_OUTIL.has(m) && !/^(19|20)\d\d$/.test(m));
+    const racineS = m => m.length > 4 ? m.replace(/(es|s|x)$/, '') : m;
+    const texte = l => sa([l.nl, l.theme && l.theme.lab, l.acL, l.ac, l.pol, l.polL, l.dir, l.svc, (l.cles || []).join(' ')].concat((l.details || []).map(d => d.nl)).join(' '));
+    let L = lignes.filter(l => (com === 'all' || l.com === com) && (sec === 'all' || l.sec === sec));
+    let approche = false;
+    if (sujet.length) {
+      const tous = L.filter(l => { const t = texte(l); return sujet.every(m => t.includes(racineS(m))); });
+      if (tous.length) L = tous;
+      else { L = L.filter(l => { const t = texte(l); return sujet.some(m => m.length >= 4 && t.includes(racineS(m))); }); approche = true; }
+    }
+    const res = { type, com, sec, sens, sujet, approche, N, Np, n: L.length, filtre: { q: sujet.join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
+    if (!L.length) return Object.assign(res, { vide: true });
+    const a = agreger(L, entries)[sens];
+    res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: a.vo - a.en, n: a.n };
+    const val = l => { const m = l.m[sens], z = saisieLigne(l, entries), e = sens === 'D' ? z.ed : z.er;
+      return { id: l.id, nl: l.nl, com: l.com, es: e, bp: m.bp, vo: m.vo, en: m.en, re: m.re, r1: m.r1, ev: e == null ? null : e - m.bp, dispo: m.vo - m.en, al: alerteSuivi(m, o.av, o.seuil) }; };
+    let V = L.map(val).filter(v => v.es || v.bp || v.vo || v.re || v.en || v.r1);
+    if (type === 'alertes') { V = V.filter(v => v.al); res.nAlertes = V.length; V.sort((x, y) => (y.re - y.vo) - (x.re - x.vo)); }
+    else if (type === 'hausses') V = V.filter(v => v.ev > 0).sort((x, y) => y.ev - x.ev);
+    else if (type === 'baisses') V = V.filter(v => v.ev < 0).sort((x, y) => x.ev - y.ev);
+    else if (type === 'dispo') V.sort((x, y) => y.dispo - x.dispo);
+    else if (type === 'conso') V.sort((x, y) => y.re - x.re);
+    else V.sort((x, y) => ((y.es || 0) - (x.es || 0)) || (y.vo - x.vo));   // sans projet du BP suivant : par voté
+    res.lignes = V.slice(0, o.max || 6); res.nLignes = V.length;
+    return res;
+  }
+
+
+  /* =====================================================================================================================
+     RG-32 : IMPORT GÉNÉRIQUE (version « collectivité ») — commune, intercommunalité, syndicat, sans format imposé.
+     Trois entrées : (1) un tableau Excel ou CSV quelconque, dont on repère l'en-tête et dont on propose la
+     correspondance des colonnes (confirmée par la personne, puis gardée comme modèle) ; (2) la balance comptable
+     publiée par la DGFiP (data.economie.gouv.fr), reconnue d'elle-même ; (3) le document budgétaire XML transmis à la
+     préfecture (TotEM, balises LigneBudget). Le chapitre, la section et le sens se déduisent du compte M57 quand le
+     fichier ne les donne pas ; les opérations d'ordre et les résultats reportés sont écartés, comme pour le Département.
+     ===================================================================================================================== */
+  const sansAcc = t => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+  // chapitres M57 (libellés de la nomenclature) ; « ordre » : jamais repris (virements et opérations d'ordre)
+  const CHAPITRES_M57 = {
+    '011': 'Charges à caractère général', '012': 'Charges de personnel et frais assimilés', '013': 'Atténuations de charges', '014': 'Atténuations de produits',
+    '65': 'Autres charges de gestion courante', '656': 'Frais de fonctionnement des groupes d’élus', '66': 'Charges financières', '67': 'Charges spécifiques', '68': 'Dotations aux provisions et dépréciations',
+    '022': 'Dépenses imprévues de fonctionnement', '70': 'Produits des services, du domaine et ventes diverses', '73': 'Impôts et taxes', '731': 'Fiscalité locale',
+    '74': 'Dotations et participations', '75': 'Autres produits de gestion courante', '76': 'Produits financiers', '77': 'Produits spécifiques', '78': 'Reprises sur provisions et dépréciations',
+    '20': 'Immobilisations incorporelles', '204': 'Subventions d’équipement versées', '21': 'Immobilisations corporelles', '22': 'Immobilisations reçues en affectation',
+    '23': 'Immobilisations en cours', '26': 'Participations et créances rattachées', '27': 'Autres immobilisations financières', '10': 'Dotations, fonds divers et réserves',
+    '13': 'Subventions d’investissement', '16': 'Emprunts et dettes assimilées', '18': 'Compte de liaison', '020': 'Dépenses imprévues d’investissement', '024': 'Produits des cessions d’immobilisations',
+    '45': 'Opérations pour compte de tiers'
+  };
+  const CHAP_ORDRE = new Set(['001', '002', '021', '023', '040', '041', '042', '043']);
+  const FONCTIONS_M57 = { '0': 'Services généraux', '1': 'Sécurité', '2': 'Enseignement, formation', '3': 'Culture, vie sociale, jeunesse, sports et loisirs',
+    '4': 'Santé et action sociale', '5': 'Aménagement des territoires et habitat', '6': 'Action économique', '7': 'Environnement', '8': 'Transports', '9': 'Non ventilé' };
+  const estOrdreCompte = c => /^(28|29|39|49|59|139|192|675|676|6811|6812|6815|6816|6817|6871|6872|6875|6876|7761|7768|7811|7815|7816|7817|7871|7872|7875|7876|777|021|023|040|041|042)/.test(c);
+  function sectionDuCompte(c) { return /^[12]/.test(c) || /^(020|024|040|041|001|021)$/.test(c) ? 'investissement' : 'fonctionnement'; }
+  function sensDuCompte(c, ctx) {
+    if (ctx === 'D' || ctx === 'R') return ctx;
+    if (/^739/.test(c)) return 'D';
+    if (/^(6419|6459|6479|6619)/.test(c)) return 'R';
+    if (/^[7]/.test(c)) return 'R';
+    if (/^(10|13|024)/.test(c)) return 'R';
+    if (/^16/.test(c)) return 'D';                                       // remboursement d'emprunt par défaut (à vérifier)
+    return 'D';
+  }
+  function chapitreDuCompte(c, sens) {
+    c = String(c || '');
+    if (/^(6419|6459|6479|6619)/.test(c) && sens === 'R') return '013';
+    if (/^739/.test(c)) return '014';
+    if (/^(60|61|62|635|637)/.test(c) && !/^621/.test(c)) return '011';
+    if (/^(621|631|633|64)/.test(c)) return '012';
+    if (/^656/.test(c)) return '656';
+    if (/^731/.test(c)) return '731';
+    if (/^204/.test(c)) return '204';
+    if (/^45/.test(c)) return '45';
+    const d2 = c.slice(0, 2);
+    if (['65', '66', '67', '68', '70', '73', '74', '75', '76', '77', '78', '20', '21', '22', '23', '26', '27', '10', '13', '16', '18'].includes(d2)) return d2;
+    if (/^024/.test(c)) return '024';
+    return d2;
+  }
+  /* champs reconnus et façons de les nommer (comparées sans accents ni majuscules) */
+  const CHAMPS_IMPORT = [
+    { id: 'compte', lab: 'Compte (article, nature)', mots: ['compte', 'article', 'nature', 'imputation', 'cpte', 'code nature', 'article budgetaire', 'n compte', 'no compte'] },
+    { id: 'chapitre', lab: 'Chapitre', mots: ['chapitre', 'chap', 'chapitre budgetaire', 'code chapitre'] },
+    { id: 'libelle', lab: 'Libellé', mots: ['libelle', 'intitule', 'designation', 'libelle compte', 'libelle article', 'objet', 'libelle de la ligne'] },
+    { id: 'fonction', lab: 'Fonction', mots: ['fonction', 'fonc', 'code fonction', 'sous fonction', 'rubrique', 'sous rubrique'] },
+    { id: 'section', lab: 'Section (fonctionnement / investissement)', mots: ['section', 'f i', 'fonct invest', 'section budgetaire'] },
+    { id: 'sens', lab: 'Sens (dépense / recette)', mots: ['sens', 'd r', 'depense recette', 'dep rec', 'type de mouvement', 'mouvement'] },
+    { id: 'service', lab: 'Service, opération ou programme', mots: ['service', 'gestionnaire', 'service gestionnaire', 'operation', 'programme', 'pole', 'antenne', 'centre de cout', 'code service', 'direction'] },
+    { id: 'bp', lab: 'Budget primitif (BP)', mots: ['bp', 'budget primitif', 'prevu', 'prevision', 'previsions', 'montant prevu', 'bp n', 'primitif'] },
+    { id: 'dm', lab: 'Décisions modificatives (DM, BS)', mots: ['dm', 'decision modificative', 'decisions modificatives', 'bs', 'budget supplementaire', 'virements', 'modifications'] },
+    { id: 'vo', lab: 'Total voté (crédits ouverts)', mots: ['credits ouverts', 'total vote', 'vote', 'total budget', 'budget total', 'total credits', 'credits votes', 'montant vote', 'total prevu', 'bp dm', 'bp bs dm', 'budget', 'credits'] },
+    { id: 'en', lab: 'Engagé', mots: ['engage', 'engagements', 'montant engage', 'engagement', 'reserve'] },
+    { id: 're', lab: 'Réalisé (mandaté ou titré)', mots: ['realise', 'mandate', 'mandats', 'titre', 'titres', 'mandate titre', 'emis', 'consomme', 'execute', 'realisation', 'realisations', 'paye', 'liquide'] },
+    { id: 'pr', lab: 'Proposition pour l’année suivante', mots: ['propose', 'proposition', 'propositions', 'propositions nouvelles', 'bp n 1', 'projet', 'demande', 'demandes', 'prevision n 1', 'souhaite'] },
+    { id: 'r1', lab: 'Réalisé de l’année précédente (CA)', mots: ['ca', 'ca n 1', 'realise n 1', 'compte administratif', 'compte financier', 'cfu', 'realise annee precedente'] }
+  ];
+  const ANNEE_RE = /\b(20\d\d)\b/;
+  /* ligne d'en-tête : celle des 40 premières qui reconnaît le plus de champs (au moins un compte et un montant) */
+  function detecterEntete(rows) {
+    let best = -1, sc = 0;
+    rows.slice(0, 40).forEach((r, i) => {
+      const m = proposerCorrespondance(r || []), n = Object.keys(m).length;
+      if ((m.compte != null || m.libelle != null) && ['bp', 'vo', 're', 'pr', 'en', 'dm', 'r1'].some(k => m[k] != null) && n > sc) { sc = n; best = i; }
+    });
+    return best;
+  }
+  /* correspondance proposée : champ → numéro de colonne ; chaque colonne au plus une fois ; les années des titres
+     (« BP 2026 », « Réalisé 2025 ») départagent : l'année la plus citée est l'exercice, l'année suivante la proposition,
+     la précédente le réalisé N−1 */
+  function proposerCorrespondance(entete) {
+    const H = (entete || []).map(h => sansAcc(h).replace(/[^a-z0-9]+/g, ' ').trim());
+    const ans = H.map(h => { const m = ANNEE_RE.exec(h); return m ? +m[1] : null; });
+    const freq = {}; ans.forEach(a => { if (a) freq[a] = (freq[a] || 0) + 1; });
+    const N = +Object.keys(freq).sort((a, b) => freq[b] - freq[a] || b - a)[0] || null;
+    const cand = [];
+    H.forEach((h, j) => {
+      if (!h) return;
+      const hs = h.replace(ANNEE_RE, '').replace(/\s+/g, ' ').trim();
+      for (const ch of CHAMPS_IMPORT) {
+        let s = 0;
+        for (const w of ch.mots) {
+          if (hs === w) s = Math.max(s, 3 + w.length / 100);
+          else if ((' ' + hs + ' ').includes(' ' + w + ' ')) s = Math.max(s, 2 + w.length / 100);
+        }
+        if (!s) continue;
+        const a = ans[j];
+        if (a && N) {                                                    // l'année corrige le champ
+          if (a === N + 1 && ['bp', 'vo', 'pr'].includes(ch.id)) { if (ch.id !== 'pr') continue; s += 1; }
+          if (a === N - 1 && ['re', 'r1'].includes(ch.id)) { if (ch.id !== 'r1') continue; s += 1; }
+          if (a === N - 1 && ch.id !== 'r1') continue;
+        }
+        cand.push({ ch: ch.id, j, s });
+      }
+      if (ans[j] && N && ans[j] === N + 1 && !cand.some(c => c.j === j)) cand.push({ ch: 'pr', j, s: 1.5 });
+      if (ans[j] && N && ans[j] === N - 1 && !cand.some(c => c.j === j)) cand.push({ ch: 'r1', j, s: 1.5 });
+    });
+    cand.sort((a, b) => b.s - a.s);
+    const m = {}, prises = new Set();
+    for (const c of cand) if (m[c.ch] == null && !prises.has(c.j)) { m[c.ch] = c.j; prises.add(c.j); }
+    if (N) m.$annee = N;
+    return m;
+  }
+  /* contexte lu dans une ligne de titre (« DÉPENSES DE FONCTIONNEMENT ») ou un nom de feuille */
+  function contexteDe(texte) {
+    const t = sansAcc(texte), c = {};
+    if (/\bdepenses?\b/.test(t)) c.sens = 'D'; else if (/\brecettes?\b/.test(t)) c.sens = 'R';
+    if (/\bfonctionnement\b|\bexploitation\b/.test(t)) c.sec = 'fonctionnement'; else if (/\binvestissement\b/.test(t)) c.sec = 'investissement';
+    return c;
+  }
+  /* « D-011-60611-020 », « 011 / 60611 / 020 », « 60611 - Eau et assainissement » : compte, chapitre, fonction, libellé */
+  function decouperImputation(v) {
+    const t = String(v || '').trim(), r = {};
+    const lib = /^\s*[\dA-Za-z./\- ]*?\d{3,7}\s*[-–:]\s*(\D.*)$/.exec(t); if (lib) r.libelle = lib[1].trim();
+    const head = lib ? t.slice(0, t.length - lib[1].length) : t;
+    if (/(^|[^A-Za-z])R([^A-Za-z]|$)/.test(head.replace(/\d/g, ' ')) && /^\s*R\b/i.test(head)) r.sens = 'R';
+    else if (/^\s*D\b/i.test(head)) r.sens = 'D';
+    const nums = (head.match(/\d+/g) || []);
+    const compte = nums.filter(n => n.length >= 4 && /^[1267]/.test(n)).sort((a, b) => b.length - a.length)[0] || nums.find(n => n.length === 3 && /^[1267]/.test(n) && !CHAPITRES_M57[n]);
+    if (compte) r.compte = compte;
+    const chap = nums.find(n => n !== compte && CHAPITRES_M57[n]); if (chap) r.chapitre = chap;
+    const fct = nums.find(n => n !== compte && n !== chap && n.length <= 3 && n.length >= 1 && /^\d/.test(n)); if (fct && compte) r.fonction = fct;
+    return r;
+  }
+  const montant = v => { if (v == null || v === '') return null; if (typeof v === 'number') return v; const n = nombre(String(v)); return isNaN(n) ? null : n; };
+  /* lignes de l'outil à partir d'un tableau et de sa correspondance ; feuilles : [{ nom, lignes }] ; o.annee, o.regroupement
+     ('fonction' | 'service' | 'aucun'), o.plan (libellés des comptes M57), o.nom (collectivité) */
+  function importerTableau(feuilles, map, o) {
+    o = o || {};
+    const plan = o.plan || {}, N = +(o.annee || map.$annee) || new Date().getFullYear();
+    const lignes = [], ecartees = [], vus = new Map();
+    for (const F of feuilles) {
+      const ctxF = contexteDe(F.nom || ''), rows = F.lignes || [];
+      const h0 = F.entete != null ? F.entete : detecterEntete(rows);
+      const ctx = Object.assign({}, ctxF);
+      for (let i = h0 + 1; i < rows.length; i++) {
+        const r = rows[i] || [], g = k => (map[k] == null ? '' : (r[map[k]] == null ? '' : r[map[k]]));
+        const nonVides = r.filter(x => x !== '' && x != null);
+        if (!nonVides.length) continue;
+        const nums = ['bp', 'dm', 'vo', 'en', 're', 'pr', 'r1'].map(k => montant(g(k)));
+        // ligne de titre (« SECTION DE FONCTIONNEMENT — DÉPENSES ») : elle fixe le contexte des lignes suivantes
+        if (nums.every(x => x == null) && nonVides.length <= 3) { Object.assign(ctx, ctxF, contexteDe(nonVides.join(' '))); continue; }
+        const lib0 = String(g('libelle') || '');
+        if (/^\s*(sous[- ]?)?total|^\s*total|^\s*report|^\s*solde/i.test(lib0) || /^\s*(sous[- ]?)?total/i.test(String(g('compte')))) { ecartees.push({ motif: 'total', rang: i + 1 }); continue; }
+        const imp = decouperImputation(g('compte'));
+        let compte = imp.compte || '', chapitre = String(g('chapitre') || imp.chapitre || '').replace(/\D/g, '');
+        let libelle = lib0 || imp.libelle || '';
+        if (!compte && chapitre && !lib0) { ecartees.push({ motif: 'ligne de chapitre', rang: i + 1 }); continue; }
+        const s0 = sansAcc(g('sens')), sec0 = sansAcc(g('section'));
+        let sens = /^r|recette/.test(s0) ? 'R' : /^d|depense/.test(s0) ? 'D' : (imp.sens || ctx.sens || null);
+        sens = sensDuCompte(compte, sens);
+        if (!chapitre) chapitre = chapitreDuCompte(compte, sens);
+        let sec = /^i|invest/.test(sec0) ? 'investissement' : /^f|fonct|exploit/.test(sec0) ? 'fonctionnement' : (ctx.sec || (compte ? sectionDuCompte(compte) : (/^[12]|^02/.test(chapitre) ? 'investissement' : 'fonctionnement')));
+        if (CHAP_ORDRE.has(chapitre) || (compte && estOrdreCompte(compte))) { ecartees.push({ motif: 'opération d’ordre ou résultat reporté', rang: i + 1, compte }); continue; }
+        if (!compte && !libelle) { ecartees.push({ motif: 'sans compte ni libellé', rang: i + 1 }); continue; }
+        const fonction = String(g('fonction') || imp.fonction || '').replace(/\s/g, '');
+        const service = String(g('service') || '').trim();
+        if (!libelle) libelle = plan[compte] || (compte ? 'Compte ' + compte : '');
+        let [bp, dm, vo, en, re, pr, r1] = nums;
+        if (vo == null && (bp != null || dm != null)) vo = (bp || 0) + (dm || 0);
+        if (bp == null && vo != null && dm == null) bp = vo;
+        const cleBase = [sens, sec[0].toUpperCase(), chapitre, compte || sansAcc(libelle).slice(0, 30), fonction, service].join('|');
+        const n = (vus.get(cleBase) || 0) + 1; vus.set(cleBase, n);
+        const reg = o.regroupement === 'fonction' && fonction ? fonction[0] : o.regroupement === 'service' && service ? service : '';
+        const rea = {}; rea[N - 1] = r1;
+        lignes.push({ cle: cleBase + (n > 1 ? '|' + n : ''), mvt: 'R', sec, sens, pol: chapitre, polL: CHAPITRES_M57[chapitre] || (plan[chapitre] ? lisible(plan[chapitre]) : 'Chapitre ' + chapitre),
+          ac: compte || chapitre, acL: libelle, nat: compte, natL: compte ? compte + ' - ' + (plan[compte] || libelle) : '', svc: service, div: fonction, rea,
+          bp: bp || 0, vo: vo || 0, en: en || 0, re: re || 0, ar: null, pr: pr == null ? null : pr, comF: reg, desc: '' });
+      }
+    }
+    return extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null);
+  }
+  function extractionGenerique(lignes, ecartees, N, o, projet) {
+    return { lecture: LECTURE, N, annees: [N - 1], format: 'generique', generique: true, collectivite: o.nom || '', dateArrete: o.date || new Date().toISOString().slice(0, 10),
+      nomFichier: o.fichier || '', lignes, ecartees, ignorees: [], projet: !!projet };
+  }
+  /* balance comptable DGFiP (open data) : colonnes exer, compte, obnetdeb, obnetcre, oobdeb, oobcre (budgétaire net,
+     moins l'ordre) ; une ligne par compte et par sens, réalisé de l'exercice ; classes 1, 2, 6 et 7 seulement */
+  function estBalanceDGFiP(entete) { const h = (entete || []).map(sansAcc); return h.includes('compte') && h.includes('obnetdeb') && h.includes('obnetcre'); }
+  function importerBalance(rows, o) {
+    o = o || {};
+    const plan = o.plan || {}, h = rows[0].map(sansAcc), ix = k => h.indexOf(k), lignes = [], ecartees = [];
+    const v = (r, k) => { const j = ix(k); return j < 0 ? 0 : (montant(r[j]) || 0); };
+    let N = null, nom = '', nomen = '';
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r || !r.length) continue;
+      const compte = String(r[ix('compte')] || '').trim(); if (!/^[1267]/.test(compte)) continue;
+      N = N || +r[ix('exer')]; nom = nom || String(r[ix('lbudg')] || ''); nomen = nomen || String(r[ix('nomen')] || '');
+      if (estOrdreCompte(compte)) { ecartees.push({ motif: 'opération d’ordre', compte }); continue; }
+      const deb = v(r, 'obnetdeb') - v(r, 'oobdeb'), cre = v(r, 'obnetcre') - v(r, 'oobcre');
+      for (const [sens, m] of [['D', deb], ['R', cre]]) {
+        if (Math.abs(m) < 0.005) continue;
+        // un compte de dépense crédité (annulation de mandat) ou de recette débité : en moins sur son sens habituel
+        const sensH = sensDuCompte(compte, null);
+        const s = (/^(16|27|45)/.test(compte)) ? sens : sensH, val = s === sens ? m : -m;
+        const chapitre = chapitreDuCompte(compte, s), sec = sectionDuCompte(compte);
+        const cle = [s, sec[0].toUpperCase(), chapitre, compte].join('|');
+        const ex = lignes.find(l => l.cle === cle);
+        if (ex) { ex.re += val; continue; }
+        lignes.push({ cle, mvt: 'R', sec, sens: s, pol: chapitre, polL: CHAPITRES_M57[chapitre] || 'Chapitre ' + chapitre, ac: compte, acL: plan[compte] || 'Compte ' + compte,
+          nat: compte, natL: compte + ' - ' + (plan[compte] || ''), svc: '', div: '', rea: {}, bp: 0, vo: 0, en: 0, re: val, ar: null, pr: null, comF: '', desc: '' });
+      }
+    }
+    const ex = extractionGenerique(lignes, ecartees, N || new Date().getFullYear(), Object.assign({ nom: lisible(nom) }, o), false);
+    ex.balance = { exercice: N, nomenclature: nomen };
+    return ex;
+  }
+  /* réalisé N−1 d'une balance versé dans un budget N déjà chargé (par compte et sens) ; renvoie le nombre de comptes reliés */
+  function verserRealiseN1(ex, bal) {
+    if (!ex || !bal || bal.N !== ex.N - 1) return 0;
+    let n = 0; const par = new Map(bal.lignes.map(l => [l.sens + '|' + l.nat, l]));
+    for (const l of ex.lignes) { const b = par.get(l.sens + '|' + l.nat); if (b) { l.rea = l.rea || {}; l.rea[ex.N - 1] = b.re; par.delete(l.sens + '|' + l.nat); n++; } }
+    if (!ex.annees.includes(ex.N - 1)) ex.annees = [ex.N - 1].concat(ex.annees);
+    return n;
+  }
+  /* document budgétaire XML (TotEM) : LigneBudget avec Nature, Fonction, CodRD, OpBudg (1 = ordre), MtBudgPrec, MtRARPrec,
+     MtPropNouv, MtPrev, CredOuv, MtReal ; BlocBudget/Exer et NatDec ; EnTeteDocBudgetaire/LibelleColl */
+  function importerBudgetXML(xml, o) {
+    o = o || {};
+    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Fichier XML refusé (déclarations interdites).');
+    if (!/<LigneBudget\b/.test(xml)) throw new Error('Ce fichier XML n’est pas un document budgétaire (aucune balise LigneBudget).');
+    const att = (bloc, tag) => { const m = new RegExp('<' + tag + '\\b[^>]*\\bV="([^"]*)"').exec(bloc); return m ? m[1] : ''; };
+    const N = +att(xml, 'Exer') || new Date().getFullYear(), natDec = att(xml, 'NatDec'), nom = att(xml, 'LibelleColl') || att(xml, 'LibelleEtab');
+    const plan = o.plan || {}, lignes = [], ecartees = [], vus = new Map();
+    const num = t => { const x = parseFloat(String(t).replace(',', '.')); return isNaN(x) ? null : x; };
+    xml.replace(/<LigneBudget\b[^>]*>([\s\S]*?)<\/LigneBudget>/g, (m, b) => {
+      const compte = att(b, 'Nature'), fonction = att(b, 'Fonction'), sens = att(b, 'CodRD') === 'R' ? 'R' : 'D';
+      if (att(b, 'OpBudg') === '1' || estOrdreCompte(compte) || /^00[12]$/.test(compte)) { ecartees.push({ motif: 'opération d’ordre ou résultat reporté', compte }); return m; }
+      const chapitre = chapitreDuCompte(compte, sens), sec = sectionDuCompte(compte);
+      const prev = num(att(b, 'MtPrev')), prop = num(att(b, 'MtPropNouv')), cred = num(att(b, 'CredOuv')), real = num(att(b, 'MtReal')), prec = num(att(b, 'MtBudgPrec'));
+      const cleBase = [sens, sec[0].toUpperCase(), chapitre, compte, fonction].join('|');
+      const L0 = vus.get(cleBase);
+      const vals = { bp: prev != null ? prev : (prop || 0), vo: cred != null ? cred : (prev != null ? prev : 0), re: real || 0 };
+      if (L0) { L0.bp += vals.bp; L0.vo += vals.vo; L0.re += vals.re; return m; }
+      const l = { cle: cleBase, mvt: 'R', sec, sens, pol: chapitre, polL: CHAPITRES_M57[chapitre] || 'Chapitre ' + chapitre, ac: compte, acL: plan[compte] || 'Compte ' + compte,
+        nat: compte, natL: compte + ' - ' + (plan[compte] || ''), svc: '', div: fonction, rea: {}, bp: vals.bp, vo: vals.vo, en: 0, re: vals.re, ar: null, pr: null,
+        comF: o.regroupement === 'fonction' && fonction ? fonction[0] : '', desc: '' };
+      if (prec != null) l.rea[N - 1] = null;                               // MtBudgPrec = budget N−1, pas un réalisé : non repris
+      vus.set(cleBase, l); lignes.push(l);
+      return m;
+    });
+    const ex = extractionGenerique(lignes, ecartees, N, Object.assign({ nom }, o), false);
+    ex.xml = { natureDecision: natDec };
+    return ex;
+  }
+  /* réglages d'une collectivité : un « regroupement » (carte) par fonction M57, par service, ou un seul budget */
+  function reglagesGeneriques(ex, mode, nom) {
+    const codes = [...new Set(ex.lignes.map(l => l.comF).filter(Boolean))].sort();
+    const commissions = codes.length ? codes.map(c => ({ code: c, nom: mode === 'fonction' ? (FONCTIONS_M57[c] || 'Fonction ' + c) : c, court: mode === 'fonction' ? (FONCTIONS_M57[c] || 'Fonction ' + c) : c }))
+      : [{ code: 'B', nom: nom || 'Budget principal', court: nom || 'Budget principal' }];
+    if (!codes.length) ex.lignes.forEach(l => { l.comF = 'B'; });
+    return { format: 'cycle-budgetaire-reglages', version: 1, source: 'Réglages créés à l’import (' + (mode === 'fonction' ? 'regroupement par fonction' : mode === 'service' ? 'regroupement par service' : 'un seul budget') + ')',
+      commissions, regles: [], lignes: [], themes: {}, generique: { mode, nom: nom || '' } };
+  }
+  /* modèle à remplir : en-tête et quelques lignes d'exemple (CSV, séparateur « ; ») */
+  function modeleSaisieCSV(N) {
+    const H = ['Section', 'Sens', 'Chapitre', 'Compte', 'Libellé', 'Fonction', 'Service', 'BP ' + N, 'DM ' + N, 'Engagé ' + N, 'Réalisé ' + N, 'Proposition ' + (N + 1), 'Réalisé ' + (N - 1)];
+    const ex = [['Fonctionnement', 'Dépense', '011', '60611', 'Eau et assainissement', '020', 'Services techniques', '4000', '', '2500', '2300', '4200', '3900'],
+      ['Fonctionnement', 'Dépense', '012', '6411', 'Personnel titulaire', '020', 'Administration', '250000', '5000', '', '190000', '262000', '241000'],
+      ['Fonctionnement', 'Recette', '74', '741121', 'Dotation forfaitaire', '01', '', '180000', '', '', '135000', '182000', '178500'],
+      ['Investissement', 'Dépense', '21', '2135', 'Installations générales, agencements', '212', 'Écoles', '60000', '-10000', '42000', '30000', '45000', '18000']];
+    return '﻿' + [H].concat(ex).map(r => r.join(';')).join('\r\n');
+  }
+
+  return { nombre, lireCSV, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
+    agreger, controler, ecartsCommission, ecrireXlsx, appliquerAuditions, ouvrirAnnee, reference, arbitrageCommence, projetActif, migrerReglages, avancementAnnee, alerteSuivi, disponible, dmAuDelaDuDisponible, importerJournal, commentairesSeuls, regrouperSaisies, saisiesOrphelines, cts, eur, rapportsBudgetaires, affectationPrecedente, enrichirRapports, ecrireDocx, eurosRapport, evolutionRapport, interrogerChiffres,
+    detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, importerBudgetXML, reglagesGeneriques, modeleSaisieCSV,
+    chapitreDuCompte, sensDuCompte, sectionDuCompte, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, COLONNES, IGNOREES, LECTURE, lectureAJour };
+});

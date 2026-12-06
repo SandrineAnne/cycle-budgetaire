@@ -1,0 +1,112 @@
+/* RG-32 — import générique (version « collectivité ») : tableaux de dispositions variées, balance DGFiP, XML TotEM.
+   Fichiers d'essai : tableaux, XML et balance de démonstration (montants et identifiants fictifs). */
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs');
+const C = require('../src/coeur/coeur.js'), plan = require('../src/reglages/plan-m57.json');
+const D = __dirname + '/donnees/collectivite/';
+const somme = (L, f, sens) => Math.round(L.filter(l => !sens || l.sens === sens).reduce((a, l) => a + (l[f] || 0), 0));
+
+test('RG-32 : déductions M57 — chapitre, sens, section, imputation combinée', () => {
+  assert.equal(C.chapitreDuCompte('60611', 'D'), '011'); assert.equal(C.chapitreDuCompte('6411', 'D'), '012'); assert.equal(C.chapitreDuCompte('739223', 'D'), '014');
+  assert.equal(C.chapitreDuCompte('6419', 'R'), '013'); assert.equal(C.chapitreDuCompte('73111', 'R'), '731'); assert.equal(C.chapitreDuCompte('2041582', 'D'), '204');
+  assert.equal(C.sensDuCompte('7022', null), 'R'); assert.equal(C.sensDuCompte('1641', null), 'D'); assert.equal(C.sensDuCompte('10222', null), 'R');
+  assert.equal(C.sectionDuCompte('2135'), 'investissement'); assert.equal(C.sectionDuCompte('611'), 'fonctionnement');
+  assert.deepEqual(C.decouperImputation('R-74-741121-01'), { sens: 'R', compte: '741121', chapitre: '74', fonction: '01' });
+});
+
+test('RG-32 : correspondance des colonnes proposée, années comprises', () => {
+  const m = C.proposerCorrespondance(['Service', 'Sens', 'Section', 'Compte', 'Fonction', 'Libellé', 'BP 2026', 'Réalisé 2026', 'Proposition 2027', 'Réalisé 2025']);
+  assert.deepEqual([m.service, m.sens, m.section, m.compte, m.fonction, m.libelle, m.bp, m.re, m.pr, m.r1, m.$annee], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2026]);
+  const m2 = C.proposerCorrespondance(['Chapitre', 'Article', 'Libellé', 'BP 2026', 'DM', 'Total voté', 'Engagé', 'Mandaté', 'Disponible']);
+  assert.deepEqual([m2.chapitre, m2.compte, m2.libelle, m2.bp, m2.dm, m2.vo, m2.en, m2.re], [0, 1, 2, 3, 4, 5, 6, 7]);
+  const m3 = C.proposerCorrespondance(['Imputation', 'Libellé', 'Crédits ouverts', 'Engagements', 'Réalisé', 'Reste à réaliser']);
+  assert.deepEqual([m3.compte, m3.libelle, m3.vo, m3.en, m3.re], [0, 1, 2, 3, 4]);
+});
+
+test('RG-32 : les trois dispositions donnent les mêmes montants (titres, totaux, feuilles Dépenses/Recettes, imputation combinée)', async () => {
+  const lire = async f => C.lireXlsx(fs.readFileSync(D + f).buffer.slice(0), true);
+  // A : deux feuilles, lignes de titre de section, totaux de chapitre à écarter
+  const A = await lire('suivi_commune_A.xlsx');
+  const mA = C.proposerCorrespondance(A[0].lignes[C.detecterEntete(A[0].lignes)]);
+  const exA = C.importerTableau(A, mA, { plan, annee: 2026 });
+  // B : CSV d'un logiciel, imputation « D-011-60611-020 »
+  const rowsB = C.lireCSV(fs.readFileSync(D + 'export_logiciel_B.csv', 'utf8'));
+  const hB = C.detecterEntete(rowsB), exB = C.importerTableau([{ nom: '', lignes: rowsB, entete: hB }], C.proposerCorrespondance(rowsB[hB]), { plan, annee: 2026, regroupement: 'fonction' });
+  // C : une feuille, années dans les titres
+  const Cc = await lire('budget_comcom_C.xlsx');
+  const exC = C.importerTableau(Cc, C.proposerCorrespondance(Cc[0].lignes[0]), { plan, regroupement: 'service' });
+  for (const ex of [exA, exB, exC]) { assert.equal(ex.lignes.length, 105, ex.format); assert.equal(ex.N, 2026); }
+  assert.equal(somme(exA.lignes, 'vo', 'D'), somme(exB.lignes, 'vo', 'D'));
+  assert.equal(somme(exA.lignes, 'vo', 'R'), somme(exB.lignes, 'vo', 'R'));
+  assert.equal(somme(exA.lignes, 're', 'D'), somme(exC.lignes, 're', 'D'));
+  assert.ok(exA.ecartees.some(e => e.motif === 'total'));
+  assert.ok(exB.lignes.every(l => /^\d$/.test(l.comF)));                       // regroupement par fonction (premier chiffre)
+  assert.ok(exC.projet && exC.lignes.some(l => l.pr != null) && exC.lignes.some(l => l.rea[2025] > 0));   // proposition N+1 et réalisé N−1
+  // tout se construit avec le cœur habituel
+  const reg = C.reglagesGeneriques(exC, 'service', 'Essai');
+  const r = C.construire(exC, reg);
+  assert.equal(new Set(r.lignes.map(l => l.com)).size, 4);
+  const ctrl = C.controler(exC, r.lignes, reg); assert.equal(ctrl.ecarts.length, 0);
+});
+
+test('RG-32 : balance DGFiP reconnue, réalisé par compte, ordre écarté, versée en réalisé N−1', () => {
+  const rows = C.lireCSV(fs.readFileSync(D + 'balance_demonstration_2024.csv', 'utf8'));
+  assert.ok(C.estBalanceDGFiP(rows[0]));
+  const b = C.importerBalance(rows, { plan });
+  assert.equal(b.N, 2024); assert.ok(b.lignes.length > 40); assert.ok(b.ecartees.length > 0);
+  assert.ok(b.lignes.every(l => /^[1267]/.test(l.nat)));
+  assert.ok(somme(b.lignes, 're', 'D') > 1e6);
+  const x = C.importerBudgetXML(fs.readFileSync(D + 'budget_primitif_2026.xml', 'utf8'), { plan });
+  const n = C.verserRealiseN1(Object.assign({}, x, { N: 2025, annees: [] }), b);
+  assert.ok(n > 50);
+});
+
+test('RG-32 : document budgétaire XML (TotEM) — lignes réelles, ordre écarté, exercice et collectivité lus', () => {
+  const x = C.importerBudgetXML(fs.readFileSync(D + 'budget_primitif_2026.xml', 'utf8'), { plan, regroupement: 'fonction' });
+  assert.equal(x.N, 2026); assert.equal(x.collectivite, 'COMMUNE DE DÉMONSTRATION (ESSAI)'); assert.ok(x.lignes.length >= 95);   // lignes de même compte et fonction réunies
+  assert.equal(x.ecartees.length, 2);
+  assert.throws(() => C.importerBudgetXML('<!DOCTYPE x><LigneBudget/>'), /refusé/);
+  assert.throws(() => C.importerBudgetXML('<a/>'), /LigneBudget/);
+});
+
+test('RG-32 : modèle de saisie réimportable tel quel', () => {
+  const rows = C.lireCSV(C.modeleSaisieCSV(2026).replace(/^﻿/, ''));
+  const h = C.detecterEntete(rows), m = C.proposerCorrespondance(rows[h]);
+  const ex = C.importerTableau([{ nom: '', lignes: rows, entete: h }], m, { plan });
+  assert.equal(ex.lignes.length, 4); assert.equal(ex.N, 2026);
+  assert.equal(ex.lignes[3].vo, 50000); assert.equal(ex.lignes[2].sens, 'R'); assert.equal(ex.lignes[0].rea[2025], 3900);
+});
+
+/* RG-34 et RG-35 — démo publique (communauté de communes fictive) et documents budgétaires pré-rédigés */
+const demoCC = () => {
+  const rows = C.lireCSV(fs.readFileSync(__dirname + '/../demo/collectivite/budget_cc_demonstration_2027-11-30.csv', 'utf8'));
+  const ex = C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan, regroupement: 'fonction', nom: 'Communauté de communes de démonstration', date: '2027-11-30', annee: 2027 });
+  const reg = C.reglagesGeneriques(ex, 'fonction', ex.collectivite);
+  return { ex, L: C.construire(ex, C.migrerReglages(reg, reg)).lignes };
+};
+test('RG-34 : démo publique — exercice 2027, propositions 2028, épargne positive, libellés sans redoublement', () => {
+  const { ex, L } = demoCC();
+  assert.equal(ex.N, 2027); assert.equal(ex.dateArrete, '2027-11-30'); assert.ok(ex.projet);
+  assert.ok(L.length >= 45 && L.every(l => !/^(.+) — \1$/.test(l.nl)));
+  const D = C.donneesDocsCollectivite(L, {}, ex);
+  assert.ok(D.epargneN1 > 0 && D.epargneNp > 0, 'épargne brute positive');
+  assert.ok(D.inv.length === 6 && D.personnel.es > 0 && D.capital.es > 0);
+});
+test('RG-35 : documents — vocabulaire et visas selon le type de collectivité, DM reprise de l\'outil', () => {
+  const { ex, L } = demoCC();
+  const l = L.find(x => x.ac === '60612'), e = { [l.id]: { dmd: 15000, dmn: 'Hausse du prix' } };
+  const D = C.donneesDocsCollectivite(L, e, ex);
+  assert.equal(D.dm.length, 1); assert.equal(D.dm[0].montant, 1500000);
+  const lire = M => { const z = Buffer.from(C.ecrireDocsCollectivite(D, M)); const i = z.indexOf('<w:document'); return z.toString('utf8', i, z.indexOf('</w:document>', i)); };   // archive non compressée
+  const cc = lire({ type: 'cc', docs: ['dob', 'bp', 'dm'], seance: '10 février 2028' });
+  assert.ok(cc.includes('Le Conseil communautaire') && cc.includes('L5211-36') && cc.includes('L1612-26') && cc.includes('PREND ACTE') && cc.includes('Hausse du prix'));
+  assert.ok(!cc.includes('conseil municipal') && !/[Ss]ession/.test(cc));
+  const co = lire({ type: 'commune', docs: ['presentation', 'rob', 'bp'] });
+  assert.ok(co.includes('Le Conseil municipal') && co.includes('L2121-29') && co.includes('L1612-35 IV') && co.includes('L2312-1') && !co.includes('communes membres'));
+  const bs = lire({ type: 'commune', docs: ['dm'], modif: 'bs' });
+  assert.ok(bs.includes('Budget supplémentaire 2027') && bs.includes('compte financier unique 2026') && bs.includes('(002)') && !bs.includes('Décision modificative n°'));
+  const dm2 = lire({ type: 'commune', docs: ['dm'], numDM: 2 });
+  assert.ok(dm2.includes('Décision modificative n° 2') && dm2.includes('L1612-35'));
+  const sy = lire({ type: 'syndicat', docs: ['bp'] });
+  assert.ok(sy.includes('Le Comité syndical'));
+});

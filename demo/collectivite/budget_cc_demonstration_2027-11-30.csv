@@ -1,0 +1,52 @@
+﻿Section;Sens;Chapitre;Compte;Libellé;Fonction;Service;BP 2027;DM 2027;Engagé 2027;Réalisé 2027;Proposition 2028;Réalisé 2026
+Fonctionnement;Dépense;;60611;Eau et assainissement;020;Administration générale;17400;;14600;14200;17800;16100
+Fonctionnement;Dépense;;60612;Énergie, électricité;020;Administration générale;99100;18000;126500;121800;131700;89600
+Fonctionnement;Dépense;;60612;Énergie, électricité;325;Culture et sport;144100;22000;179400;168400;181300;129800
+Fonctionnement;Dépense;;6064;Fournitures administratives;020;Administration générale;22400;;18300;16300;22300;20100
+Fonctionnement;Dépense;;611;Contrats de prestations de services (collecte des déchets);721;Déchets;2394000;;2237500;2086200;2461800;2232700
+Fonctionnement;Dépense;;611;Contrats de prestations de services (accueil de loisirs);421;Petite enfance et jeunesse;399000;;366000;349100;410800;363300
+Fonctionnement;Dépense;;6156;Maintenance;020;Administration générale;65800;;59100;52800;70100;57200
+Fonctionnement;Dépense;;615231;Entretien et réparations de voiries;844;Voirie;379300;;253100;235500;367500;351300
+Fonctionnement;Dépense;;6232;Fêtes et cérémonies;33;Culture et sport;28200;;27600;26600;24900;27900
+Fonctionnement;Dépense;;6247;Transports collectifs;815;Mobilités;191700;;168700;157600;199700;171900
+Fonctionnement;Dépense;;6283;Frais de nettoyage des locaux;020;Administration générale;72200;;66600;59900;74400;63100
+Fonctionnement;Dépense;;6288;Autres services extérieurs (tourisme);63;Économie et tourisme;53900;;35600;31500;53500;46500
+Fonctionnement;Dépense;;6411;Personnel titulaire;020;Ressources humaines;2386400;;2323100;2140200;2471200;2243800
+Fonctionnement;Dépense;;6413;Personnel non titulaire;421;Ressources humaines;636000;;656600;590100;645600;565800
+Fonctionnement;Dépense;;6451;Cotisations à l’URSSAF;020;Ressources humaines;688800;;635400;610300;715100;621000
+Fonctionnement;Dépense;;6453;Cotisations aux caisses de retraite;020;Ressources humaines;768500;;718700;695300;794800;742100
+Fonctionnement;Dépense;;6531;Indemnités des élus;021;Administration générale;138900;;133500;128600;138500;134300
+Fonctionnement;Dépense;;65541;Contribution au syndicat de traitement des déchets;721;Déchets;1174700;;1020400;906000;1255700;1090700
+Fonctionnement;Dépense;;65548;Contribution au syndicat de rivières (GEMAPI);734;Environnement;217500;12000;247300;225900;247000;209800
+Fonctionnement;Dépense;;6574;Subventions aux associations;40;Culture et sport;190400;;165000;154500;185800;189200
+Fonctionnement;Dépense;;6574;Subventions aux associations (économie, emploi);62;Économie et tourisme;97700;;70300;61200;96500;89600
+Fonctionnement;Dépense;;657362;Subvention au CIAS;40;Action sociale;322100;;256200;243200;335400;290900
+Fonctionnement;Dépense;;739211;Attributions de compensation;01;Finances;3236000;;2832200;2621800;3182500;3024300
+Fonctionnement;Dépense;;739223;Fonds de péréquation (FPIC);01;Finances;168400;;178500;164800;175700;153200
+Fonctionnement;Dépense;;66111;Intérêts des emprunts;01;Finances;218300;;197000;190300;201800;221400
+Fonctionnement;Recette;;73111;Taxes foncières et d’habitation;01;Finances;4557500;;;3152000;4615100;4201000
+Fonctionnement;Recette;;73112;Cotisation foncière des entreprises;01;Finances;3366900;;;2446300;3418800;3227100
+Fonctionnement;Recette;;7331;Taxe d’enlèvement des ordures ménagères;721;Déchets;3462700;;;2492500;3652600;3188600
+Fonctionnement;Recette;;7346;Taxe GEMAPI;734;Environnement;211000;;;149500;218700;200800
+Fonctionnement;Recette;;74124;Dotation d’intercommunalité;01;Finances;1013700;;;932800;981500;995700
+Fonctionnement;Recette;;74126;Dotation de compensation;01;Finances;1267400;;;1163600;1239400;1104700
+Fonctionnement;Recette;;7478;Participations d’autres organismes (CAF);421;Petite enfance et jeunesse;526700;;;248000;544000;519000
+Fonctionnement;Recette;;7066;Redevances des services à caractère social;421;Petite enfance et jeunesse;395600;;;328300;401700;399400
+Fonctionnement;Recette;;70688;Autres prestations de services (déchèteries);721;Déchets;165000;;;145500;170200;163600
+Fonctionnement;Recette;;752;Revenus des immeubles (pépinière d’entreprises);632;Économie et tourisme;122100;;;101700;124500;117700
+Investissement;Dépense;;2031;Frais d’études (schéma de mobilité);815;Mobilités;116100;-40000;28600;23100;45300;109500
+Investissement;Dépense;;2041412;Fonds de concours aux communes (bâtiments);01;Finances;434400;;207100;178600;477100;374800
+Investissement;Dépense;;20422;Subventions habitat privé (OPAH);552;Habitat;253100;;108000;89800;290500;254400
+Investissement;Dépense;;2128;Aménagements de terrains (déchèterie);721;Déchets;366300;;223000;197800;469700;349100
+Investissement;Dépense;;2135;Installations générales (gymnase intercommunal);325;Culture et sport;510200;;368900;331800;414000;488200
+Investissement;Dépense;;2182;Matériel de transport (bennes);721;Déchets;304200;;310100;297700;150100;304800
+Investissement;Dépense;;2183;Matériel informatique;020;Administration générale;85900;;64100;63300;96000;76200
+Investissement;Dépense;;2313;Constructions en cours (pôle petite enfance);421;Petite enfance et jeunesse;1668500;-300000;480900;390200;1996400;1576000
+Investissement;Dépense;;2315;Travaux de voirie (zone d’activités);632;Économie et tourisme;959300;;535400;491500;814700;934800
+Investissement;Dépense;;2315;Travaux de voirie communautaire;844;Voirie;702700;;494800;432300;748000;691100
+Investissement;Dépense;;1641;Remboursement du capital des emprunts;01;Finances;702000;;636700;612800;716000;655300
+Investissement;Recette;;10222;FCTVA;01;Finances;477900;;;293300;530500;442300
+Investissement;Recette;;1321;Subventions de l’État (DETR, pôle petite enfance);421;Petite enfance et jeunesse;620100;;;127400;804700;574200
+Investissement;Recette;;1322;Subventions de la Région (zone d’activités);632;Économie et tourisme;309700;;;137500;246400;295500
+Investissement;Recette;;1323;Subventions du Département (gymnase);325;Culture et sport;182500;;;88700;129900;169800
+Investissement;Recette;;1641;Emprunts en euros;01;Finances;1493400;;;0;1803400;1332400

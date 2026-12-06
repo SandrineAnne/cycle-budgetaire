@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'self'; base-uri 'self'">
+<title>__NOM__</title>
+<meta name="description" content="Outil local — __ORGANISATION__ : __DESCRIPTION__">
+<style>
+__PEM_CSS__
+__ASST_CSS__
+__CSS__
+#aide-zone{position:fixed;top:12px;right:20px;z-index:40}
+@media print{#aide-zone{display:none}}
+</style>
+</head>
+<body>
+<a class="sr" href="#app">Aller au contenu</a>
+<h1 class="sr">__NOM__</h1>
+<header class="head" id="head" aria-label="En-tête de l'outil"></header>
+<div id="aide-zone"></div>
+<div id="app" tabindex="-1"></div>
+<footer class="pied">
+  __NOM__ v__VERSION__ · fichier local : aucune donnée n'est transmise · réglages livrés : __REGSOURCE__
+  <details><summary>Accessibilité : non conforme</summary><p>Cet outil n'a pas fait l'objet d'un audit d'accessibilité : il est donc déclaré non conforme. Il a été conçu pour être utilisable au clavier, avec un lecteur d'écran et en zoom 200 %.</p></details>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<section id="synth" aria-hidden="true"></section>
+<script>
+window.CB_VERSION = '__VERSION__';
+window.CB_PROFIL = __PROFIL__;
+window.CB_LOGO = '__LOGO__';
+window.CB_REGLAGES = __REGLAGES__;
+window.CB_AUDITIONS = __AUDITIONS__;
+window.CB_RAPPORTS_PREC = __RAPPORTS__;
+window.CB_DEMO = __DEMO__;
+window.CB_PLAN_M57 = __PLAN__;   // version « collectivité » : libellés des comptes M57 (plans abrégé et développé 2026)   // version de démonstration seulement : requête fictive chargée à l'ouverture
+</script>
+<script>
+__COEUR__
+</script>
+<script>
+__PEM_JS__
+</script>
+<script>
+__ASST_JS__
+</script>
+<script>
+__FICHES_JS__
+</script>
+<script>
+/* RG-32 : tutoriel de la version « collectivité » */
+window.CB_TUTO_GENERIQUE = function (APP) {
+  return {
+    appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
+    referent: 'à désigner', suppleant: 'à désigner', dateVersion: '__DATE__', peremptionMois: 6,
+    confidentialite: 'Les fichiers importés et les saisies restent sur ce poste : l\'outil ne fait aucun appel réseau. Le fichier « Mes données » (.json) permet de reprendre le travail sur un autre poste.',
+    accueil: {
+      intro: 'L\'outil suit l\'exécution du budget de votre collectivité et prépare le suivant, à partir de votre propre fichier : tableau Excel ou CSV, budget XML ou balance de la DGFiP.',
+      duree: '2 minutes',
+      idees: [
+        { titre: 'Votre fichier tel qu\'il est', texte: 'Déposez-le : l\'outil reconnaît les colonnes, vous vérifiez. Le réglage est gardé pour la prochaine fois.' },
+        { titre: 'Tout en un', texte: 'Exécution, préparation du budget, ajustements (DM), synthèse élus, rapports et délibérations pré-rédigés, export Excel.' },
+        { titre: 'Enregistrez vos données', texte: '« Enregistrer mes données » en fin de séance : un fichier qui remet tout, sur n\'importe quel poste.' }
+      ]
+    },
+    etapes: [
+      { titre: 'Bienvenue', texte: '<p>Quelques étapes pour faire le tour. Flèches du clavier pour avancer, Échap pour quitter. Une question ? Le bouton « Une question ? » en bas à droite.</p>' },
+      { cible: 'import', titre: 'Déposer son fichier', texte: '<p>Tableau de suivi Excel ou CSV, export du logiciel financier, budget XML, balance DGFiP. Pas de fichier ? Le modèle à remplir est sur l\'accueil.</p>' },
+      { cible: 'sauvegarde', titre: 'Enregistrer mes données', texte: '<p>Un fichier « Mes_donnees_… .json » garde tout : budget importé, saisies, versions, réglages des colonnes.</p>' },
+      { cible: 'commission', titre: 'Les cartes', texte: '<p>Une carte par fonction, par service ou pour tout le budget, selon votre choix à l\'import.</p>' },
+      { cible: 'onglet-graph', titre: 'Vue d’ensemble', texte: '<p>Du réalisé de l\'année précédente au budget proposé, par chapitre.</p>' },
+      { cible: 'onglet-bp', titre: 'Budget de l’année suivante', texte: '<p>Saisissez le montant proposé de chaque ligne (case jaune) ; les propositions déjà dans votre fichier pré-remplissent les cases.</p>' },
+      { cible: 'recherche', titre: 'Rechercher', texte: '<p>Un mot (« école », « voirie ») ne garde que les lignes qui le contiennent.</p>' },
+      { cible: 'onglet-suivi', titre: 'Exécution de l’année', texte: '<p>Voté, engagé, réalisé et disponible de l\'année, avec les lignes en dépassement ou en retard.</p>' },
+      { cible: 'onglet-dm', titre: 'Ajustements (décision modificative)', texte: '<p>Besoins en plus ou en moins par ligne, justifiés, et équilibre de la décision.</p>' },
+      { cible: 'documents', titre: 'Synthèse, rapports et Excel', texte: '<p>Synthèse élus imprimable par carte ; rapports et délibérations pré-rédigés en Word ; export Excel du détail des lignes.</p>' }
+    ],
+    guide: [
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Déposer son fichier (ou le modèle rempli).</li><li>Vérifier les colonnes proposées, choisir les cartes, « Importer ».</li><li>Suivre l\'exécution, préparer le budget suivant, saisir une DM.</li><li>« Enregistrer mes données » en fin de séance ; « Excel » pour partager.</li></ol>' },
+      { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; lignes de titre de section et totaux de chapitre écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Document budgétaire XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable DGFiP</b> (data.economie.gouv.fr) : réalisé par compte ; déposée après le budget, elle remplit le réalisé de l\'année précédente.</li></ul><p>Nomenclature M57 : chapitre, section, sens et libellé du compte complétés d\'après le compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' }
+    ]
+  };
+};
+window.CB_TUTO = function (APP) {
+  if ((window.CB_PROFIL || {}).generique) return window.CB_TUTO_GENERIQUE(APP);
+  /* même tutoriel pour les deux outils (même forme d'une année sur l'autre, RG-23) : seules les années changent */
+  const N = (window.CB_PROFIL || {}).annee || 2026, Np = N + 1, N1 = N - 1;
+  return {
+    appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
+    referent: 'à désigner (fonction)', suppleant: 'à désigner (fonction)',
+    dateVersion: '__DATE__', peremptionMois: 6,
+    confidentialite: 'La requête, les saisies et le fichier « Mes données » restent sur ce poste : l\'outil ne fait aucun appel réseau, l\'assistant non plus. Le fichier « Mes données » (.json) se transmet par la messagerie interne ou un partage du Département.',
+    accueil: {
+      intro: 'L\'outil suit le budget ' + N + ', prépare le BP ' + Np + ' et les DM ' + N + ' à partir de la requête BI « détail crédits annuels », pour chaque commission, et rédige les projets de rapports budgétaires en Word.',
+      duree: '3 minutes',
+      idees: [
+        { titre: 'Une requête suffit', texte: 'Glissez la requête « détail crédits annuels » : graphiques, tableaux, synthèse élus, contrôle et rapports se font seuls.' },
+        { titre: 'Quatre onglets', texte: 'Graphiques pour comprendre, BP ' + Np + ' pour préparer, Suivi ' + N + ' pour la consommation, DM ' + N + ' pour les ajustements.' },
+        { titre: 'Enregistrez vos données', texte: '« Enregistrer mes données » en fin de séance : un fichier qui remet tout, sur n\'importe quel poste, avec « Charger mes données ».' }
+      ]
+    },
+    etapes: [
+      { titre: 'Bienvenue', texte: '<p>Quelques étapes pour faire le tour. Flèches du clavier pour avancer, Échap pour quitter. Une question plus tard ? Le bouton « Une question ? » en bas à droite y répond.</p>' },
+      { cible: 'import', titre: 'Déposer la requête', texte: '<p>La requête BI « détail crédits annuels » (CSV ou Excel), ou la base de données BP des Finances (Excel). Rien ne quitte ce poste.</p>' },
+      { cible: 'sauvegarde', titre: 'Enregistrer mes données', texte: '<p><b>Enregistrer mes données</b> crée un fichier « Mes_donnees_… .json » avec tout : requête, saisies, versions, réglages, regroupements des rapports. <b>Charger mes données</b> remet tout d\'un coup. L\'en-tête dit, en orange, s\'il reste des modifications non enregistrées.</p>' },
+      { cible: 'commission', titre: 'Choisir la commission', texte: '<p>Une carte par commission : un clic l\'ouvre (au clavier, flèches gauche et droite). La première carte réunit tout le Département. Les filtres « Direction » et « Service gestionnaire » restreignent aux lignes d\'une direction ou d\'un service.</p>' },
+      { cible: 'onglet-graph', titre: 'Vue d’ensemble', texte: '<p>L\'entrée des élus : trajectoires du réalisé au BP ' + Np + ', total, fonctionnement, investissement et par thématique. « Plein écran » masque les menus pour projeter.</p>' },
+      { cible: 'onglet-bp', titre: 'BP ' + Np, texte: '<p>Préparer le BP ' + Np + ' : la colonne « Proposé » reprend les auditions budgétaires et pré-remplit le BP retenu (case turquoise) ; une saisie le remplace (case jaune).</p>' },
+      { cible: 'recherche', titre: 'Rechercher une ligne', texte: '<p>Tapez un mot (« tourisme ») : seules les lignes qui le contiennent restent, avec leurs totaux dans un bandeau jaune. Échap vide le champ.</p>' },
+      { cible: 'chiffres', titre: 'Les chiffres clés', texte: '<p>L\'évolution se calcule du BP en cours au BP proposé. Le réalisé à date porte son curseur de consommation.</p>' },
+      { cible: 'thematiques', titre: 'Par thématique', texte: '<p>Cliquez sur une thématique pour descendre à ses lignes.</p>' },
+      { cible: 'tableau', titre: 'Le tableau', texte: '<p>Une ligne par clé d\'imputation, regroupée ou détaillée selon les réglages. Les boutons « Fonctionnement / Investissement », « Dépenses / Recettes » et l\'en-tête des colonnes restent figés quand on fait défiler ; l\'en-tête se replie pour laisser la place aux lignes (pastille « Commission … ▴ » pour retrouver les cartes).</p>' },
+      { cible: 'onglet-suivi', titre: 'Suivi ' + N, texte: '<p>Voté, engagé, disponible et réalisé à date de ' + N + ', à côté du réalisé ' + N1 + ', avec les lignes à surveiller.</p>' },
+      { cible: 'onglet-dm', titre: 'DM ' + N, texte: '<p>Besoins en plus ou en moins par ligne, justifiés, et solde de la décision modificative.</p>' },
+      { cible: '#b-rapports', titre: 'Rapports budgétaires ' + Np, texte: '<p>Les projets de rapports du BP ' + Np + ' en Word, au modèle du service des Assemblées : une politique par rapport (regroupements de l\'an dernier proposés), rapport de Commission intérieure ou de Session, projet de délibération. Le surlignage jaune signale ce que les directions complètent.</p>' },
+      { cible: 'documents', titre: 'Pour les élus', texte: '<p>La synthèse élus s\'imprime sur une feuille A4 recto verso par commission. « Excel » exporte la synthèse par thématique et le détail des lignes.</p>' },
+      { cible: 'suivi-outils', titre: 'Contrôle, versions, réglages', texte: '<p><b>Contrôle</b> : totaux égaux à la requête au centime. <b>Versions</b> : revenir à une saisie antérieure. <b>Réglages</b> : commissions et intitulés.</p>' }
+    ],
+    guide: [
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Déposer la requête BI « détail crédits annuels » (ou « Charger mes données »).</li><li>Choisir la commission.</li><li>Graphiques : l\'essentiel en un coup d\'œil ; BP ' + Np + ' : corriger le BP retenu ; Suivi ' + N + ' : surveiller ; DM ' + N + ' : saisir les besoins.</li><li>« Rapports budgétaires ' + Np + ' » : sortir les projets de rapports en Word.</li><li>« Enregistrer mes données » à chaque fin de séance.</li></ol>' },
+      { titre: 'Les rapports budgétaires', intro: 'Au modèle et aux consignes du service des Assemblées.', html: '<ol><li>Vérifier les regroupements de la commission (ceux du BP de l\'an dernier sont proposés) et cocher les rapports à sortir.</li><li>Choisir <b>Commission intérieure</b> (« Pour avis avant présentation en Session », partie III « Avis sollicités ») ou <b>Session</b> (« Pour décision », partie III « Décisions proposées »).</li><li>Session (date proposée par défaut, à vérifier), signataire, projet de délibération.</li><li>Télécharger le Word : les directions complètent le surligné jaune (numéro attribué par le service des Assemblées, textes repris à actualiser, montants AE/AP de l\'année précédente, programmes sans nom, décisions éventuelles : opérations nouvelles, nouvelles adhésions, subventions, conventions, demandes de subventions).</li></ol><p>Le projet de BP du rapport = les chiffres des auditions ; les corrections saisies dans l\'outil ne sont reprises que sur option. Le rapport ne dit jamais « ratifier ».</p>' },
+      { titre: 'Les règles de calcul', intro: 'Ce que fait l\'outil, sans surprise.', html: '<ul><li>Tous les mouvements réels sont retenus, quelle que soit leur catégorie (AP, AE, HOP, NR…) ; les mouvements d\'ordre et la reprise du résultat sont écartés et chiffrés dans Contrôle.</li><li>Le BP ' + Np + ' est pré-rempli avec les auditions budgétaires (ou le montant arbitré quand il existe) ; une saisie remplace le projet.</li><li>L\'évolution va du BP en cours au BP proposé, sur les lignes renseignées.</li><li>Le consommé est rapporté au voté (BP + DM).</li><li>L\'engagé vient de la colonne « Engagé N » de la requête (réalisé compris) ; le disponible est le voté moins l\'engagé. En DM, des crédits rendus au-delà du disponible sont signalés.</li><li>Une ligne est « à surveiller » si elle dépasse son voté, ou si son consommé est en retard sur l\'année écoulée de plus de l\'écart choisi.</li></ul>' },
+      { titre: 'Questions fréquentes', intro: 'Les cas qui reviennent. Pour les autres : bouton « Une question ? ».', html: '<details><summary>Une ligne est dans la mauvaise commission</summary><p>Réglages → ajouter une règle (par clé, action, service ou politique), puis enregistrer les réglages en fichier pour les transmettre.</p></details><details><summary>J\'ai changé de poste ou vidé le navigateur</summary><p>« Charger mes données » avec votre dernier fichier « Mes_donnees_… .json » : tout revient.</p></details><details><summary>J\'ai reçu une nouvelle requête</summary><p>« Nouvelle extraction » : les chiffres sont mis à jour, la saisie est conservée ; une version automatique est enregistrée avant.</p></details>' }
+    ]
+  };
+};
+</script>
+<script>
+__APP_JS__
+</script>
+</body>
+</html>

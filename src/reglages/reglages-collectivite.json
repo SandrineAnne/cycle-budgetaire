@@ -1,0 +1,9 @@
+{
+ "format": "cycle-budgetaire-reglages",
+ "version": 1,
+ "source": "Réglages de départ de la version collectivité (créés à l’import)",
+ "commissions": [],
+ "regles": [],
+ "lignes": [],
+ "themes": {}
+}
