@@ -12,7 +12,7 @@
 
 <p align="center">
 <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-283583">
-<img alt="Version" src="https://img.shields.io/badge/version-1.13.1-44BDD0">
+<img alt="Version" src="https://img.shields.io/badge/version-1.13.2-44BDD0">
 <img alt="100 % local" src="https://img.shields.io/badge/donn%C3%A9es-100%20%25%20locales-1b7a43">
 <img alt="Navigateurs" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Firefox%20%C2%B7%20Safari-test%C3%A9s-ED6E6C">
 <a href="tests/reference/README.md"><img alt="Tests sur de vrais budgets" src="https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg"></a>
@@ -133,6 +133,8 @@ Le bouton **« Vérifier l'outil »** (accueil ou groupe « Outils ») rejoue en
 - **Les chiffres attendus sont calculés hors de l'outil**, à partir du plan de comptes M57 officiel.
 - **Ils sont recoupés au centime avec l'OFGL**, l'observatoire des finances locales : 78 agrégats identiques, et les 16 totaux par section réconciliés.
 - **Deux balances d'essai fictives complètent le test.** Elles éprouvent la règle sur chacun des quelque 2 000 comptes du plan, des deux côtés.
+- **17 règles de calcul nommées** reprennent chacune une correction passée, avec un exemple réel. Si l'une casse, le test dit laquelle et pourquoi.
+- **Les budgets de référence sont figés.** Leur millésime DGFiP et leur empreinte SHA-256 sont inscrits : un fichier modifié est refusé.
 
 Vous avez modifié le fichier ? `node tests/reference/verifier.js votre-fichier.html` dit en une seconde si un calcul a bougé. Le même contrôle tourne sur ce dépôt à chaque modification (pastille « tests » en haut de page). Détails et méthode : [tests/reference](tests/reference/README.md).
 

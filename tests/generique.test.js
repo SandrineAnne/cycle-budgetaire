@@ -135,6 +135,19 @@ test('RG-40 : budgets réels de référence (balances DGFiP) et balances d’ess
   const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'reference', 'verifier.js'), path.join(__dirname, '..', 'src', 'coeur', 'coeur.js')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /CONFORME : \d+ vérifications, aucun écart/);
+  assert.match(r.stdout, /Budgets de référence intacts : 6 fichiers, empreintes SHA-256 conformes/);
+  assert.match(r.stdout, /Les 17 règles sont respectées/);
+});
+
+test('RG-40 : un budget de référence modifié (un centime) est refusé par son empreinte', () => {
+  const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ref-'));
+  fs.cpSync(path.join(__dirname, 'reference'), tmp, { recursive: true });
+  const f = path.join(tmp, 'balances', 'commune_paimpont_2024.csv');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/;6419;0\.0;0\.0;0\.0;829\.0;/, ';6419;0.0;0.0;0.0;829.01;'));
+  assert.notEqual(fs.readFileSync(f, 'utf8'), fs.readFileSync(path.join(__dirname, 'reference', 'balances', 'commune_paimpont_2024.csv'), 'utf8'));
+  const r = require('child_process').spawnSync(process.execPath, [path.join(tmp, 'verifier.js'), path.join(__dirname, '..', 'src', 'coeur', 'coeur.js')], { encoding: 'utf8' });
+  assert.equal(r.status, 1); assert.match(r.stdout, /Budgets de référence modifiés : balances\/commune_paimpont_2024\.csv/);
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test('RG-40 : chapitres de la nomenclature officielle, des deux côtés ; exercice en date ; en-têtes en majuscules', () => {

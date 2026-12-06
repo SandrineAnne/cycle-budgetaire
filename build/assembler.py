@@ -2,7 +2,7 @@
 """Assemble la version « Budget et exécution — collectivités » en un seul fichier HTML autonome (dist/), copié en index.html.
 Usage : python3 build/assembler.py [AAAA-MM-JJ]
 Aucune ressource externe : la balise de sécurité (CSP) interdit tout appel réseau."""
-import datetime
+import hashlib, datetime
 import json
 import pathlib
 import re
@@ -33,7 +33,12 @@ for P in PROFILS:
     js = lambda t: t.strip().replace('</', '<\\/')
     def reference():
         # balances de référence (tests/reference) réduites aux colonnes lues par l'import, et résultats attendus
-        ref = json.loads(lire('tests/reference/attendus.json')); garder = ['exer', 'compte', 'lbudg', 'nomen', 'obnetdeb', 'obnetcre', 'oobdeb', 'oobcre']
+        ref = json.loads(lire('tests/reference/attendus.json'))
+        for c in ref['cas']:   # budgets de référence intacts (empreinte SHA-256), sinon on ne fabrique pas
+            if hashlib.sha256((R / 'tests/reference' / c['fichier']).read_bytes()).hexdigest() != c['sha256']:
+                raise SystemExit('Budget de référence modifié : ' + c['fichier'] + ' (empreinte ≠ attendus.json). Régénérez les résultats attendus si c’est voulu.')
+        ref['regles'] = json.loads(lire('tests/reference/regles.json'))['regles']
+        garder = ['exer', 'compte', 'lbudg', 'nomen', 'obnetdeb', 'obnetcre', 'oobdeb', 'oobcre']
         ref['cas'] = [c for c in ref['cas'] if not c.get('synthetique')]   # dans la page : les budgets réels ; les balances d'essai restent pour verifier.js
         for c in ref['cas']:
             lignes = [l.split(';') for l in lire('tests/reference/' + c['fichier']).splitlines() if l.strip()]

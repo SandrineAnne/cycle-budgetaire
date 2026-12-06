@@ -1,0 +1,576 @@
+{
+ "format": "cycle-budgetaire-regles",
+ "version": 1,
+ "regles": [
+  {
+   "id": "R01",
+   "titre": "Un crédit sur une immobilisation est une recette d’investissement",
+   "pourquoi": "Au crédit, le compte d’immobilisation a son propre chapitre de recette réelle (RR) : ce n’est pas une dépense en moins.",
+   "source": "PAIMPONT (budget réel 2024), compte 2152",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "2152",
+     "PAIMPONT",
+     "M57A",
+     "46352.25",
+     "7692.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|21|investissement": "46352.25",
+     "R|21|investissement": "7692.0"
+    }
+   }
+  },
+  {
+   "id": "R02",
+   "titre": "Un remboursement de subvention reçue est une dépense d’investissement (chapitre 13)",
+   "pourquoi": "Au débit, le compte de subvention a son propre chapitre de dépense réelle (DR) : ce n’est pas une recette en moins.",
+   "source": "exemple fictif (aucun budget de référence ne porte ce cas)",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "13151",
+     "EXEMPLE FICTIF",
+     "M57",
+     "1500",
+     "0",
+     "0",
+     "0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|13|investissement": "1500"
+    }
+   }
+  },
+  {
+   "id": "R03",
+   "titre": "Une atténuation de charges (variation de stocks, rabais, remises) est une recette au chapitre 013",
+   "pourquoi": "Au crédit, ces comptes de charges ont le chapitre de recette 013 : avant la 1.13.0, ils étaient déduits du chapitre 011.",
+   "source": "SMICTOM CENTRE OUEST ILLE ET VILAINE (budget réel 2024), compte 6037",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "6037",
+     "SMICTOM CENTRE OUEST ILLE ET VILAINE",
+     "M57",
+     "38969.54",
+     "60348.05",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|011|fonctionnement": "38969.54",
+     "R|013|fonctionnement": "60348.05"
+    }
+   }
+  },
+  {
+   "id": "R04",
+   "titre": "Les remboursements sur rémunérations (6419) sont une recette au chapitre 013",
+   "pourquoi": "Le compte 6419 n’a qu’un chapitre de recette réelle (013).",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 6419",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "6419",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "0.0",
+     "48667.7",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "R|013|fonctionnement": "48667.7"
+    }
+   }
+  },
+  {
+   "id": "R05",
+   "titre": "Les opérations sous mandat (458) sont lues, en investissement",
+   "pourquoi": "Les comptes 458x sont budgétaires (chapitres 4581 et 4582) : avant la 1.13.0, ils étaient ignorés.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 4581",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "4581",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "10962.0",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|4581|investissement": "10962.0"
+    }
+   }
+  },
+  {
+   "id": "R06",
+   "titre": "Les travaux d’office et opérations pour compte de tiers (454) sont lus, en investissement",
+   "pourquoi": "Les comptes 454x ont leur chapitre réel : avant la 1.13.0, ils étaient ignorés.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 45411",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "45411",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "19040.49",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|45411|investissement": "19040.49"
+    }
+   }
+  },
+  {
+   "id": "R07",
+   "titre": "Une provision semi-budgétaire (6817) est une dépense réelle au chapitre 68",
+   "pourquoi": "En M57, les provisions de droit commun sont semi-budgétaires : dépense réelle, sans recette d’ordre. Avant la 1.13.0, elles étaient écartées.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 6817",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "6817",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "5998.98",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|68|fonctionnement": "5998.98"
+    }
+   }
+  },
+  {
+   "id": "R08",
+   "titre": "Les opérations d’ordre sont retirées : seul le réel est compté",
+   "pourquoi": "Réel = opérations budgétaires nettes − opérations d’ordre (colonnes oob) ; un amortissement (6811) n’a que de l’ordre.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), comptes 2111, 6811",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "2111",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "1282.96",
+     "1413.16",
+     "0.0",
+     "1310.0"
+    ],
+    [
+     "2024",
+     "6811",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "455104.14",
+     "0.0",
+     "455104.14",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|21|investissement": "1282.96",
+     "R|21|investissement": "103.16"
+    }
+   }
+  },
+  {
+   "id": "R09",
+   "titre": "Une annulation de mandat vient en moins sur la dépense",
+   "pourquoi": "Au crédit d’un compte de charge sans chapitre de recette, le montant réduit la dépense de son chapitre.",
+   "source": "exemple fictif (aucun budget de référence ne porte ce cas)",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "60611",
+     "EXEMPLE FICTIF",
+     "M57",
+     "1000.00",
+     "120.00",
+     "0",
+     "0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|011|fonctionnement": "880.00"
+    }
+   }
+  },
+  {
+   "id": "R10",
+   "titre": "Les reversements de fiscalité (739) sont une dépense au chapitre 014",
+   "pourquoi": "Attributions de compensation, FNGIR, FPIC… : chapitre 014 « atténuations de produits », en dépense.",
+   "source": "CC BROCELIANDE COMMUNAUTE (budget réel 2024), compte 739211",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "739211",
+     "CC BROCELIANDE COMMUNAUTE",
+     "M57",
+     "59268.23",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|014|fonctionnement": "59268.23"
+    }
+   }
+  },
+  {
+   "id": "R11",
+   "titre": "Les frais des groupes d’élus relèvent du chapitre 6586",
+   "pourquoi": "Le chapitre 656 n’existe pas en M57 : avant la 1.13.0, ces comptes y étaient rangés à tort.",
+   "source": "exemple fictif (aucun budget de référence ne porte ce cas)",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "65861",
+     "EXEMPLE FICTIF",
+     "M57",
+     "500.00",
+     "0",
+     "0",
+     "0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|6586|fonctionnement": "500.00"
+    }
+   }
+  },
+  {
+   "id": "R12",
+   "titre": "L’ordre est retiré aussi au débit (travaux : part d’ordre des intégrations)",
+   "pourquoi": "Un compte de travaux porte du réel et de l’ordre au débit : seul le réel (opérations nettes − ordre) est une dépense.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 2313",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "2313",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "749590.62",
+     "0.0",
+     "3353.87",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|23|investissement": "746236.75"
+    }
+   }
+  },
+  {
+   "id": "R13",
+   "titre": "Les subventions d’équipement versées (204) sont des dépenses d’investissement",
+   "pourquoi": "Le chapitre 204 relève de la section d’investissement.",
+   "source": "VILLEFRANCHE-DE-ROUERGUE (budget réel 2024), compte 20422",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "20422",
+     "VILLEFRANCHE-DE-ROUERGUE",
+     "M57",
+     "50000.0",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|204|investissement": "50000.0"
+    }
+   }
+  },
+  {
+   "id": "R14",
+   "titre": "Les montants de moins d’un euro sont comptés, au centime",
+   "pourquoi": "Aucun seuil : seuls les montants nuls (moins d’un demi-centime) sont ignorés.",
+   "source": "exemple fictif (aucun budget de référence ne porte ce cas)",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "60611",
+     "EXEMPLE FICTIF",
+     "M57",
+     "0.42",
+     "0",
+     "0",
+     "0"
+    ]
+   ],
+   "attendu": {
+    "lignes": {
+     "D|011|fonctionnement": "0.42"
+    }
+   }
+  },
+  {
+   "id": "R15",
+   "titre": "L’exercice publié en date (« 2024-01-01 ») est bien lu",
+   "pourquoi": "Le jeu DGFiP des syndicats publie l’exercice comme une date : avant la 1.13.0, l’outil ne le reconnaissait pas.",
+   "source": "SMICTOM CENTRE OUEST ILLE ET VILAINE (budget réel 2024), compte 6817, exercice tel que publié",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024-01-01",
+     "6817",
+     "SMICTOM CENTRE OUEST ILLE ET VILAINE",
+     "M57",
+     "605.87",
+     "0.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "exercice": 2024
+   }
+  },
+  {
+   "id": "R16",
+   "titre": "La nomenclature de la balance est lue (ici M57 abrégée)",
+   "pourquoi": "L’instruction budgétaire change les chapitres : l’outil doit savoir laquelle s’applique.",
+   "source": "PAIMPONT (budget réel 2024), compte 6419",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "6419",
+     "PAIMPONT",
+     "M57A",
+     "0.0",
+     "829.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "nomenclature": "M57A",
+    "hors_m57": false
+   }
+  },
+  {
+   "id": "R17",
+   "titre": "Une balance hors M57 (ici M14) est signalée",
+   "pourquoi": "L’outil range les comptes selon la M57 : pour une autre instruction, les chapitres sont approximatifs et l’utilisateur doit être prévenu.",
+   "source": "PAIMPONT (budget réel 2024), compte 6419, nomenclature remplacée par M14",
+   "balance": [
+    [
+     "exer",
+     "compte",
+     "lbudg",
+     "nomen",
+     "obnetdeb",
+     "obnetcre",
+     "oobdeb",
+     "oobcre"
+    ],
+    [
+     "2024",
+     "6419",
+     "PAIMPONT",
+     "M14",
+     "0.0",
+     "829.0",
+     "0.0",
+     "0.0"
+    ]
+   ],
+   "attendu": {
+    "nomenclature": "M14",
+    "hors_m57": true
+   }
+  }
+ ]
+}

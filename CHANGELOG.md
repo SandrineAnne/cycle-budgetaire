@@ -1,5 +1,9 @@
 # Journal des versions
 
+## [1.13.2] — 2026-12-06
+- **Budgets de référence figés** : millésime DGFiP et empreinte SHA-256 de chaque balance inscrits dans `attendus.json` ; un fichier modifié est refusé par le test et par l'assemblage de l'outil.
+- **17 règles de calcul nommées** (`tests/reference/regles.json`) : chaque correction passée devient un cas de non-régression avec son explication et un exemple réel ; une régression dit d'elle-même quelle règle est cassée, dans `verifier.js` comme dans « Vérifier l'outil ».
+
 ## [1.13.1] — 2026-12-06
 - **Nomenclature contrôlée** : le test des budgets de référence vérifie que l'outil lit l'exercice ET la nomenclature de chaque balance (l'instruction budgétaire change les chapitres) ; les deux s'affichent dans « Vérifier l'outil ».
 - **Balance hors M57** (M14 d'avant 2024, M4, M49…) : importée avec un avertissement clair, à l'import et dans « Contrôle », car ses comptes propres sont classés par approximation selon la M57.

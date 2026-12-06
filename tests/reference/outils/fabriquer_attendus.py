@@ -12,11 +12,18 @@
 Usage : fabriquer_attendus.py DOSSIER_PLANS DOSSIER_OFGL
   DOSSIER_PLANS : plan_<année>_M57_<A|D|P>.xml (odm-budgetaire.org/composants/normes/<année>/M57/<déclinaison>/planDeCompte.xml)
   DOSSIER_OFGL  : <cas>.json (agrégats OFGL du budget) et formules_<communes|gfp|synd>_<année>.json (data.ofgl.fr)"""
-import csv, json, pathlib, re, subprocess, sys
+import csv, hashlib, json, pathlib, re, subprocess, sys
 from decimal import Decimal as D
 
 ICI = pathlib.Path(__file__).resolve().parent; REF = ICI.parent
 PLANS, OFGL = sys.argv[1], pathlib.Path(sys.argv[2])
+# millésime : version de la publication DGFiP servie par l'API au téléchargement (balances définitives, bal = DEF)
+MILLESIME = {
+    'balances-comptables-des-communes-en-2024': 'balance définitive 2024 (DEF), jeu DGFiP mis à jour le 08/12/2025, téléchargée le 06/12/2026',
+    'balances-comptables-des-groupements-a-fiscalite-propre-depuis-2010': 'balance définitive 2024 (DEF), jeu DGFiP mis à jour le 13/07/2026, téléchargée le 06/12/2026',
+    'balances-comptables-des-syndicats-depuis-2010': 'balance définitive 2024 (DEF), jeu DGFiP mis à jour le 13/07/2026, téléchargée le 06/12/2026',
+}
+empreinte = lambda f: hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()
 CAS = [
     ('commune_paimpont_2024', 'Commune (M57 abrégée)', 'balances-comptables-des-communes-en-2024', 'formules_communes_2024.json', 'paimpont.json'),
     ('commune_villefranche-de-rouergue_2024', 'Commune (M57 développée)', 'balances-comptables-des-communes-en-2024', 'formules_communes_2024.json', 'villefranche.json'),
@@ -53,7 +60,9 @@ for cas, type_, jeu, formules, ofgl in CAS:
     }
     for ag, vals in reconcil.items():
         if not any(abs(v - O[ag]) < D('0.005') for v in vals): erreurs.append(f'{cas} : {ag} oracle réconcilié {vals} ≠ OFGL {O[ag]}')
-    sortie.append({'id': cas, 'type': type_, 'fichier': 'balances/' + cas + '.csv', 'collectivite': A['collectivite'], 'exercice': A['exercice'],
+    if {r['bal'] for r in rows} != {'DEF'}: erreurs.append(f'{cas} : balance non définitive ({ {r["bal"] for r in rows} })')
+    sortie.append({'id': cas, 'type': type_, 'fichier': 'balances/' + cas + '.csv', 'sha256': empreinte(fichier), 'millesime': MILLESIME[jeu],
+                   'collectivite': A['collectivite'], 'exercice': A['exercice'],
                    'nomenclature': A['nomenclature'], 'lignes_balance': A['lignes_balance'],
                    'source': f'DGFiP, jeu « {jeu} » (data.economie.gouv.fr), budget principal, identifiant {rows[0]["ident"]}, licence ouverte Etalab 2.0',
                    'par_chapitre': A['par_chapitre'], 'totaux': A['totaux'],
@@ -63,13 +72,15 @@ for cas, nomen in (('essai_tous-comptes-m57_2024', 'M57 développée'), ('essai_
     fichier = REF / 'balances' / (cas + '.csv')
     A = json.loads(subprocess.run([sys.executable, str(ICI / 'calculer_attendus.py'), str(fichier), PLANS], capture_output=True, text=True, check=True).stdout)
     if A['comptes_hors_plan'] or A['comptes_sans_chapitre_reel_mouvementes']: erreurs.append(f'{cas} : comptes hors plan ou sans chapitre réel mouvementés')
-    sortie.append({'id': cas, 'type': f'Balance d’essai fictive, tous les comptes ({nomen})', 'synthetique': True, 'fichier': 'balances/' + cas + '.csv',
+    sortie.append({'id': cas, 'type': f'Balance d’essai fictive, tous les comptes ({nomen})', 'synthetique': True, 'fichier': 'balances/' + cas + '.csv', 'sha256': empreinte(fichier),
                    'collectivite': A['collectivite'], 'exercice': A['exercice'], 'nomenclature': A['nomenclature'], 'lignes_balance': A['lignes_balance'],
                    'source': 'fabriquer_balances_essai.py, à partir du plan de comptes M57 officiel 2024 (TotEM)', 'par_chapitre': A['par_chapitre'], 'totaux': A['totaux'], 'par_compte': A['par_compte']})
 if erreurs: raise SystemExit('RIEN N’EST ÉCRIT :\n' + '\n'.join(erreurs))
 json.dump({'format': 'cycle-budgetaire-reference', 'version': 1,
            'regle': 'réalisé réel = opérations budgétaires nettes − opérations d’ordre ; chapitre réel du compte selon le plan de comptes M57 officiel '
                     '(DR au débit, RR au crédit ; côté sans chapitre réel : en moins sur l’autre sens)',
+           'plans_officiels': {f.name: empreinte(f) for f in sorted(pathlib.Path(PLANS).glob('plan_2024_M57_*.xml'))},
+           'empreintes': 'SHA-256 de chaque fichier de balance : verifier.js et l’assemblage refusent un fichier modifié (régénérer si c’est voulu)',
            'cas': sortie}, open(REF / 'attendus.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"attendus.json écrit : {len(sortie)} balances, {sum(len(c['par_chapitre']) for c in sortie)} chapitres, "
       f"{sum(c['recoupement_ofgl']['agregats_identiques_au_centime'] for c in sortie if 'recoupement_ofgl' in c)} agrégats OFGL recoupés au centime, 16 totaux réconciliés")

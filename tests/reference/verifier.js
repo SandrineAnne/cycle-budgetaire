@@ -8,7 +8,7 @@
    chapitre par chapitre et par section, doit être identique au centime aux résultats attendus (attendus.json), calculés
    hors de l'outil et recoupés avec les agrégats publiés par l'OFGL (voir README.md). Ce script ne dépend d'aucun paquet. */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ICI = __dirname, RACINE = path.resolve(ICI, '..', '..');
 
 function chargerCoeur(f) {
@@ -23,9 +23,38 @@ const cible = process.argv[2] ? path.resolve(process.argv[2])
   : [path.join(RACINE, 'index.html'), path.join(RACINE, 'src/coeur/coeur.js')].find(f => fs.existsSync(f));
 let C; try { C = chargerCoeur(cible); } catch (e) { console.error('Impossible de vérifier : ' + e.message); process.exit(2); }
 const REF = JSON.parse(fs.readFileSync(path.join(ICI, 'attendus.json'), 'utf8'));
+const REG = JSON.parse(fs.readFileSync(path.join(ICI, 'regles.json'), 'utf8'));
 const t0 = Date.now(), e2 = v => (Math.round(v * 100) / 100).toFixed(2);
 let ko = 0, verifs = 0;
 console.log('Fichier vérifié : ' + path.relative(process.cwd(), cible) + '\n');
+
+// 1. Les budgets de référence n'ont pas changé : empreinte SHA-256 de chaque fichier (sinon, le test ne prouverait plus rien)
+const changes = REF.cas.filter(c => c.sha256 && crypto.createHash('sha256').update(fs.readFileSync(path.join(ICI, c.fichier))).digest('hex') !== c.sha256);
+if (changes.length) {
+  console.log('✗ Budgets de référence modifiés : ' + changes.map(c => c.fichier).join(', ') + '.\n  Leur empreinte ne correspond plus à attendus.json. Si la modification est voulue (nouveau millésime DGFiP), régénérez les résultats attendus (README.md).');
+  process.exit(1);
+}
+console.log('✓ Budgets de référence intacts : ' + REF.cas.length + ' fichiers, empreintes SHA-256 conformes\n');
+
+// 2. Les règles de calcul nommées : chaque correction passée, rejouée sur une mini-balance (réelle de préférence)
+const parLigne = ex => { const o = {}; for (const l of ex.lignes) { const k = l.sens + '|' + l.pol + '|' + l.sec; o[k] = (o[k] || 0) + l.re; } return o; };
+let reglesKo = 0;
+console.log('Règles de calcul :');
+for (const r of REG.regles) {
+  const pb = []; let ex = null;
+  try { ex = C.importerBalance(r.balance, {}); } catch (e) { pb.push('import impossible : ' + e.message); }
+  if (ex) {
+    const A = r.attendu;
+    if (A.lignes) { const o = parLigne(ex); for (const k of new Set([...Object.keys(o), ...Object.keys(A.lignes)])) { verifs++; const [s, ch, sec] = k.split('|');
+      if (Math.abs((o[k] || 0) - +(A.lignes[k] || 0)) > 0.005) pb.push((s === 'D' ? 'dépense' : 'recette') + ' ' + sec + ' chapitre ' + ch + ' : obtenu ' + e2(o[k] || 0) + ', attendu ' + e2(+(A.lignes[k] || 0))); } }
+    if (A.exercice != null) { verifs++; if (ex.N !== A.exercice) pb.push('exercice lu : ' + ex.N + ', attendu ' + A.exercice); }
+    if (A.nomenclature != null) { verifs++; const n = ex.balance && ex.balance.nomenclature; if (n !== A.nomenclature) pb.push('nomenclature lue : ' + (n || 'aucune') + ', attendue ' + A.nomenclature); }
+    if (A.hors_m57 != null) { verifs++; const h = !!(ex.balance && ex.balance.horsM57 && (ex.avertissements || []).length); if (h !== A.hors_m57) pb.push(A.hors_m57 ? 'aucun avertissement alors que la balance n’est pas en M57' : 'avertissement « hors M57 » à tort'); }
+  }
+  reglesKo += pb.length ? 1 : 0; ko += pb.length;
+  console.log((pb.length ? '✗ ' : '✓ ') + r.id + ' ' + r.titre + (pb.length ? '\n    RÈGLE CASSÉE — ' + r.pourquoi + '\n    Exemple : ' + r.source + pb.map(x => '\n    ' + x).join('') : ''));
+}
+console.log((reglesKo ? reglesKo + ' règle(s) cassée(s) sur ' : 'Les ') + REG.regles.length + ' règles' + (reglesKo ? '' : ' sont respectées') + '.\n\nBudgets complets :');
 for (const cas of REF.cas) {
   const ex = C.importerBalance(C.lireCSV(fs.readFileSync(path.join(ICI, cas.fichier), 'utf8')), {});
   const par = {}, tot = {}, cpt = {};

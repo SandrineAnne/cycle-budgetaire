@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.13.1';
+  const APP_VERSION = '1.13.2';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -1204,18 +1204,37 @@
       return { cas, ecarts, n, lignes: cas.csv.split('\n').length - 1 };
     });
   }
+  // règles de calcul nommées (tests/reference/regles.json) : chaque correction passée, rejouée sur une mini-balance
+  function verifierRegles() {
+    return (window.CB_REFERENCE.regles || []).map(r => {
+      const pb = []; let ex = null, n = 0;
+      try { ex = C.importerBalance(r.balance, {}); } catch (e) { pb.push('import impossible : ' + e.message); }
+      if (ex) {
+        const A = r.attendu, o = {}, m2 = v => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' €';
+        ex.lignes.forEach(l => { const k = l.sens + '|' + l.pol + '|' + l.sec; o[k] = (o[k] || 0) + l.re; });
+        if (A.lignes) new Set([...Object.keys(o), ...Object.keys(A.lignes)]).forEach(k => { n++; const [s, ch, sec] = k.split('|');
+          if (!(Math.abs((o[k] || 0) - +(A.lignes[k] || 0)) <= 0.005)) pb.push((s === 'D' ? 'Dépense' : 'Recette') + ' ' + sec + ', chapitre ' + ch + ' : ' + m2(o[k] || 0) + ' au lieu de ' + m2(+(A.lignes[k] || 0))); });
+        if (A.exercice != null) { n++; if (ex.N !== A.exercice) pb.push('Exercice lu : ' + ex.N + ' au lieu de ' + A.exercice); }
+        if (A.nomenclature != null) { n++; const v = ex.balance && ex.balance.nomenclature; if (v !== A.nomenclature) pb.push('Nomenclature lue : ' + (v || 'aucune') + ' au lieu de ' + A.nomenclature); }
+        if (A.hors_m57 != null) { n++; const h = !!(ex.balance && ex.balance.horsM57 && (ex.avertissements || []).length); if (h !== A.hors_m57) pb.push(A.hors_m57 ? 'Aucun avertissement pour une balance hors M57' : 'Avertissement « hors M57 » à tort'); }
+      }
+      return { r, pb, n };
+    });
+  }
   function tiroirVerifier() {
-    const t0 = Date.now(), res = verifierReference(), ms = Date.now() - t0;
-    const ko = res.reduce((s, r) => s + r.ecarts.length, 0), n = res.reduce((s, r) => s + r.n, 0);
+    const t0 = Date.now(), res = verifierReference(), rg = verifierRegles(), ms = Date.now() - t0;
+    const ko = res.reduce((s, r) => s + r.ecarts.length, 0) + rg.reduce((s, x) => s + x.pb.length, 0), n = res.reduce((s, r) => s + r.n, 0) + rg.reduce((s, x) => s + x.n, 0);
     const m2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), V = v => typeof v === 'number' ? m2.format(v) + ' €' : esc(String(v == null ? '—' : v));
     let h = ko ? '<div class="err" role="alert"><b>' + ko + ' écart(s) sur ' + n + ' vérifications.</b> Les calculs de ce fichier ne donnent plus les résultats attendus : ne l’utilisez pas pour un document officiel avant d’avoir trouvé la cause (fichier modifié ou abîmé ?).</div>'
       : '<div class="ok"><b>✓ ' + nf0.format(n) + ' vérifications, aucun écart</b> (' + ms + ' ms). Sur 4 budgets réels, les chiffres calculés par ce fichier sont identiques, au centime, aux résultats attendus.</div>';
     h += '<table><tr><th>Budget réel 2024</th><th>Nature</th><th>Lignes de la balance</th><th>Résultat</th></tr>' + res.map(r => '<tr><td>' + esc(r.cas.collectivite) + '</td><td>' + esc(r.cas.type) + '<br><span class="cell-small">' + esc(r.cas.nomenclature + ', exercice ' + r.cas.exercice) + '</span></td><td class="num">' + r.lignes + '</td><td>' + (r.ecarts.length ? '✗ ' + r.ecarts.length + ' écart(s)' : '✓ ' + Object.keys(r.cas.par_chapitre).length + ' chapitres et 4 totaux identiques') + '</td></tr>').join('') + '</table>';
+    h += '<h3>Règles de calcul vérifiées</h3><ul class="regles">' + rg.map(x => '<li>' + (x.pb.length ? '<b>✗ ' + esc(x.r.id) + ' ' + esc(x.r.titre) + '</b><br>' + esc(x.r.pourquoi) + '<br><span class="cell-small">Exemple : ' + esc(x.r.source) + '</span>' + x.pb.map(p => '<br>→ ' + esc(p)).join('') : '✓ ' + esc(x.r.id) + ' ' + esc(x.r.titre)) + '</li>').join('') + '</ul>';
     res.filter(r => r.ecarts.length).forEach(r => { h += '<h3>' + esc(r.cas.collectivite) + '</h3><table><tr><th>Contrôle</th><th>Obtenu</th><th>Attendu</th></tr>' + r.ecarts.slice(0, 30).map(e => '<tr><td>' + esc(e.q) + '</td><td class="num">' + V(e.o) + '</td><td class="num">' + V(e.a) + '</td></tr>').join('') + '</table>'; });
     h += '<h3>Ce qui est vérifié</h3><ul>' +
       '<li>Quatre budgets principaux réels de 2024, publiés par la DGFiP (balances comptables, licence ouverte) : une petite commune en M57 abrégée, une commune moyenne en M57 développée, une communauté de communes et un syndicat mixte.</li>' +
       '<li>Le fichier importe chaque balance avec son propre code de calcul, puis compare le réalisé obtenu, chapitre par chapitre et par section, aux résultats attendus.</li>' +
       '<li>Les résultats attendus ont été calculés en dehors de l’outil, à partir du plan de comptes M57 officiel, puis recoupés au centime avec les agrégats publiés par l’Observatoire des finances et de la gestion publique locales (OFGL).</li>' +
+      '<li>Les règles de calcul reprennent chacune une correction passée : si l’une casse, son nom et son explication s’affichent.</li>' +
       '<li>À refaire après toute modification du fichier. Les développeurs peuvent rejouer le même contrôle en ligne de commande : <code>node tests/reference/verifier.js</code>.</li></ul>';
     tiroir('Vérifier l’outil', h);
   }

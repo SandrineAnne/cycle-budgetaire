@@ -537,3 +537,7 @@ body.replie .demo-b{display:inline-block}
 .eclair{animation:eclair 1.1s ease-in-out 2;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.eclair{animation:none;outline:4px solid var(--jaune)}.choix,.choix em::after{transition:none}}
 body.replie .pp{display:none}
+
+/* RG-40 : liste des règles de calcul dans « Vérifier l'outil » */
+.regles { list-style: none; padding-left: 0; columns: 2 22rem; column-gap: 1.5rem; }
+.regles li { break-inside: avoid; margin: 0 0 .35rem; font-size: .92em; }
