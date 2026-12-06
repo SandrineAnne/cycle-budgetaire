@@ -31,6 +31,15 @@ for P in PROFILS:
     if S: assert all((R / f).exists() for f in S.values()), 'données de démonstration absentes : python3 outils_reglages/fabriquer_demo.py'
     regP = json.loads(lire(S['reglages'])) if S else reg
     js = lambda t: t.strip().replace('</', '<\\/')
+    def reference():
+        # balances de référence (tests/reference) réduites aux colonnes lues par l'import, et résultats attendus
+        ref = json.loads(lire('tests/reference/attendus.json')); garder = ['exer', 'compte', 'lbudg', 'nomen', 'obnetdeb', 'obnetcre', 'oobdeb', 'oobcre']
+        ref['cas'] = [c for c in ref['cas'] if not c.get('synthetique')]   # dans la page : les budgets réels ; les balances d'essai restent pour verifier.js
+        for c in ref['cas']:
+            lignes = [l.split(';') for l in lire('tests/reference/' + c['fichier']).splitlines() if l.strip()]
+            ix = [lignes[0].index(k) for k in garder]
+            c['csv'] = '\n'.join(';'.join(l[i] for i in ix) for l in lignes)
+        return json.dumps(ref, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     demo = json.dumps({'nom': pathlib.Path(S['csv']).name, 'csv': lire(S['csv'])}, ensure_ascii=False).replace('</', '<\\/') if S.get('csv') else 'null'
     for cle, val in [
         ('__PEM_CSS__', lire('src/prise-en-main/prise-en-main.css')), ('__ASST_CSS__', lire('src/assistant/assistant.css')),
@@ -38,6 +47,7 @@ for P in PROFILS:
         ('__REGLAGES__', json.dumps(regP, ensure_ascii=False).replace('</', '<\\/')),
         ('__AUDITIONS__', js(lire(S['auditions'])) if S.get('auditions') else 'null' if S else (js(lire('src/reglages/auditions.json')) if (R / 'src/reglages/auditions.json').exists() else 'null')),
         ('__RAPPORTS__', js(lire(S['rapports'])) if S.get('rapports') else 'null' if S else (js(lire('src/reglages/rapports-precedents.json')) if (R / 'src/reglages/rapports-precedents.json').exists() else 'null')),
+        ('__REFERENCE__', reference() if P.get('generique') else 'null'),
         ('__DEMO__', demo), ('__PLAN__', js(lire('src/reglages/plan-m57.json')) if P.get('generique') else 'null'),
         ('__PROFIL__', json.dumps(profil, ensure_ascii=False)), ('__NOM__', P['nom']), ('__DESCRIPTION__', P['description']),
         ('__COEUR__', lire('src/coeur/coeur.js')), ('__PEM_JS__', lire('src/prise-en-main/prise-en-main.js')),

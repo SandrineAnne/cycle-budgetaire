@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.12.1';
+  const APP_VERSION = '1.13.0';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -267,6 +267,7 @@
       '<div id="import-msg" aria-live="polite"></div>' +
       '<p class="acc-repr">Vous avez déjà travaillé avec l’outil ? <button class="lien" type="button" id="b-charg-acc">Reprendre mon travail</button> <span>(fichier « Mes_donnees_… .json » enregistré la dernière fois)</span></p>' +
       '<ul class="acc-gar">' + ['Rien à installer', 'Aucune donnée envoyée : tout reste sur ce poste', 'Gratuit, code ouvert', 'Edge, Chrome, Firefox, Safari'].map(t => '<li>' + ICO.ok + t + '</li>').join('') + '</ul>' +
+      (window.CB_REFERENCE ? '<p class="acc-repr">Les calculs sont-ils justes ? <button class="lien" type="button" id="b-verif-acc">Vérifier l’outil sur 4 budgets réels</button> <span>(balances publiques de la DGFiP, résultat en une seconde)</span></p>' : '') +
       '<details class="acc-det"><summary>Quels fichiers puis-je importer ?</summary>' +
         '<ul><li><b>Un tableau Excel ou CSV</b> : celui que vous tenez déjà, ou l’export de votre logiciel financier (chapitres, articles, prévu, voté, mandaté… dans l’ordre que vous voulez).</li>' +
         '<li><b>Le budget en XML</b> : le document budgétaire transmis à la préfecture (TotEM ou logiciel), lu sans aucun réglage.</li>' +
@@ -276,6 +277,7 @@
     const dp = $('#depot'), fi = $('#f-csv');
     $('#b-charg-acc').addEventListener('click', choisirSauvegarde);
     if ($('#b-voir-demo')) $('#b-voir-demo').addEventListener('click', chargerDemoCollectivite);
+    if ($('#b-verif-acc')) $('#b-verif-acc').addEventListener('click', tiroirVerifier);
     $('#b-modele').addEventListener('click', () => telecharger('Modele_budget_a_remplir.csv', C.modeleSaisieCSV(new Date().getFullYear()), 'text/csv;charset=utf-8'));
     dp.addEventListener('click', () => fi.click());
     dp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
@@ -490,7 +492,7 @@
       '<label class="sel">Service gestionnaire <select id="s-svc"><option value="all">Tous</option>' + svcs.map(s => '<option value="' + esc(s) + '"' + (S.svc === s ? ' selected' : '') + '>' + esc(noms[s] ? s + ' — ' + noms[s] : s) + '</option>').join('') + '</select></label>' +
       '<span class="sp"></span>' +
       '<span class="grp" data-tuto="documents"><span>Documents</span><button class="btn pri" id="b-synth">Synthèse élus</button><button class="btn" id="b-xlsx">Excel</button>' + (GEN ? '<button class="btn" id="b-rapports" title="Projets de documents budgétaires en Word : présentation synthétique, rapport d’orientation, délibérations">Rapports budgétaires</button>' : '<button class="btn clignote" id="b-rapports" title="Projets de rapports du BP ' + Np() + ' en Word">Rapports budgétaires ' + Np() + '</button>') + '<button class="btn" id="b-csv" title="Fichier texte, pour un autre logiciel">CSV</button></span>' +
-      '<span class="grp" data-tuto="suivi-outils"><span>' + (GEN ? 'Outils' : 'Suivi') + '</span><button class="btn" id="b-ctrl">Contrôle' + (CTRL.ecarts.length || CTRL.doublons.length ? ' ⚠' : ' ✓') + '</button><button class="btn pri" id="b-vers">Versions</button>' + (GEN ? '' : '<button class="btn" id="b-reg">Réglages</button>') + '</span>' +
+      '<span class="grp" data-tuto="suivi-outils"><span>' + (GEN ? 'Outils' : 'Suivi') + '</span><button class="btn" id="b-ctrl">Contrôle' + (CTRL.ecarts.length || CTRL.doublons.length ? ' ⚠' : ' ✓') + '</button><button class="btn pri" id="b-vers">Versions</button>' + (GEN ? (window.CB_REFERENCE ? '<button class="btn" id="b-verif" title="Rejoue l’import de 4 budgets réels publics et compare le résultat, au centime, aux chiffres attendus">Vérifier l’outil</button>' : '') : '<button class="btn" id="b-reg">Réglages</button>') + '</span>' +
       '</div>';
     if ($('#b-demo-raz')) $('#b-demo-raz').addEventListener('click', () => {
       if (!confirm(GEN ? 'Effacer la démonstration et revenir à l’accueil ?' : 'Effacer vos essais et recharger les données de démonstration ?')) return;
@@ -523,6 +525,7 @@
     $('#b-xlsx').addEventListener('click', exporterXlsx);
     if ($('#b-rapports')) $('#b-rapports').addEventListener('click', GEN ? tiroirDocsCollectivite : tiroirRapports);
     $('#b-ctrl').addEventListener('click', tiroirControle);
+    if ($('#b-verif')) $('#b-verif').addEventListener('click', tiroirVerifier);
     $('#b-vers').addEventListener('click', tiroirVersions);
     if ($('#b-reg')) $('#b-reg').addEventListener('click', tiroirReglages);
   }
@@ -1179,6 +1182,38 @@
     const det = LIG.filter(l => l.details.length).map(l => ({ l, e: C.ecartDetails(l) })).filter(x => x.e.D || x.e.R);
     if (det.length) h += '<h3>Sous-lignes dont les parts indicatives diffèrent du BP de la clé</h3><table><tr><th>Ligne</th><th>Écart dépenses</th><th>Écart recettes</th></tr>' + det.map(x => '<tr><td>' + esc(x.l.nl) + '</td><td>' + E(x.e.D) + '</td><td>' + E(x.e.R) + '</td></tr>').join('') + '</table>';
     tiroir('Contrôle', h);
+  }
+
+  /* RG-40 : vérification de l'outil sur des budgets réels (balances DGFiP publiques, tests/reference) — résultats attendus
+     calculés hors de l'outil et recoupés avec l'OFGL ; ici, seul le code de calcul de CE fichier produit les chiffres comparés */
+  function verifierReference() {
+    return window.CB_REFERENCE.cas.map(cas => {
+      const ecarts = []; let n = 0, ex = null, erreur = '';
+      try { ex = C.importerBalance(C.lireCSV(cas.csv), {}); } catch (e) { erreur = e.message; }
+      const par = {}, tot = {};
+      (ex ? ex.lignes : []).forEach(l => { par[l.sens + '|' + l.pol] = (par[l.sens + '|' + l.pol] || 0) + l.re; tot[l.sec + '|' + l.sens] = (tot[l.sec + '|' + l.sens] || 0) + l.re; });
+      const cmp = (q, o, a) => { n++; if (typeof a === 'number' ? !(Math.abs((o || 0) - a) <= 0.005) : o !== a) ecarts.push({ q, o: typeof a === 'number' ? (o || 0) : o, a }); };
+      cmp('exercice', ex && ex.N, cas.exercice);
+      new Set([...Object.keys(par), ...Object.keys(cas.par_chapitre)]).forEach(k => { const [s, ch] = k.split('|'); cmp((s === 'D' ? 'Dépenses' : 'Recettes') + ', chapitre ' + ch, par[k], +(cas.par_chapitre[k] || 0)); });
+      Object.keys(cas.totaux).forEach(k => { const [sec, s] = k.split('|'); cmp('Total ' + sec + ', ' + (s === 'D' ? 'dépenses' : 'recettes'), tot[k], +cas.totaux[k]); });
+      if (erreur) ecarts.unshift({ q: 'import', o: erreur, a: 'sans erreur' });
+      return { cas, ecarts, n, lignes: cas.csv.split('\n').length - 1 };
+    });
+  }
+  function tiroirVerifier() {
+    const t0 = Date.now(), res = verifierReference(), ms = Date.now() - t0;
+    const ko = res.reduce((s, r) => s + r.ecarts.length, 0), n = res.reduce((s, r) => s + r.n, 0);
+    const m2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), V = v => typeof v === 'number' ? m2.format(v) + ' €' : esc(String(v == null ? '—' : v));
+    let h = ko ? '<div class="err" role="alert"><b>' + ko + ' écart(s) sur ' + n + ' vérifications.</b> Les calculs de ce fichier ne donnent plus les résultats attendus : ne l’utilisez pas pour un document officiel avant d’avoir trouvé la cause (fichier modifié ou abîmé ?).</div>'
+      : '<div class="ok"><b>✓ ' + nf0.format(n) + ' vérifications, aucun écart</b> (' + ms + ' ms). Sur 4 budgets réels, les chiffres calculés par ce fichier sont identiques, au centime, aux résultats attendus.</div>';
+    h += '<table><tr><th>Budget réel 2024</th><th>Nature</th><th>Lignes de la balance</th><th>Résultat</th></tr>' + res.map(r => '<tr><td>' + esc(r.cas.collectivite) + '</td><td>' + esc(r.cas.type) + '</td><td class="num">' + r.lignes + '</td><td>' + (r.ecarts.length ? '✗ ' + r.ecarts.length + ' écart(s)' : '✓ ' + Object.keys(r.cas.par_chapitre).length + ' chapitres et 4 totaux identiques') + '</td></tr>').join('') + '</table>';
+    res.filter(r => r.ecarts.length).forEach(r => { h += '<h3>' + esc(r.cas.collectivite) + '</h3><table><tr><th>Contrôle</th><th>Obtenu</th><th>Attendu</th></tr>' + r.ecarts.slice(0, 30).map(e => '<tr><td>' + esc(e.q) + '</td><td class="num">' + V(e.o) + '</td><td class="num">' + V(e.a) + '</td></tr>').join('') + '</table>'; });
+    h += '<h3>Ce qui est vérifié</h3><ul>' +
+      '<li>Quatre budgets principaux réels de 2024, publiés par la DGFiP (balances comptables, licence ouverte) : une petite commune en M57 abrégée, une commune moyenne en M57 développée, une communauté de communes et un syndicat mixte.</li>' +
+      '<li>Le fichier importe chaque balance avec son propre code de calcul, puis compare le réalisé obtenu, chapitre par chapitre et par section, aux résultats attendus.</li>' +
+      '<li>Les résultats attendus ont été calculés en dehors de l’outil, à partir du plan de comptes M57 officiel, puis recoupés au centime avec les agrégats publiés par l’Observatoire des finances et de la gestion publique locales (OFGL).</li>' +
+      '<li>À refaire après toute modification du fichier. Les développeurs peuvent rejouer le même contrôle en ligne de commande : <code>node tests/reference/verifier.js</code>.</li></ul>';
+    tiroir('Vérifier l’outil', h);
   }
 
   function journalObjet() { return { format: 'cycle-budgetaire-journal', appli: APP.version, exporte: new Date().toISOString(), extraction: EX ? jour(EX.dateArrete) : '', courant: entries, versions }; }

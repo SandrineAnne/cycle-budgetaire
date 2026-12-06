@@ -21,6 +21,7 @@ const zipTexte = f => { const b = fs.readFileSync(f); return b.toString('utf8');
   const texte = async sel => p.$eval(sel, e => e.innerText).catch(() => '');   // nosec : $eval de Playwright, pas un eval()
   await p.goto('file://' + path.resolve(html)); await p.waitForTimeout(1200); await esc();
   ok('accueil : trois portes', (await p.$$('.choix3 .choix')).length === 3);
+  await p.click('#b-verif-acc'); await p.waitForTimeout(800); ok('vérifier l’outil (accueil) : 4 budgets réels sans écart', /vérifications, aucun écart/.test(await texte('.tiroir')) && (await p.$$('.tiroir table tr')).length === 5, (await texte('.tiroir .ok, .tiroir .err')).slice(0, 90)); await esc();
   await p.click('#b-voir-demo'); await p.waitForTimeout(1500); await esc();
   ok('démonstration chargée', /démonstration/i.test(await texte('#head')) && (await p.$$('.coms .com')).length >= 5);
   ok('premiers pas affichés', /0 \/ 6/.test(await texte('#pp')));
@@ -61,6 +62,7 @@ const zipTexte = f => { const b = fs.readFileSync(f); return b.toString('utf8');
   // contrôle et versions
   await p.click('#b-ctrl'); await p.waitForTimeout(400); ok('contrôle', /contrôles/.test(await texte('.tiroir'))); await esc();
   await p.click('#b-vers'); await p.waitForTimeout(400); ok('versions', (await texte('.tiroir')).length > 50); await esc();
+  await p.click('#b-verif'); await p.waitForTimeout(800); ok('vérifier l’outil (barre Outils)', /aucun écart/.test(await texte('.tiroir'))); await esc();
   // sauvegarde, sortie de la démo, reprise
   const s = await telecharger('#b-sauv'); await esc(); ok('sauvegarde', s && JSON.parse(fs.readFileSync(s, 'utf8')).format === 'cycle-budgetaire-sauvegarde', s ? path.basename(s) : '');
   ok('premiers pas : 6 / 6', /6 \/ 6/.test(await texte('#pp')) || !(await p.$('#pp')), await texte('.pp-n'));

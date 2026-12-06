@@ -1,7 +1,7 @@
 /* RG-32 — import générique (version « collectivité ») : tableaux de dispositions variées, balance DGFiP, XML TotEM.
    Fichiers d'essai : tableaux, XML et balance de démonstration (montants et identifiants fictifs). */
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const C = require('../src/coeur/coeur.js'), plan = require('../src/reglages/plan-m57.json');
 const D = __dirname + '/donnees/collectivite/';
 const somme = (L, f, sens) => Math.round(L.filter(l => !sens || l.sens === sens).reduce((a, l) => a + (l[f] || 0), 0));
@@ -129,4 +129,30 @@ test('RG-29 : assistant — numéro de compte, « tout le budget », mot de lign
   assert.ok(rf && rf.lignes.length && rf.elargi !== undefined);
   assert.equal(C.interrogerChiffres('recette pizza', L, {}, Object.assign({}, o, { force: true })), null);   // « je ne sais pas » reste possible
   assert.equal(C.interrogerChiffres('comment sauvegarder', L, {}, Object.assign({}, o, { force: true })), null);
+});
+
+test('RG-40 : budgets réels de référence (balances DGFiP) et balances d’essai couvrant tout le plan M57 — identiques au centime aux résultats attendus', () => {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'reference', 'verifier.js'), path.join(__dirname, '..', 'src', 'coeur', 'coeur.js')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /CONFORME : \d+ vérifications, aucun écart/);
+});
+
+test('RG-40 : chapitres de la nomenclature officielle, des deux côtés ; exercice en date ; en-têtes en majuscules', () => {
+  const H = ['exer', 'compte', 'lbudg', 'nomen', 'obnetdeb', 'obnetcre', 'oobdeb', 'oobcre'];
+  const imp = (lignes, h = H) => C.importerBalance([h].concat(lignes), {});
+  const une = (compte, deb, cre, ordreD = 0, ordreC = 0) => imp([['2024', compte, 'X', 'M57', deb, cre, ordreD, ordreC]]).lignes.map(l => [l.sens, l.pol, l.sec, Math.round(l.re * 100) / 100]);
+  assert.deepEqual(une('6419', 0, 120), [['R', '013', 'fonctionnement', 120]]);               // remboursement sur rémunérations : recette 013
+  assert.deepEqual(une('60611', 500, 20), [['D', '011', 'fonctionnement', 480]]);           // annulation de mandat : en moins sur la dépense
+  assert.deepEqual(une('2135', 1000, 300), [['D', '21', 'investissement', 1000], ['R', '21', 'investissement', 300]]);  // crédit d'immobilisation : recette 21
+  assert.deepEqual(une('1323', 50, 800), [['D', '13', 'investissement', 50], ['R', '13', 'investissement', 800]]);      // remboursement de subvention : dépense 13
+  assert.deepEqual(une('4581', 900, 0), [['D', '4581', 'investissement', 900]]);              // opérations sous mandat : lues, en investissement
+  assert.deepEqual(une('6817', 600, 0), [['D', '68', 'fonctionnement', 600]]);                // provision semi-budgétaire : réelle en M57
+  assert.deepEqual(une('6811', 400, 0, 400, 0), []);                                          // amortissement : ordre seulement
+  assert.deepEqual(une('6574', 300, 0, 0, 0)[0].slice(0, 2), ['D', '65']);
+  assert.equal(C.CHAPITRES_M57['6586'], 'Frais de fonctionnement des groupes d’élus');
+  assert.equal(C.CHAPITRES_M57['656'], undefined);                                            // ce chapitre n'existe pas en M57
+  assert.equal(imp([['2024-01-01', '60611', 'X', 'M57', 10, 0, 0, 0]]).N, 2024);               // jeu « syndicats » : exer en date
+  const maj = imp([['2024', '60611', 'X', 'M57', 10, 0, 0, 0]], H.map(h => h.toUpperCase()));   // export avec les libellés des colonnes
+  assert.equal(maj.lignes.length, 1); assert.ok(C.estBalanceDGFiP(H.map(h => h.toUpperCase())));
+  assert.equal(C.chapitreDuCompte('739211', 'D'), '014'); assert.equal(C.sectionDuCompte('204111'), 'investissement');
 });

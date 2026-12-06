@@ -1,5 +1,10 @@
 # Journal des versions
 
+## [1.13.0] — 2026-12-06
+- **Budgets de référence** : 4 budgets réels 2024 publiés par la DGFiP (commune en M57 abrégée, commune en M57 développée, communauté de communes, syndicat mixte) et 2 balances d'essai fictives couvrant tout le plan M57. Les résultats attendus sont calculés hors de l'outil et recoupés au centime avec l'OFGL. Test rejouable en une seconde : bouton « Vérifier l'outil » ou `node tests/reference/verifier.js` (aussi lancé par GitHub à chaque modification).
+- **Chapitres conformes au plan de comptes M57 officiel** (TotEM 2024 à 2026), compte par compte et des deux côtés : un crédit sur une immobilisation est une recette d'investissement, un remboursement de subvention une dépense, un rabais une atténuation de charges (013). Les opérations sous mandat (458) et les travaux d'office (454) sont lus, les provisions semi-budgétaires (68) reprises. Le chapitre des groupes d'élus est 6586.
+- **Balance des syndicats** : l'exercice publié en date (« 2024-01-01 ») est bien lu.
+
 ## [1.12.1] — 2026-12-06
 - Assistant : un numéro de compte suffit (« 60612 », « compte 2313 ») ; « tout le budget » répond bien sur tout le budget ; un mot qui désigne une ligne (« électricité ») est cherché dans les chiffres, et dans tout le budget si la carte affichée n'a rien (l'assistant le signale).
 - Libellés : titre « Exécution » dans l'onglet Exécution, « Ajustements » dans l'onglet Ajustements, champ d'import « Décision modificative ou budget supplémentaire ».

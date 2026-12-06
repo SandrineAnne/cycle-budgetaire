@@ -5,15 +5,17 @@
 <a href="https://github.com/SandrineAnne/cycle-budgetaire/releases/latest"><b>⬇ Télécharger l'outil</b></a> ·
 <a href="#démarrer-en-3-minutes">Démarrer</a> ·
 <a href="#les-rapports-et-délibérations">Rapports et délibérations</a> ·
+<a href="#des-calculs-vérifiés-sur-de-vrais-budgets">Calculs vérifiés</a> ·
 <a href="#vos-données-restent-chez-vous">Vos données</a> ·
 <a href="CHANGELOG.md">Nouveautés</a>
 </p>
 
 <p align="center">
 <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-283583">
-<img alt="Version" src="https://img.shields.io/badge/version-1.12.1-44BDD0">
+<img alt="Version" src="https://img.shields.io/badge/version-1.13.0-44BDD0">
 <img alt="100 % local" src="https://img.shields.io/badge/donn%C3%A9es-100%20%25%20locales-1b7a43">
 <img alt="Navigateurs" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Firefox%20%C2%B7%20Safari-test%C3%A9s-ED6E6C">
+<a href="tests/reference/README.md"><img alt="Tests sur de vrais budgets" src="https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 # Budget et exécution — collectivités
@@ -124,6 +126,18 @@ Les articles sont ceux du code général des collectivités territoriales dans s
 
 ---
 
+## Des calculs vérifiés sur de vrais budgets
+
+Le bouton **« Vérifier l'outil »** (accueil ou groupe « Outils ») rejoue en une seconde l'import de **4 budgets réels de 2024**, publiés par la DGFiP : une petite commune en M57 abrégée, une commune moyenne en M57 développée, une communauté de communes et un syndicat mixte. Il compare le résultat, **au centime, chapitre par chapitre**, à des chiffres attendus.
+
+- **Les chiffres attendus sont calculés hors de l'outil**, à partir du plan de comptes M57 officiel.
+- **Ils sont recoupés au centime avec l'OFGL**, l'observatoire des finances locales : 78 agrégats identiques, et les 16 totaux par section réconciliés.
+- **Deux balances d'essai fictives complètent le test.** Elles éprouvent la règle sur chacun des quelque 2 000 comptes du plan, des deux côtés.
+
+Vous avez modifié le fichier ? `node tests/reference/verifier.js votre-fichier.html` dit en une seconde si un calcul a bougé. Le même contrôle tourne sur ce dépôt à chaque modification (pastille « tests » en haut de page). Détails et méthode : [tests/reference](tests/reference/README.md).
+
+---
+
 ## Ce que l'outil n'est pas
 
 Il **ne remplace pas votre logiciel financier** (comptabilité, mandats, titres) : il exploite ce que celui-ci produit déjà. Il travaille sur une personne à la fois ; pour une équipe qui saisit à plusieurs, une version adossée à une base [Grist](https://www.getgrist.com/) est à l'étude (voir la feuille de route).
@@ -143,13 +157,14 @@ index.html      l'outil complet (un seul fichier, servi par GitHub Pages)
 src/            sources : application, cœur de calcul, assistant, prise en main, plan de comptes M57
 demo/           budget fictif de la démonstration (outils/fabriquer_demo_collectivite.py le régénère)
 build/          assembler.py : fabrique index.html à partir des sources
-tests/          tests du cœur (node --test) et essais navigateur (Playwright)
+tests/          tests du cœur (node --test), budgets de référence (tests/reference) et essais navigateur (Playwright)
 ```
 
 ```bash
 python3 build/assembler.py                                    # fabrique dist/ et index.html
 node --test tests/generique.test.js                           # tests du cœur
-NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox   # parcours complet (38 vérifications)
+node tests/reference/verifier.js                              # budgets de référence : non-régression au centime (1 s)
+NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox   # parcours complet (40 vérifications)
 ```
 
 Aucune dépendance à l'exécution : HTML, CSS et JavaScript ; lecture des classeurs Excel et écriture des fichiers Word et Excel incluses.

@@ -10,3 +10,5 @@ jobs:
           node-version: 22
       - run: node --test tests/generique.test.js
       - run: python3 build/assembler.py
+      - name: Budgets de référence (non-régression au centime)
+        run: node tests/reference/verifier.js index.html
