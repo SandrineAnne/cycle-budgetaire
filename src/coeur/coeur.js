@@ -1502,6 +1502,12 @@
   /* CHAPITRES_OFFICIELS_FIN */
   Object.keys(CHAP_LIBELLES_OFFICIELS).forEach(k => { if (!CHAPITRES_M57[k]) CHAPITRES_M57[k] = CHAP_LIBELLES_OFFICIELS[k].replace(/'/g, '’'); });
   const CHAP_ORDRE = new Set(['001', '002', '021', '023', '040', '041', '042', '043']);
+  /* RG-42 : exercice du plan de comptes embarqué (src/reglages/plan-m57.json). À changer en même temps que le plan.
+     Un plan de comptes vaut pour un exercice : au-delà, l'outil le dit au lieu de rester muet. */
+  const PLAN_M57_EXERCICE = 2026;
+  function avisPlan(exercice) {
+    return exercice > PLAN_M57_EXERCICE ? 'Le plan de comptes M57 de l’outil est celui de ' + PLAN_M57_EXERCICE + '. Des comptes ont pu être créés ou supprimés depuis : vérifiez les articles concernés, et regardez s’il existe une version plus récente de l’outil.' : '';
+  }
   const FONCTIONS_M57 = { '0': 'Services généraux', '1': 'Sécurité', '2': 'Enseignement, formation', '3': 'Culture, vie sociale, jeunesse, sports et loisirs',
     '4': 'Santé et action sociale', '5': 'Aménagement des territoires et habitat', '6': 'Action économique', '7': 'Environnement', '8': 'Transports', '9': 'Non ventilé' };
   // table officielle : compte → [chapitre réel en dépense, chapitre réel en recette] (vides : pas d'exécution réelle)
@@ -1777,6 +1783,6 @@
   return { nombre, lireCSV, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
     agreger, controler, ecartsCommission, ecrireXlsx, appliquerAuditions, ouvrirAnnee, reference, arbitrageCommence, projetActif, migrerReglages, avancementAnnee, alerteSuivi, disponible, dmAuDelaDuDisponible, importerJournal, commentairesSeuls, regrouperSaisies, saisiesOrphelines, cts, eur, rapportsBudgetaires, affectationPrecedente, enrichirRapports, ecrireDocx, eurosRapport, evolutionRapport, interrogerChiffres,
     detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, importerBudgetXML, reglagesGeneriques, modeleSaisieCSV,
-    chapitreDuCompte, sensDuCompte, sectionDuCompte, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, COLONNES, IGNOREES, LECTURE, lectureAJour };
+    chapitreDuCompte, sensDuCompte, sectionDuCompte, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, PLAN_M57_EXERCICE, avisPlan, COLONNES, IGNOREES, LECTURE, lectureAJour };
 });
 /* COEUR-FIN */

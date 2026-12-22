@@ -176,3 +176,9 @@ test('RG-40 : nomenclature lue et signalée — une balance hors M57 (M14…) av
   for (const n of ['M57', 'M57A']) { const x = b(n); assert.equal(x.balance.nomenclature, n); assert.equal(x.balance.horsM57, false); assert.equal(x.avertissements, undefined); }
   for (const n of ['M14', 'M14A', 'M49']) { const x = b(n); assert.equal(x.balance.horsM57, true); assert.match(x.avertissements[0], new RegExp('Balance en ' + n + ' \\(exercice 2023\\).*approximation')); }
 });
+
+test('RG-42 : plan de comptes daté — muet pendant son exercice, avertit ensuite ; la constante suit le plan embarqué', () => {
+  assert.equal(C.PLAN_M57_EXERCICE, 2026); assert.equal(C.avisPlan(2025), ''); assert.equal(C.avisPlan(2026), '');
+  assert.match(C.avisPlan(2027), /celui de 2026.*version plus récente/);
+  assert.match(fs.readFileSync(__dirname + '/../README.md', 'utf8'), new RegExp('Plan de comptes M57 ' + C.PLAN_M57_EXERCICE + ' intégré'));
+});

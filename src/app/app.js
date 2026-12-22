@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '1.13.2';
+  const APP_VERSION = '1.13.3';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -258,6 +258,7 @@
       '<section class="accueil acc-gen" aria-labelledby="t-acc">' +
       '<h2 id="t-acc">Votre budget, suivi et préparé en quelques clics</h2>' +
       '<p class="acc-sous">Commune, intercommunalité, syndicat : suivez l’exécution, préparez le budget suivant et sortez les documents pour les élus.</p>' +
+      (C.avisPlan(new Date().getFullYear()) ? '<div class="note-ref" role="note"><span>' + esc(C.avisPlan(new Date().getFullYear())) + '</span></div>' : '') +
       '<div class="choix3">' +
         (window.CB_DEMO ? '<button type="button" class="choix prim" id="b-voir-demo"><span class="choix-i">' + ICO.jouer + '</span><span class="choix-n">1</span><b>Découvrir en un clic</b><span>Une communauté de communes fictive, prête à explorer. Rien à préparer.</span><em>Voir la démonstration</em></button>' : '') +
         '<div class="choix depot" id="depot" data-tuto="import" tabindex="0" role="button" aria-label="Importer mon fichier : cliquer pour le choisir, ou le glisser ici"><span class="choix-i">' + ICO.fichier + '</span><span class="choix-n">2</span><b>Importer mon fichier</b><span>Excel, CSV, budget XML ou balance DGFiP, tel qu’il est. L’outil reconnaît les colonnes, vous vérifiez.</span><em>Choisir ou glisser ici</em></div>' +
@@ -1162,6 +1163,7 @@
     let h = (k.ecarts.length || k.doublons.length ? '<div class="err"><b>' + k.ecarts.length + ' écart(s) avec l\'extraction.</b></div>' :
       '<div class="ok"><b>✓ ' + nf0.format(k.n) + ' contrôles, aucun écart.</b> Les totaux de l\'outil égalent ceux de l\'extraction au centime, par section, sens et politique, sur le réalisé ' + N1() + ', le BP, le voté, l\'engagé et le consommé ' + Nn() + '. Aucune clé n\'est perdue ni comptée deux fois.</div>');
     if (k.ecarts.length) h += '<table><tr><th>Groupe</th><th>Colonne</th><th>Extraction</th><th>Outil</th></tr>' + k.ecarts.slice(0, 50).map(e => '<tr><td>' + esc(e.groupe) + '</td><td>' + esc(e.colonne) + '</td><td>' + E(e.attendu) + '</td><td>' + E(e.obtenu) + '</td></tr>').join('') + '</table>';
+    if (GEN && C.avisPlan(EX.N)) h = '<div class="note-ref" role="note"><span>' + esc(C.avisPlan(EX.N)) + '</span></div>' + h;
     (EX.avertissements || []).forEach(a => { h = '<div class="warnbox" role="alert"><b>À vérifier.</b> ' + esc(a) + '</div>' + h; });
     h += '<h3>Lignes de l\'extraction écartées (mouvements d\'ordre)</h3><table><tr><th>Motif</th><th>Lignes</th><th>BP ' + Nn() + '</th></tr>' + ec.map(e => '<tr><td>' + esc(e.motif) + '</td><td>' + e.n + '</td><td>' + E(e.bp) + '</td></tr>').join('') + '</table>';
     if (EX.projet !== false && !PJ()) h += '<p class="cell-small">Colonnes « proposé » et « arbitré » retirées : le BP ' + Nn() + ' est voté et la préparation du BP ' + Np() + ' n\'est pas ouverte (extraction antérieure au ' + (REG.debutPreparation || '09-01').split('-').reverse().join('/') + '/' + Nn() + '). BP et voté ' + Nn() + ' font foi.</p>';
