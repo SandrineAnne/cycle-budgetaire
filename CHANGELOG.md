@@ -1,5 +1,8 @@
 # Journal des versions
 
+## [1.13.3] — 2026-12-22
+- **Plan de comptes daté** : à partir du 1er janvier 2027, l'accueil rappelle que le plan de comptes M57 embarqué est celui de 2026. « Contrôle » le dit aussi quand l'exercice importé est postérieur. Aucun calcul ne change.
+
 ## [1.13.2] — 2026-12-06
 - **Budgets de référence figés** : millésime DGFiP et empreinte SHA-256 de chaque balance inscrits dans `attendus.json` ; un fichier modifié est refusé par le test et par l'assemblage de l'outil.
 - **17 règles de calcul nommées** (`tests/reference/regles.json`) : chaque correction passée devient un cas de non-régression avec son explication et un exemple réel ; une régression dit d'elle-même quelle règle est cassée, dans `verifier.js` comme dans « Vérifier l'outil ».
