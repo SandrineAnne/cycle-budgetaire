@@ -2,7 +2,7 @@
 """Démo de la version publique (RG-34) : budget FICTIF d'une « Communauté de communes de démonstration »,
 exercice 2027 arrêté au 30/11/2027, au format du modèle à remplir (compte, fonction, service, BP, DM, engagé,
 réalisé, proposition 2028, réalisé 2026). Montants tirés au hasard autour d'ordres de grandeur plausibles.
-Lancer : python3 outils_reglages/fabriquer_demo_collectivite.py"""
+Lancer : python3 outils/fabriquer_demo_collectivite.py"""
 import random, pathlib
 random.seed(2027)
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -17,7 +17,7 @@ L = [
  ('F','D','6156','Maintenance','020','Administration générale',64000,.79,.05),
  ('F','D','615231','Entretien et réparations de voiries','844','Voirie',380000,.62,-.05),
  ('F','D','6232','Fêtes et cérémonies','33','Culture et sport',28000,.93,-.10),
- ('F','D','6247','Transports collectifs','815','Mobilités',190000,.81,.06),
+ ('F','D','6245','Transport à la demande','815','Mobilités',190000,.81,.06),
  ('F','D','6283','Frais de nettoyage des locaux','020','Administration générale',75000,.84,.03),
  ('F','D','6288','Autres services extérieurs (tourisme)','63','Économie et tourisme',56000,.58,0),
  ('F','D','6411','Personnel titulaire','020','Ressources humaines',2480000,.89,.035),
@@ -25,20 +25,20 @@ L = [
  ('F','D','6451','Cotisations à l’URSSAF','020','Ressources humaines',690000,.90,.03),
  ('F','D','6453','Cotisations aux caisses de retraite','020','Ressources humaines',760000,.90,.04),
  ('F','D','6531','Indemnités des élus','021','Administration générale',142000,.91,0),
- ('F','D','65541','Contribution au syndicat de traitement des déchets','721','Déchets',1180000,.75,.06),
- ('F','D','65548','Contribution au syndicat de rivières (GEMAPI)','734','Environnement',210000,1.0,.08),
+ ('F','D','6561','Contribution au syndicat de traitement des déchets','721','Déchets',1180000,.75,.06),
+ ('F','D','6561','Contribution au syndicat de rivières (GEMAPI)','734','Environnement',210000,1.0,.08),
  ('F','D','6574','Subventions aux associations','40','Culture et sport',185000,.80,-.03),
  ('F','D','6574','Subventions aux associations (économie, emploi)','62','Économie et tourisme',95000,.64,0),
- ('F','D','657362','Subvention au CIAS','40','Action sociale',320000,.75,.05),
+ ('F','D','657363','Subvention au CIAS','40','Action sociale',320000,.75,.05),
  ('F','D','739211','Attributions de compensation','01','Finances',3150000,.83,0),
- ('F','D','739223','Fonds de péréquation (FPIC)','01','Finances',165000,1.0,.04),
+ ('F','D','7392221','Fonds de péréquation (FPIC)','01','Finances',165000,1.0,.04),
  ('F','D','66111','Intérêts des emprunts','01','Finances',212000,.87,-.06),
- ('F','R','73111','Taxes foncières et d’habitation','01','Finances',4650000,.71,.025),
- ('F','R','73112','Cotisation foncière des entreprises','01','Finances',3350000,.72,.03),
- ('F','R','7331','Taxe d’enlèvement des ordures ménagères','721','Déchets',3420000,.70,.04),
- ('F','R','7346','Taxe GEMAPI','734','Environnement',205000,.70,.05),
- ('F','R','74124','Dotation d’intercommunalité','01','Finances',980000,.92,-.02),
- ('F','R','74126','Dotation de compensation','01','Finances',1310000,.92,-.03),
+ ('F','R','73111','Impôts directs locaux (taxes foncières, CFE)','01','Finances',4650000,.71,.025),
+ ('F','R','7351','Fraction de TVA (ancienne taxe d’habitation)','01','Finances',3350000,.72,.03),
+ ('F','R','73133','Taxe d’enlèvement des ordures ménagères','721','Déchets',3420000,.70,.04),
+ ('F','R','73136','Taxe GEMAPI','734','Environnement',205000,.70,.05),
+ ('F','R','741124','Dotation d’intercommunalité','01','Finances',980000,.92,-.02),
+ ('F','R','741126','Dotation de compensation','01','Finances',1310000,.92,-.03),
  ('F','R','7478','Participations d’autres organismes (CAF)','421','Petite enfance et jeunesse',540000,.48,.03),
  ('F','R','7066','Redevances des services à caractère social','421','Petite enfance et jeunesse',395000,.83,.02),
  ('F','R','70688','Autres prestations de services (déchèteries)','721','Déchets',165000,.88,.05),
@@ -60,7 +60,7 @@ L = [
  ('I','R','1323','Subventions du Département (gymnase)','325','Culture et sport',180000,.50,-.30),
  ('I','R','1641','Emprunts en euros','01','Finances',1500000,0.0,.20),
 ]
-DM = {('60612','020'):18000,('60612','325'):22000,('2031','815'):-40000,('2313','421'):-300000,('65548','734'):12000}
+DM = {('60612','020'):18000,('60612','325'):22000,('2031','815'):-40000,('2313','421'):-300000,('6561','734'):12000}
 def arr(x, p=100): return int(round(x / p) * p)
 H = ['Section','Sens','Chapitre','Compte','Libellé','Fonction','Service','BP 2027','DM 2027','Engagé 2027','Réalisé 2027','Proposition 2028','Réalisé 2026']
 rows = [H]

@@ -1,184 +1,159 @@
-<p align="center"><img src="docs/captures/banniere.png" alt="Budget et exécution — collectivités : le budget de votre collectivité dans un seul fichier" width="100%"></p>
+[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
 
-<p align="center">
-<a href="https://sandrineanne.github.io/cycle-budgetaire/"><b>▶ Essayer la démonstration</b></a> ·
-<a href="https://github.com/SandrineAnne/cycle-budgetaire/releases/latest"><b>⬇ Télécharger l'outil</b></a> ·
-<a href="#démarrer-en-3-minutes">Démarrer</a> ·
-<a href="#les-rapports-et-délibérations">Rapports et délibérations</a> ·
-<a href="#des-calculs-vérifiés-sur-de-vrais-budgets">Calculs vérifiés</a> ·
-<a href="#vos-données-restent-chez-vous">Vos données</a> ·
-<a href="CHANGELOG.md">Nouveautés</a>
-</p>
+# Cycle budgétaire
 
-<p align="center">
-<img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-283583">
-<img alt="Version" src="https://img.shields.io/badge/version-1.13.3-44BDD0">
-<img alt="100 % local" src="https://img.shields.io/badge/donn%C3%A9es-100%20%25%20locales-1b7a43">
-<img alt="Navigateurs" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Firefox%20%C2%B7%20Safari-test%C3%A9s-ED6E6C">
-<a href="tests/reference/README.md"><img alt="Tests sur de vrais budgets" src="https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg"></a>
-</p>
+**Novembre. La chaudière de l'école lâche. Reste-t-il de quoi la réparer ?** Dans une petite collectivité, la réponse est dans un tableau de deux cents lignes. Cet outil la donne en une phrase, puis aide à préparer le budget suivant et les documents du conseil.
 
-# Budget et exécution — collectivités
+[**Ouvrir l'outil**](https://sandrineanne.github.io/cycle-budgetaire/) · [Le télécharger](https://github.com/SandrineAnne/cycle-budgetaire/releases/latest) · [Ce qui a changé](CHANGELOG.md)
 
-**Suivre l'exécution du budget, préparer le suivant et produire les documents pour les élus : dans un seul fichier HTML, gratuit, qui s'ouvre dans le navigateur.**
+Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
-Pour les **communes, intercommunalités et syndicats**, en nomenclature **M57**. Rien à installer, aucun serveur, aucun compte : vos chiffres ne quittent pas votre poste.
-
-> **Pas de fichier sous la main ?** Ouvrez la démonstration et cliquez sur « Découvrir en un clic » : une communauté de communes fictive, budget 2027 arrêté au 30 novembre, propositions pour 2028.
+<img alt="Version" src="https://img.shields.io/badge/version-2.0.0-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
 
-## Ce que l'outil fait pour vous
+## Essayer en une minute
 
-<table>
-<tr>
-<td width="50%" valign="top">
+1. Ouvrir l'outil et écrire le nom d'une commune. **Ses comptes officiels sont déjà là**, de 2018 à 2025.
+2. Cliquer sur « Essayer avec une commune inventée ».
+3. Dans « Peut-on dépenser ? », écrire une dépense avec des mots ordinaires.
 
-### 📥 Votre fichier, tel qu'il est
-Tableau Excel ou CSV de suivi, export du logiciel financier, **budget XML (TotEM)**, **balance comptable DGFiP**. L'outil reconnaît les colonnes ; vous vérifiez. Le réglage est gardé pour l'année suivante.
+Pour travailler sur le vrai budget, il faut ouvrir un fichier : l'export du logiciel financier, tel qu'il est.
 
-### 📊 L'exécution en un coup d'œil
-Voté, engagé, mandaté, disponible, par fonction ou par service ; les lignes en dépassement ou en retard ressortent d'elles-mêmes.
+## Les cinq questions
 
-### ✏️ Le budget suivant et les ajustements
-Une case par ligne pour le budget de l'année suivante ; décisions modificatives ou budget supplémentaire, besoins justifiés et équilibre calculé.
+### 1. Où en est-on ?
 
-</td>
-<td width="50%" valign="top">
+Une phrase répond. Dessous, chaque vase est un chapitre, et l'eau, c'est ce qui reste.
 
-### 🗳️ La synthèse élus
-Une feuille A4 recto verso par politique publique : le chiffre clé, la trajectoire, 3 messages à retenir, ce qui bouge. Lisible en noir et blanc.
+![L'écran « Où en est-on ? » : « Oui, le budget tient. À ce rythme, il resterait environ 4 600 € », puis quatre vases : personnel, achats et services, subventions et contributions, intérêts.](docs/captures/point.jpg)
 
-### 📝 Rapports et délibérations pré-rédigés
-Présentation synthétique, rapport d'orientation budgétaire, délibérations : vos chiffres sont déjà dedans. **Fini les erreurs de copier-coller.**
+Le trait marque la part de l'année qui reste. Sous le trait, le chapitre se vide plus vite que l'année.
 
-### 💬 Un assistant, sans internet
-« plus fortes hausses », « combien pour les déchets ? », « par où commencer ? » : il répond à partir du guide et de vos chiffres. Ce n'est pas une IA générative : rien ne sort du poste.
+### 2. Peut-on dépenser ?
 
-</td>
-</tr>
-</table>
+On écrit « réparer la chaudière de l'école, 4 500 € ». L'outil trouve la ligne et cherche la solution dans l'ordre :
 
-<p align="center"><img src="docs/captures/demo.png" alt="L'outil sur la démonstration : cartes par fonction, onglets, premiers pas, graphiques" width="92%"></p>
+| S'il reste assez… | La réponse |
+|---|---|
+| sur la ligne | Oui |
+| dans le chapitre | Oui, grâce au chapitre : c'est lui que le conseil vote |
+| dans un autre chapitre | Oui, avec un virement, si le conseil l'a permis |
+| nulle part | Il faut une décision modificative |
+
+![L'écran « Peut-on dépenser ? » : la phrase écrite, la ligne trouvée, la réponse « Oui, grâce au chapitre » et trois vases reliés.](docs/captures/depenser.jpg)
+
+### 3. Que prévoir pour la suite ?
+
+L'ajustement de l'année, le budget suivant, et ce que le conseil peut autoriser **avant le vote** : le quart d'investissement, les restes à réaliser, les dates à tenir.
+
+![L'écran « Avant le vote du budget 2027 » : le quart d'investissement par chapitre et le bouton « Délibération en Word ».](docs/captures/avant.jpg)
+
+### 4. Que faire si… ?
+
+Une ligne dépassée, une facture de décembre en janvier, un budget en déséquilibre : 14 situations, étape par étape. Chaque règle ouvre **le texte officiel, avec le passage surligné**.
+
+![Une situation, « Des travaux commandés ne sont pas payés au 31 décembre », et l'article R. 1612-52 ouvert à droite.](docs/captures/que-faire-si.jpg)
+
+### 5. Que donner au conseil ?
+
+« Le point budget » tient sur une page. S'y ajoutent la synthèse recto verso, le rapport d'orientation et les délibérations, en Word. Les chiffres y sont déjà. Ce qui reste à écrire est surligné en jaune.
+
+![Trois pages Word : présentation synthétique, rapport d'orientation, délibération du quart d'investissement.](docs/captures/documents-word.jpg)
 
 ---
 
-## Démarrer en 3 minutes
+## Les comptes officiels, déjà dedans
 
-1. **Ouvrez l'outil** : la [page de démonstration](https://sandrineanne.github.io/cycle-budgetaire/), ou le fichier téléchargé depuis la [dernière version](https://github.com/SandrineAnne/cycle-budgetaire/releases/latest) (un seul fichier HTML, à garder sur votre poste : il fonctionne hors ligne).
-2. **Choisissez une porte** : la démonstration, votre fichier, ou le modèle vierge à remplir dans Excel.
-3. **Suivez les « Premiers pas »** affichés en haut de l'écran : six gestes, cochés tout seuls au fur et à mesure.
-4. **En fin de séance**, « Enregistrer mes données » : un fichier à recharger la prochaine fois, sur n'importe quel poste.
+![La page de Tigy (Loiret) : recettes et dépenses de 2018 à 2025, comparaison avec les communes de même taille, dette, dotations et impôts.](docs/captures/comptes-officiels.jpg)
 
-<p align="center"><img src="docs/captures/accueil.png" alt="Accueil : découvrir en un clic, importer mon fichier, partir d'un modèle" width="80%"></p>
+| Donnée | Années | Producteur |
+|---|---|---|
+| Comptes, un par un | 2025 | DGFiP, balances comptables |
+| Recettes, dépenses, épargne, dette | 2018 à 2025 | OFGL |
+| Dotations notifiées | 2024 à 2026 | OFGL |
+| Taux et produits des impôts des communes | 2025 | OFGL |
+| Noms, codes postaux, positions | 2026 | geo.api.gouv.fr |
 
-<details>
-<summary><b>Quels fichiers importer ?</b></summary>
+Soit **34 875 communes, 1 266 intercommunalités et 8 561 syndicats**, budget principal seulement. À quoi cela sert :
+
+- commencer sans aucun fichier : les lignes du budget suivant viennent des comptes 2025 ;
+- ajouter seul le réalisé de l'année d'avant ;
+- **repérer un oubli** : une dotation différente du montant notifié, un compte présent l'an dernier et absent du budget.
+
+Pas de note, pas de classement. La comparaison se fait avec la médiane des communes de même taille.
+
+## Quel fichier ouvrir ?
 
 | Fichier | Ce que fait l'outil |
 |---|---|
-| Tableau Excel ou CSV (suivi, export du logiciel financier) | Repère la ligne des titres, propose une colonne pour chaque information (compte, chapitre, fonction, service, prévu, voté, engagé, mandaté, proposé, réalisé de l'an dernier), écarte les totaux et les lignes de titre, garde le réglage comme modèle |
-| Budget XML (TotEM ou logiciel, transmis à la préfecture) | Lu sans aucun réglage ; opérations d'ordre écartées |
-| Balance comptable DGFiP (data.economie.gouv.fr) | Reconnue d'elle-même ; déposée après le budget, elle ajoute le réalisé de l'année précédente |
-| Rien ? | Un modèle à remplir dans Excel, puis à déposer |
+| Tableau Excel ou CSV, export du logiciel financier | Repère les titres, propose les colonnes, écarte les totaux, garde le réglage |
+| Budget XML transmis à la préfecture | Le lit sans réglage |
+| Balance de la DGFiP | La reconnaît, et l'ajoute au budget déjà ouvert |
+| Aucun | Part des comptes officiels, ou d'un modèle à remplir |
 
-Plan de comptes M57 2026 intégré (2 041 comptes) : chapitre, section et sens se déduisent du compte.
+Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et le sens se déduisent du compte.
 
-<p align="center"><img src="docs/captures/import.png" alt="Assistant d'import : les colonnes sont reconnues et proposées" width="55%"></p>
-</details>
+![La fenêtre d'import : les colonnes du fichier sont reconnues et proposées.](docs/captures/import.jpg)
 
----
+## Sa place parmi les autres outils
 
-## La synthèse pour les élus
-
-Une feuille, recto verso, par carte (fonction, service ou tout le budget). Au recto : le chiffre clé, la trajectoire (réalisé de l'an dernier, budget et voté de l'année, proposé pour l'an prochain), 3 messages à retenir, les thématiques en barres. Au verso : les hausses et les baisses face à face, puis le tableau par section.
-
-<p align="center"><img src="docs/captures/synthese.png" alt="Synthèse élus : recto et verso" width="100%"></p>
-
----
-
-## Les rapports et délibérations
-
-Le bouton **« Rapports budgétaires »** produit un document Word **à relire** : il est pré-rempli avec les chiffres de l'outil, et ce qui reste à écrire est **surligné en jaune**. Le vocabulaire et les visas suivent le type de collectivité : conseil municipal, conseil communautaire ou comité syndical ; maire ou président.
-
-| Document | Référence (CGCT) |
-|---|---|
-| Présentation brève et synthétique du budget, à mettre en ligne | art. L1612-35 IV |
-| Rapport d'orientation budgétaire (communes de moins de 3 500 habitants non tenues ; EPCI : voir L5211-36) | art. L1612-26, L2312-1, L5211-36 |
-| Délibération de prise d'acte du débat d'orientation budgétaire | art. L1612-26 |
-| Délibération d'adoption du budget primitif (avant le 15 avril, ou le 30 avril l'année du renouvellement) | art. L1612-2 |
-| Délibération de décision modificative (numérotée) ou de budget supplémentaire (reprise des résultats) | art. L1612-26, L1612-35 |
-
-Les articles sont ceux du code général des collectivités territoriales dans sa rédaction applicable depuis l'exercice 2026 (ordonnance n° 2025-526 du 12 juin 2025). Ces modèles ne remplacent ni la relecture par vos services, ni le contrôle de légalité.
-
-<p align="center"><img src="docs/captures/rapports.png" alt="Trois pages Word générées : présentation synthétique, rapport d'orientation, délibération du budget primitif" width="90%"></p>
+| Type d'outil | Ce qu'il fait bien | Ce que fait celui-ci |
+|---|---|---|
+| Logiciel financier | Tient la comptabilité, mandate, transmet | Ne le remplace pas : lit ce qu'il exporte |
+| Prospective financière | Projette les comptes sur plusieurs années | Regarde l'année en cours, chapitre par chapitre |
+| Simulateur de loi de finances | Dit l'effet d'un texte national | Part du budget réel de la collectivité |
+| Tableau de bord en ligne | Suit les chiffres à plusieurs, avec un compte | S'ouvre sans compte, et rien ne sort du poste |
 
 ---
 
-## Vos données restent chez vous
+## Des calculs vérifiés
 
-- Le fichier fonctionne **hors ligne**. Une règle de sécurité du navigateur (Content-Security-Policy) **interdit tout appel réseau**.
-- Les données sont gardées dans le navigateur du poste et dans les fichiers que **vous** enregistrez. Rien n'est envoyé, à personne.
-- L'assistant intégré est un moteur de recherche local : **aucune IA en ligne**.
-- Testé sur Edge et Chrome (Chromium), Firefox et Safari (WebKit), y compris sur un portable 13 pouces.
+- **Quatre budgets réels** sont relus à chaque modification et comparés au centime. Le bouton « Vérifier l'outil » refait ce test sur place. [Méthode](tests/reference/README.md).
+- **Les comptes embarqués sont recoupés** avec ceux de l'Observatoire. Sur 42 431 budgets, les frais de personnel concordent tous à 20 € près. Les dépenses et les recettes de fonctionnement concordent pour 42 309 ; les écarts restants semblent tenir au traitement des communes du Grand Paris.
+- **Chaque règle de droit citée** porte son article, lu le 23 décembre 2026. Un test vérifie que le passage surligné existe mot à mot.
 
-<p align="center"><img src="docs/captures/assistant.png" alt="L'assistant répond « plus fortes hausses » avec les montants" width="48%"> <img src="docs/captures/execution.png" alt="Onglet Exécution : voté, engagé, mandaté, lignes à surveiller" width="48%"></p>
+### Ce qu'il faut savoir
 
----
+- La fin d'année est une **estimation**. Elle prolonge le rythme des dépenses courantes et ignore les saisons.
+- La ligne proposée pour une dépense vient de mots-clés. **À vérifier** avant d'engager.
+- Les budgets votés en 2026 ne sont pas publiés au niveau national : l'année en cours demande donc un fichier.
+- Les budgets annexes et les budgets hors M57 ne sont pas dans les comptes embarqués.
+- Aucun juriste ni comptable public n'a encore relu l'ensemble. En cas de doute : le conseiller aux décideurs locaux ou la préfecture.
+- Accessibilité : non conforme, faute d'audit RGAA. Le clavier, le zoom et la réduction des animations sont pris en compte.
 
-## Des calculs vérifiés sur de vrais budgets
+## Rien ne part
 
-Le bouton **« Vérifier l'outil »** (accueil ou groupe « Outils ») rejoue en une seconde l'import de **4 budgets réels de 2024**, publiés par la DGFiP : une petite commune en M57 abrégée, une commune moyenne en M57 développée, une communauté de communes et un syndicat mixte. Il compare le résultat, **au centime, chapitre par chapitre**, à des chiffres attendus.
+La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règle du navigateur (`connect-src 'none'`) lui interdit d'envoyer quoi que ce soit. Les montants saisis restent sur le poste et dans les fichiers enregistrés. L'assistant n'est pas une IA : il cherche dans des réponses écrites.
 
-- **Les chiffres attendus sont calculés hors de l'outil**, à partir du plan de comptes M57 officiel.
-- **Ils sont recoupés au centime avec l'OFGL**, l'observatoire des finances locales : 78 agrégats identiques, et les 16 totaux par section réconciliés.
-- **Deux balances d'essai fictives complètent le test.** Elles éprouvent la règle sur chacun des quelque 2 000 comptes du plan, des deux côtés.
-- **17 règles de calcul nommées** reprennent chacune une correction passée, avec un exemple réel. Si l'une casse, le test dit laquelle et pourquoi.
-- **Les budgets de référence sont figés.** Leur millésime DGFiP et leur empreinte SHA-256 sont inscrits : un fichier modifié est refusé.
-
-Vous avez modifié le fichier ? `node tests/reference/verifier.js votre-fichier.html` dit en une seconde si un calcul a bougé. Le même contrôle tourne sur ce dépôt à chaque modification (pastille « tests » en haut de page). Détails et méthode : [tests/reference](tests/reference/README.md).
-
----
-
-## Ce que l'outil n'est pas
-
-Il **ne remplace pas votre logiciel financier** (comptabilité, mandats, titres) : il exploite ce que celui-ci produit déjà. Il travaille sur une personne à la fois ; pour une équipe qui saisit à plusieurs, une version adossée à une base [Grist](https://www.getgrist.com/) est à l'étude (voir la feuille de route).
-
-## Feuille de route
-
-- Communes pilotes : retours sur l'import de vrais fichiers (XML TotEM, exports de logiciels) — bienvenus dans les *issues*.
-- Niveau « équipe » : les mêmes calculs dans des widgets Grist, pour saisir à plusieurs (demandes des services, arbitrage, pluriannuel), avec une passerelle depuis ce fichier.
-- Reprise possible par les opérateurs publics de services numériques, pour des solutions mutualisées entre collectivités.
+**Sans internet** : le fichier téléchargé suffit pour ouvrir un budget. Pour emporter aussi les comptes officiels, choisir la collectivité en ligne puis « Plus », « Garder une copie hors ligne ».
 
 ---
 
 ## Pour les développeurs
 
 ```
-index.html      l'outil complet (un seul fichier, servi par GitHub Pages)
-src/            sources : application, cœur de calcul, assistant, prise en main, plan de comptes M57
-demo/           budget fictif de la démonstration (outils/fabriquer_demo_collectivite.py le régénère)
-build/          assembler.py : fabrique index.html à partir des sources
-tests/          tests du cœur (node --test), budgets de référence (tests/reference) et essais navigateur (Playwright)
+index.html   l'outil, fabriqué par build/assembler.py
+donnees/     comptes officiels, un fichier par département (48 Mo en tout, un seul lu à la fois)
+src/coeur/   calculs, sans interface : import et documents, « budget en clair », comptes officiels
+src/app/     écrans ; src/clair/ situations et textes officiels
+outils/      fabrication des données et des exemples inventés
+tests/       règles, budgets de référence, parcours dans le navigateur
 ```
 
 ```bash
-python3 build/assembler.py                                    # fabrique dist/ et index.html
-node --test tests/generique.test.js                           # tests du cœur
-node tests/reference/verifier.js                              # budgets de référence : non-régression au centime (1 s)
-NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox   # parcours complet (40 vérifications)
+python3 build/assembler.py                                                  # fabrique index.html et dist/
+node --test tests/generique.test.js tests/clair.test.js                     # règles de calcul
+node tests/reference/verifier.js index.html                                 # non-régression au centime
+NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox    # parcours complet
 ```
 
-Aucune dépendance à l'exécution : HTML, CSS et JavaScript ; lecture des classeurs Excel et écriture des fichiers Word et Excel incluses.
+Les règles sont dans [SPEC.md](SPEC.md). La mise à jour annuelle des données : [docs/mise-a-jour.md](docs/mise-a-jour.md). Aucune bibliothèque externe.
 
 ## Contribuer
 
-Les retours de collectivités sont précieux : fichier non reconnu (envoyez seulement sa ligne de titres, **jamais de données réelles**), amélioration d'un modèle de délibération (avec la référence Légifrance), idée d'écran. Voir [CONTRIBUTING.md](CONTRIBUTING.md).
+Un export que l'outil ne reconnaît pas, une situation qui manque, une phrase obscure : [CONTRIBUTING.md](CONTRIBUTING.md). Envoyer seulement la ligne de titres, **jamais de données réelles**.
 
-## Origine
+## Origine et licence
 
-Conçu au sein d'une collectivité territoriale pour son propre cycle budgétaire, puis ouvert à toutes. Fabriqué avec l'aide d'une IA (Claude), selon une méthode qui impose une spécification validée avant le code, des tests à chaque version et un contrôle avant chaque diffusion.
-
-## Licence
-
-[EUPL 1.2](LICENSE) — licence publique de l'Union européenne, l'une des licences prévues pour les logiciels des administrations (code des relations entre le public et l'administration, art. D323-2-1). Vous pouvez utiliser, modifier et redistribuer l'outil ; les améliorations redistribuées restent sous la même licence.
+Conçu dans une collectivité pour son propre budget, puis ouvert à toutes. Fabriqué avec l'aide d'une IA (Claude). Licence [EUPL 1.2](LICENSE) ; polices et données publiques : [LICENCES-TIERS.md](LICENCES-TIERS.md).

@@ -5,7 +5,7 @@ Source : plans de comptes M57 publiés pour TotEM (odm-budgetaire.org/composants
 attributs DR (chapitre réel en dépense) et RR (chapitre réel en recette) de chaque compte. Les comptes sans DR ni RR
 n'ont pas d'exécution réelle (opérations d'ordre seulement).
 
-Usage : python3 outils_reglages/fabriquer_chapitres_m57.py DOSSIER_DES_XML
+Usage : python3 outils/fabriquer_chapitres_m57.py DOSSIER_DES_XML
   Le dossier contient plan_<année>_M57_<A|D|P>.xml (téléchargés tels quels). La plus récente année l'emporte.
 """
 import json, pathlib, re, sys
@@ -38,7 +38,7 @@ utiles = {ch for v in table.values() for ch in v if ch}
 inv = sorted(k for k, (lib, s) in chapitres.items() if s == 'I' and k in utiles)
 lib = {k: chapitres[k][0] for k in sorted(utiles) if k in chapitres}
 code = ';'.join(f'{k}:{d}:{rr}' for k, (d, rr) in sorted(table.items()))
-bloc = ('/* CHAPITRES_OFFICIELS_DEBUT — généré par outils_reglages/fabriquer_chapitres_m57.py, ne pas modifier à la main.\n'
+bloc = ('/* CHAPITRES_OFFICIELS_DEBUT — généré par outils/fabriquer_chapitres_m57.py, ne pas modifier à la main.\n'
         f'     Plans de comptes M57 TotEM ({", ".join(sources)}) : compte:chapitre réel en dépense:chapitre réel en recette. */\n'
         f"  const CHAP_OFFICIELS_TXT = '{code}';\n"
         f"  const CHAP_SECTION_INV = new Set({json.dumps(inv)});\n"

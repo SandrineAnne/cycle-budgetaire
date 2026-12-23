@@ -1241,7 +1241,7 @@
     const H2 = t => par(run(t), { style: 'Titre2', keep: true });
     const puce = c => par(c, { puce: true, ap: 60 });
     const E = c => eurosRapport(Math.round((c || 0) / 100) * 100);
-    const pct = (a, b) => b ? (a / b * 100 - 100 >= 0 ? '+' : '') + (a / b * 100 - 100).toFixed(1).replace('.', ',') + ' %' : '—';
+    const pct = (a, b) => { if (!b) return '—'; const v = Math.round((a / b * 100 - 100) * 10) / 10; return v ? (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' %' : '0 %'; };
     const part = (a, b) => b ? Math.round(a / b * 100) + ' %' : '—';
     const LARG = 9638;
     const cell = (c, w, f) => { f = f || {}; return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (f.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f.fond + '"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' +
@@ -1256,7 +1256,7 @@
     const seance = M.seance ? run(M.seance, { b: true }) : AC('date de la séance');
     const signe = (fonction) => [P('Fait et délibéré les jour, mois et an susdits.', { av: 240 }), P(fonction || ('Pour extrait conforme, ' + T.executif + ',').replace(/^./, c => c.toUpperCase()), { ind: 'w:left="5200"', ap: 0 }),
       par(M.signataire ? run(M.signataire, { b: true }) : AC('Prénom NOM'), { ind: 'w:left="5200"', av: 600 })].join('');
-    const entete = (titre, sousTitre, saut) => [par(run(nomColl.toUpperCase(), { b: true, sz: 24, color: '283583' }), { saut, ap: 0 }),
+    const entete = (titre, sousTitre, saut) => [par(run(nomColl.toUpperCase(), { b: true, sz: 24, color: '0F4C5C' }), { saut, ap: 0 }),
       P(T.nom.replace(/^./, c => c.toUpperCase()), { ap: 240 }, { sz: 18, color: '5F6783' }),
       par(run(titre, { b: true, sz: 34 }), { ap: 60, style: 'Titre' }), sousTitre ? P(sousTitre, { ap: 240 }, { i: true, color: '5F6783' }) : ''].join('');
     const visas = arts => P('Vu le code général des collectivités territoriales, notamment ses articles ' + arts.concat(T.visas).filter((v, i, a) => a.indexOf(v) === i).join(', ').replace(/, ([^,]*)$/, ' et $1') + ',', { jc: 'both', ap: 60 });
@@ -1301,6 +1301,13 @@
       out.push(H1('1. Le contexte'));
       out.push(par(AC('Contexte national (loi de finances ' + Np + ', dotations, inflation, taux d’intérêt) et local (population, projets du territoire). Quelques lignes.'), { jc: 'both' }));
       out.push(H1('2. La situation financière'));
+      if (M.officiel && M.officiel.serie && M.officiel.serie.length) {   // RG-75 : huit années de comptes officiels (OFGL)
+        const S8 = M.officiel.serie.slice(-6), e = v => v == null ? '—' : E(v * 100), w = Math.floor((LARG - 2600) / S8.length);
+        out.push(H2('Les comptes de ' + S8[0].an + ' à ' + S8[S8.length - 1].an));
+        out.push(tab([LARG - w * S8.length].concat(S8.map(() => w)), ['Budget principal'].concat(S8.map(x => String(x.an))), [['Recettes de fonctionnement', 'rf'], ['Dépenses de fonctionnement', 'df'], ['Épargne brute', 'eb'], ['Dépenses d’équipement', 'eq'], ['Dette au 31 décembre', 'de']].map(([n, k]) => [n].concat(S8.map(x => e(x[k]))))));
+        const d = S8[S8.length - 1]; if (d.de != null && d.eb > 0) out.push(puce(run('Dette au 31 décembre ' + d.an + ' : ' + e(d.de) + ', soit ' + (d.de / d.eb).toFixed(1).replace('.', ',') + ' années d’épargne brute.')));
+        out.push(P('Source : comptes individuels, Observatoire des finances et de la gestion publique locales (OFGL), données DGFiP.', { ap: 160 }, { i: true, sz: 18, color: '5F6783' }));
+      }
       out.push(H2('Exercice ' + N1 + ' (réalisé)'));
       out.push(puce(run('Recettes réelles de fonctionnement : ' + E(D.tot.FR.r1) + ' ; dépenses réelles de fonctionnement : ' + E(D.tot.FD.r1) + '.')));
       out.push(puce(run('Épargne brute estimée (recettes moins dépenses réelles de fonctionnement) : ') + run(E(D.epargneN1), { b: true }) + run('.')));
@@ -1381,6 +1388,38 @@
       out.push(par(run('Article 2', { b: true }) + run(' : ' + T.Executif + ' est chargé de l’exécution de la présente délibération.'), { jc: 'both', av: 120 }));
       out.push(signe());
     }
+    // ---------- RG-67 : délibération autorisant l'investissement avant le vote du budget (L1612-1) ----------
+    if (docs.includes('quart') && M.quart) {
+      const Q = M.quart;
+      out.push(delibEntete('Autorisation d’engager, de liquider et de mandater des dépenses d’investissement avant le vote du budget ' + Np, saut()));
+      out.push(P(T.Assemblee + ',', { ap: 60 }));
+      out.push(visas(['L1612-1']));
+      out.push(P('Considérant que le budget ' + Np + ' ne sera pas adopté avant le 1er janvier ' + Np + ',', { jc: 'both', ap: 60 }));
+      out.push(P('Considérant que, jusqu’à l’adoption du budget ou jusqu’au 15 avril, l’exécutif peut, sur autorisation de l’assemblée délibérante, engager, liquider et mandater les dépenses d’investissement dans la limite du quart des crédits ouverts au budget de l’exercice précédent, non compris les crédits afférents au remboursement de la dette,', { jc: 'both', ap: 60 }));
+      out.push(P('Après en avoir délibéré,', { av: 60, ap: 0 }));
+      out.push(P('DÉCIDE', { jc: 'center', av: 60, ap: 80 }, { b: true }));
+      out.push(par(run('Article 1', { b: true }) + run(' : ' + T.executif + ' est autorisé à engager, liquider et mandater des dépenses d’investissement avant l’adoption du budget ' + Np + ', dans la limite de ' + E(Q.total.quart) + ', selon le calcul suivant :'), { jc: 'both' }));
+      out.push(tab([3638, 1500, 1500, 1500, 1500], ['Chapitre', 'Crédits ouverts ' + N, 'dont restes à réaliser ' + N1, 'Base', 'Quart'], Q.chapitres.map(c => [c.code + ' – ' + c.nom, E(c.vo), E(c.rar), E(c.base), E(c.quart)]), ['Total', E(Q.total.vo), E(Q.total.rar), E(Q.total.base), E(Q.total.quart)]));
+      out.push(par(AC('Vérifier que les restes à réaliser repris de ' + N1 + ' et le remboursement de la dette sont bien exclus'), { jc: 'both', ap: 60 }));
+      out.push(par(run('Article 2', { b: true }) + run(' : ces crédits sont affectés aux dépenses suivantes :'), { jc: 'both' }));
+      out.push(tab([5638, 2000, 2000], ['Objet de la dépense', 'Chapitre / compte', 'Montant'], Q.chapitres.map(c => ['[à compléter]', c.code + ' / [compte]', '[montant]'])));
+      out.push(par(AC('Le texte exige le montant ET l’affectation des crédits : compléter ce tableau, sans dépasser le quart de chaque chapitre'), { jc: 'both' }));
+      out.push(par(run('Article 3', { b: true }) + run(' : ces crédits seront inscrits au budget ' + Np + ' lors de son adoption. ' + T.Executif + ' est chargé de l’exécution de la présente délibération.'), { jc: 'both' }));
+      out.push(signe());
+    }
+    // ---------- RG-68 : état des restes à réaliser (R1612-52, R1612-64) ----------
+    if (docs.includes('rar') && M.rar) {
+      const t = L => L.reduce((a, x) => a + x.montant, 0), lig = L => L.map(x => [x.chap + ' / ' + x.ac + ' – ' + x.nl, E(x.montant)]);
+      out.push(entete('État des restes à réaliser ' + N, 'Section d’investissement, à la clôture de l’exercice (CGCT, art. R1612-52 et R1612-64)', saut()));
+      out.push(par(run('Dépenses engagées avant le 31 décembre ' + N + ' et non mandatées, et recettes certaines n’ayant pas donné lieu à l’émission d’un titre.'), { jc: 'both' }));
+      if (D.dateArrete && D.dateArrete.slice(5) !== '12-31') out.push(par(AC('Chiffres au ' + D.dateArrete.split('-').reverse().join('/') + ' : à refaire avec la situation au 31 décembre ' + N), { jc: 'both' }));
+      out.push(H2('Dépenses')); out.push(M.rar.depenses.length ? tab([7638, 2000], ['Chapitre / compte, objet', 'Reste à réaliser'], lig(M.rar.depenses), ['Total', E(t(M.rar.depenses))]) : P('Néant.'));
+      out.push(H2('Recettes')); out.push(M.rar.recettes.length ? tab([7638, 2000], ['Chapitre / compte, objet', 'Reste à réaliser'], lig(M.rar.recettes), ['Total', E(t(M.rar.recettes))]) : P('Néant.'));
+      out.push(par(run('Solde (recettes moins dépenses) : ') + run(E(t(M.rar.recettes) - t(M.rar.depenses)), { b: true }) + run('.')));
+      out.push(par(AC('Joindre les pièces : marchés, bons de commande, arrêtés ou conventions de subvention'), { jc: 'both' }));
+      out.push(par(run('Arrêté le présent état à la somme de ' + E(t(M.rar.depenses)) + ' en dépenses et de ' + E(t(M.rar.recettes)) + ' en recettes.')));
+      out.push(par(run('Fait à ') + AC('lieu') + run(', le ') + AC('date'), { av: 240 })); out.push(P(T.Executif + ',', { ind: 'w:left="5200"', ap: 0 })); out.push(par(M.signataire ? run(M.signataire, { b: true }) : AC('Prénom NOM'), { ind: 'w:left="5200"', av: 600 }));
+    }
     out.push(P('Projet préparé avec l’outil Cycle budgétaire à partir des chiffres saisis : à relire, compléter (passages surlignés) et faire valider avant toute diffusion.', { av: 360, ap: 0 }, { i: true, sz: 16, color: '5F6783' }));
     const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
     const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rIdPied"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
@@ -1390,8 +1429,8 @@
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
       sty('Titre', 'Title', '<w:b/><w:sz w:val="34"/><w:color w:val="15192B"/>', '<w:spacing w:before="0" w:after="60"/><w:outlineLvl w:val="0"/>') +
-      sty('Titre1', 'heading 1', '<w:b/><w:sz w:val="28"/><w:color w:val="283583"/>', '<w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="1"/>') +
-      sty('Titre2', 'heading 2', '<w:b/><w:sz w:val="24"/><w:color w:val="283583"/>', '<w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="2"/>') + '</w:styles>';
+      sty('Titre1', 'heading 1', '<w:b/><w:sz w:val="28"/><w:color w:val="0F4C5C"/>', '<w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="1"/>') +
+      sty('Titre2', 'heading 2', '<w:b/><w:sz w:val="24"/><w:color w:val="0F4C5C"/>', '<w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="2"/>') + '</w:styles>';
     const numerotation = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>';
     const CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
     return zipStocke([
@@ -1678,7 +1717,7 @@
     return extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null);
   }
   function extractionGenerique(lignes, ecartees, N, o, projet) {
-    return { lecture: LECTURE, N, annees: [N - 1], format: 'generique', generique: true, collectivite: o.nom || '', dateArrete: o.date || new Date().toISOString().slice(0, 10),
+    return { lecture: LECTURE, N, annees: [N - 1], format: 'generique', generique: true, collectivite: o.nom || '', dateArrete: o.date || dateDuNom(o.fichier || '') || new Date().toISOString().slice(0, 10), dateDevinee: !o.date && !dateDuNom(o.fichier || ''),
       nomFichier: o.fichier || '', lignes, ecartees, ignorees: [], projet: !!projet };
   }
   /* balance comptable DGFiP (open data) : colonnes exer, compte, obnetdeb, obnetcre, oobdeb, oobcre (budgétaire net,
@@ -1775,7 +1814,7 @@
     const H = ['Section', 'Sens', 'Chapitre', 'Compte', 'Libellé', 'Fonction', 'Service', 'BP ' + N, 'DM ' + N, 'Engagé ' + N, 'Réalisé ' + N, 'Proposition ' + (N + 1), 'Réalisé ' + (N - 1)];
     const ex = [['Fonctionnement', 'Dépense', '011', '60611', 'Eau et assainissement', '020', 'Services techniques', '4000', '', '2500', '2300', '4200', '3900'],
       ['Fonctionnement', 'Dépense', '012', '6411', 'Personnel titulaire', '020', 'Administration', '250000', '5000', '', '190000', '262000', '241000'],
-      ['Fonctionnement', 'Recette', '74', '741121', 'Dotation forfaitaire', '01', '', '180000', '', '', '135000', '182000', '178500'],
+      ['Fonctionnement', 'Recette', '74', '74111', 'Dotation forfaitaire', '01', '', '180000', '', '', '135000', '182000', '178500'],
       ['Investissement', 'Dépense', '21', '2135', 'Installations générales, agencements', '212', 'Écoles', '60000', '-10000', '42000', '30000', '45000', '18000']];
     return '﻿' + [H].concat(ex).map(r => r.join(';')).join('\r\n');
   }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,9 +10,11 @@
 __PEM_CSS__
 __ASST_CSS__
 __CSS__
+__CLAIR_CSS__
 #aide-zone{position:fixed;top:12px;right:20px;z-index:40}
 @media print{#aide-zone{display:none}}
 </style>
+<script>document.addEventListener('DOMContentLoaded',function(){window.CB_SOURCE='<!doctype html>\n'+document.documentElement.outerHTML});</script>
 </head>
 <body>
 <a class="sr" href="#app">Aller au contenu</a>
@@ -21,7 +23,7 @@ __CSS__
 <div id="aide-zone"></div>
 <div id="app" tabindex="-1"></div>
 <footer class="pied">
-  __NOM__ v__VERSION__ · fichier local : aucune donnée n'est transmise · réglages livrés : __REGSOURCE__
+  __NOM__ v__VERSION__. Aucune donnée n'est transmise. <a href="https://github.com/SandrineAnne/cycle-budgetaire">Code public, licence EUPL 1.2</a><!-- __REGSOURCE__ -->
   <details><summary>Accessibilité : non conforme</summary><p>Cet outil n'a pas fait l'objet d'un audit d'accessibilité : il est donc déclaré non conforme. Il a été conçu pour être utilisable au clavier, avec un lecteur d'écran et en zoom 200 %.</p></details>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -35,10 +37,26 @@ window.CB_AUDITIONS = __AUDITIONS__;
 window.CB_RAPPORTS_PREC = __RAPPORTS__;
 window.CB_DEMO = __DEMO__;
 window.CB_PLAN_M57 = __PLAN__;   // version « collectivité » : libellés des comptes M57 (plans abrégé et développé 2026)   // version de démonstration seulement : requête fictive chargée à l'ouverture
+window.CB_DEMO_COMMUNE = __DEMO_COMMUNE__;
+window.CB_INDEX = '__INDEX__';   // liste des collectivités (gzip, base64) : outils/donnees_officielles.js
+window.CB_BILAN = __BILAN__;
+window.CB_TEXTES = __TEXTES__;   // articles officiels cités par « Que faire si… ? »
 window.CB_REFERENCE = __REFERENCE__;   // version « collectivité » : balances publiques de référence et résultats attendus (« Vérifier l’outil »)
 </script>
 <script>
 __COEUR__
+</script>
+<script>
+__CLAIR_COEUR__
+</script>
+<script>
+__OFFICIEL__
+</script>
+<script>
+__SITUATIONS__
+</script>
+<script>
+__EAU__
 </script>
 <script>
 __PEM_JS__
@@ -55,31 +73,31 @@ window.CB_TUTO_GENERIQUE = function (APP) {
   return {
     appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
     referent: 'à désigner', suppleant: 'à désigner', dateVersion: '__DATE__', peremptionMois: 6,
-    confidentialite: 'Les fichiers importés et les saisies restent sur ce poste : l\'outil ne fait aucun appel réseau. Le fichier « Mes données » (.json) permet de reprendre le travail sur un autre poste.',
+    confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le fichier enregistré (.json) permet de reprendre le travail ailleurs.',
     accueil: {
-      intro: 'L\'outil suit l\'exécution du budget de votre collectivité et prépare le suivant, à partir de votre propre fichier : tableau Excel ou CSV, budget XML ou balance de la DGFiP.',
-      duree: '2 minutes',
+      intro: 'L\'outil répond à trois questions : où en est le budget, peut-on encore dépenser, que faut-il préparer pour le conseil.',
+      duree: '1 minute',
       idees: [
-        { titre: 'Votre fichier tel qu\'il est', texte: 'Déposez-le : l\'outil reconnaît les colonnes, vous vérifiez. Le réglage est gardé pour la prochaine fois.' },
-        { titre: 'Tout en un', texte: 'Exécution, préparation du budget, ajustements (DM), synthèse élus, rapports et délibérations pré-rédigés, export Excel.' },
-        { titre: 'Enregistrez vos données', texte: '« Enregistrer mes données » en fin de séance : un fichier qui remet tout, sur n\'importe quel poste.' }
+        { titre: 'Choisir la collectivité', texte: 'Ses comptes officiels de 2018 à 2025 s\'affichent, sans fichier à fournir.' },
+        { titre: 'Ouvrir le budget en cours', texte: 'L\'export du logiciel financier suffit. L\'outil propose les colonnes, il reste à vérifier.' },
+        { titre: 'Écrire une dépense', texte: '« Réparer la chaudière, 4 500 € » : l\'outil dit s\'il reste assez, et quoi faire sinon.' }
       ]
     },
     etapes: [
-      { titre: 'Bienvenue', texte: '<p>Quelques étapes pour faire le tour. Flèches du clavier pour avancer, Échap pour quitter. Une question ? Le bouton « Une question ? » en bas à droite.</p>' },
-      { cible: 'import', titre: 'Déposer son fichier', texte: '<p>Tableau de suivi Excel ou CSV, export du logiciel financier, budget XML, balance DGFiP. Pas de fichier ? Le modèle à remplir est sur l\'accueil.</p>' },
-      { cible: 'sauvegarde', titre: 'Enregistrer mes données', texte: '<p>Un fichier « Mes_donnees_… .json » garde tout : budget importé, saisies, versions, réglages des colonnes.</p>' },
-      { cible: 'commission', titre: 'Les cartes', texte: '<p>Une carte par fonction, par service ou pour tout le budget, selon votre choix à l\'import.</p>' },
-      { cible: 'onglet-graph', titre: 'Vue d’ensemble', texte: '<p>Du réalisé de l\'année précédente au budget proposé, par chapitre.</p>' },
-      { cible: 'onglet-bp', titre: 'Budget de l’année suivante', texte: '<p>Saisissez le montant proposé de chaque ligne (case jaune) ; les propositions déjà dans votre fichier pré-remplissent les cases.</p>' },
-      { cible: 'recherche', titre: 'Rechercher', texte: '<p>Un mot (« école », « voirie ») ne garde que les lignes qui le contiennent.</p>' },
-      { cible: 'onglet-suivi', titre: 'Exécution de l’année', texte: '<p>Voté, engagé, réalisé et disponible de l\'année, avec les lignes en dépassement ou en retard.</p>' },
-      { cible: 'onglet-dm', titre: 'Ajustements (décision modificative)', texte: '<p>Besoins en plus ou en moins par ligne, justifiés, et équilibre de la décision.</p>' },
-      { cible: 'documents', titre: 'Synthèse, rapports et Excel', texte: '<p>Synthèse élus imprimable par carte ; rapports et délibérations pré-rédigés en Word ; export Excel du détail des lignes.</p>' }
+      { titre: 'Bienvenue', texte: '<p>Quelques étapes pour faire le tour. Flèches du clavier pour avancer, Échap pour quitter.</p>' },
+      { cible: 'import', titre: 'Ouvrir un fichier', texte: '<p>Tableau Excel ou CSV, export du logiciel financier, budget XML ou balance. Sans fichier, chercher la collectivité par son nom.</p>' },
+      { cible: 'onglet-point', titre: 'Où en est-on ?', texte: '<p>Une phrase répond. Dessous, chaque vase est un chapitre : l\'eau, c\'est ce qui reste.</p>' },
+      { cible: 'onglet-depenser', titre: 'Peut-on dépenser ?', texte: '<p>Écrire la dépense avec son montant. L\'outil cherche la ligne, puis le chapitre, puis la solution.</p>' },
+      { cible: 'onglet-suivi', titre: 'Toutes les lignes', texte: '<p>Le tableau complet : voté, engagé, réalisé, disponible. Un clic sur une ligne ouvre sa fiche.</p>' },
+      { cible: 'onglet-preparer', titre: 'Préparer la suite', texte: '<p>L\'ajustement de l\'année, le budget suivant, et ce qu\'il est possible d\'investir avant le vote.</p>' },
+      { cible: 'onglet-documents', titre: 'Documents', texte: '<p>Une page pour le conseil, la synthèse, les rapports et les délibérations en Word, Excel.</p>' },
+      { cible: 'si', titre: 'Que faire si… ?', texte: '<p>Une ligne dépassée, une facture de décembre en janvier : quoi faire, avec le texte officiel.</p>' },
+      { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un fichier garde tout : budget, saisies, dépenses notées. À faire en fin de séance.</p>' }
     ],
     guide: [
-      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Déposer son fichier (ou le modèle rempli).</li><li>Vérifier les colonnes proposées, choisir les cartes, « Importer ».</li><li>Suivre l\'exécution, préparer le budget suivant, saisir une DM.</li><li>« Enregistrer mes données » en fin de séance ; « Excel » pour partager.</li></ol>' },
-      { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; lignes de titre de section et totaux de chapitre écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Document budgétaire XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable DGFiP</b> (data.economie.gouv.fr) : réalisé par compte ; déposée après le budget, elle remplit le réalisé de l\'année précédente.</li></ul><p>Nomenclature M57 : chapitre, section, sens et libellé du compte complétés d\'après le compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' }
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance.</li></ol>' },
+      { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; totaux écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Budget en XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable de la DGFiP</b> : réalisé par compte. Celle de 2025 est déjà dans l\'outil.</li></ul><p>Nomenclature M57 : chapitre, section et sens se déduisent du compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' },
+      { titre: 'Les mots du budget', intro: 'Quatre mots suffisent.', html: '<ul><li><b>Voté</b> : ce que le conseil a autorisé, modifications comprises.</li><li><b>Engagé</b> : ce qui est commandé ou promis.</li><li><b>Réalisé</b> : ce qui est payé, ou encaissé.</li><li><b>Chapitre</b> : un groupe de lignes. C\'est lui qui ne doit pas être dépassé.</li></ul>' }
     ]
   };
 };
