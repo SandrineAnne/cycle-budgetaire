@@ -1,0 +1,16 @@
+"Section","Sens","Chapitre","Compte","Fonction","Libellé","BP 2026","DM 2026","Total voté 2026","Engagé 2026","Mandaté 2026"
+"Fonctionnement","Dépense","011","60612","020","Électricité",12000,0,12000,9000,8000.5
+"Fonctionnement","Dépense","011","60632","020","Petit équipement",3500,500,4000,2100,2100
+"Fonctionnement","Dépense","011","6156","020","Maintenance",4200,0,4200,4200,3100
+"Fonctionnement","Dépense","012","6411","020","Personnel titulaire",98000,0,98000,90000,90000
+"Fonctionnement","Dépense","012","6413","211","Personnel non titulaire",22000,3000,25000,20000,20000
+"Fonctionnement","Dépense","65","65748","40","Subventions aux associations",6000,0,6000,6000,5500
+"Fonctionnement","Dépense","66","66111","01","Intérêts des emprunts",2100,0,2100,2100,1900
+"Fonctionnement","Recette","70","7067","281","Cantine",15000,0,15000,0,12000
+"Fonctionnement","Recette","731","73111","01","Impôts directs locaux",97000,0,97000,0,97000
+"Fonctionnement","Recette","74","74111","01","Dotation forfaitaire",41000,1000,42000,0,38500
+"Investissement","Dépense","16","1641","01","Emprunts, capital",14000,0,14000,14000,12000
+"Investissement","Dépense","21","2188","211","Mobilier de l’école",8000,0,8000,7000,6500
+"Investissement","Dépense","23","2313","211","Travaux de l’école",60000,5000,65000,48000,30000
+"Investissement","Recette","13","1321","01","Subvention de l’État",20000,0,20000,0,0
+"Investissement","Recette","10","10222","01","FCTVA",9000,0,9000,0,9000

@@ -1,0 +1,675 @@
+{
+ "A-01-simple.xlsx": {
+  "desc": "Tableau simple",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-02-xlsm.xlsm": {
+  "desc": "Classeur avec macros (.xlsm)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-03-xls.xls": {
+  "desc": "Ancien Excel (.xls)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-04-ods.ods": {
+  "desc": "LibreOffice (.ods)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-05-ansi.csv": {
+  "desc": "CSV Windows (accents ANSI)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-06-unicode.txt": {
+  "desc": "« Texte Unicode » d’Excel (UTF-16)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-07-virgules.csv": {
+  "desc": "CSV anglais (virgules, points)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-08-html.xls": {
+  "desc": "Faux .xls : page HTML",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-09-tab.xls": {
+  "desc": "Faux .xls : texte tabulé",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-10-xml2003.xls": {
+  "desc": "Faux .xls : XML Excel 2003",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-11-euros.xlsx": {
+  "desc": "Montants en texte « 12 000,00 € »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-12-points.xlsx": {
+  "desc": "Montants « 12.000,00 »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-13-tirets.xlsx": {
+  "desc": "Zéros écrits « - € »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-14-erreurs.xlsx": {
+  "desc": "Cases « n.c. », « #REF! », commentaire",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-15-negatif.xlsx": {
+  "desc": "Négatif entre parenthèses",
+  "att": {
+   "Dvo": 237300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-16-deux-lignes.xlsx": {
+  "desc": "Titres sur deux lignes fusionnées",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-17-entete-loin.xlsx": {
+  "desc": "Titre et logo au-dessus",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-18-chapitre-avant.xlsx": {
+  "desc": "Ligne de chapitre chiffrée avant le détail",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-19-chapitre-compte.xlsx": {
+  "desc": "Chapitre chiffré dans la colonne « Compte »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-20-st-apres.xlsx": {
+  "desc": "« S/T » et total général dans d’autres colonnes",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-21-colonnes-differentes.xlsx": {
+  "desc": "Deux feuilles, colonnes dans un autre ordre",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-22-recap.xlsx": {
+  "desc": "Feuille récapitulative + détail",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-23-quatre-feuilles.xlsx": {
+  "desc": "Quatre feuilles DF, RF, DI, RI",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-24-cote-a-cote.xlsx": {
+  "desc": "Dépenses à gauche, recettes à droite",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-25-colonnes-D-R.xlsx": {
+  "desc": "Colonnes « Dépenses » et « Recettes »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-26-milliers.xlsx": {
+  "desc": "Montants en milliers d’euros",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-27-compte-libelle.xlsx": {
+  "desc": "Compte et libellé dans la même case",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-28-trous.xlsx": {
+  "desc": "Colonnes et lignes vides",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-29-N.xlsx": {
+  "desc": "Titres « N-1 », « N », « N+1 »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-30-plusieurs-annees.xlsx": {
+  "desc": "Quatre exercices côte à côte",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15,
+   "annee": 2026
+  }
+ },
+ "A-31-pourcent.xlsx": {
+  "desc": "Pièges : « % réalisé », « Reste à réaliser »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-32-titres.xlsx": {
+  "desc": "Titres de section et de chapitre sans montant",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-33-tcd.xlsx": {
+  "desc": "Tableau croisé dynamique",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-34-formules.xlsx": {
+  "desc": "Formules sans résultat enregistré",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-35-date-entete.xlsx": {
+  "desc": "Année hors des titres de colonnes",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15,
+   "annee": 2026
+  }
+ },
+ "A-36-maison.xlsx": {
+  "desc": "Tableau maison sans compte",
+  "att": {
+   "Dvo": 151300,
+   "Rvo": 0,
+   "Dre": 130600.5,
+   "Rre": 0,
+   "n": 7
+  }
+ },
+ "A-37-sans-titres.xlsx": {
+  "desc": "Aucun titre de colonne",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-38-mensuel.xlsx": {
+  "desc": "Dépenses mois par mois",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-39-legende.xlsx": {
+  "desc": "Feuilles annexes",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-40-point.xlsx": {
+  "desc": "Vocabulaire de logiciel, espace après le compte",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-41-prefixe.xlsx": {
+  "desc": "Textes partagés vides",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-42-espace-noms.xlsx": {
+  "desc": "Classeur produit par un logiciel (préfixe x:)",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "A-43-protege.xlsx": {
+  "desc": "Classeur protégé par mot de passe",
+  "att": {
+   "erreur": "mot de passe"
+  }
+ },
+ "B-01-annees-feuilles.xlsx": {
+  "desc": "Une feuille par année",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15,
+   "annee": 2026
+  }
+ },
+ "B-02-budgets-annexes.xlsx": {
+  "desc": "Une feuille par budget",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-03-mois-feuilles.xlsx": {
+  "desc": "Une feuille par mois, cumulée",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-04-non-mandate.xlsx": {
+  "desc": "« Engagé non mandaté »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15,
+   "Den": 202400
+  }
+ },
+ "B-05-par-fonction.xlsx": {
+  "desc": "Sous-totaux par fonction, sans le mot « total »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-06-annees-dessus.xlsx": {
+  "desc": "Année au-dessus de deux colonnes",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15,
+   "annee": 2026
+  }
+ },
+ "B-07-trois-lignes.xlsx": {
+  "desc": "Trois lignes de titres",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-08-colonne-budget.xlsx": {
+  "desc": "Colonne « Budget » qui contient un nom",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-09-prefixe-compte.xlsx": {
+  "desc": "Comptes « c/60612 »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-10-credits.xlsx": {
+  "desc": "Crédits votés, consommés, disponibles",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-11-services.xlsx": {
+  "desc": "Totaux par service",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-12-sauts-page.xlsx": {
+  "desc": "Titres répétés à chaque page",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-13-signes.xlsx": {
+  "desc": "Ligne d’écart à la fin",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-14-op-ordre.xlsx": {
+  "desc": "Opérations d’ordre et résultat reporté",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-15-ensemble.xlsx": {
+  "desc": "Libellés « Ensemble mobilier », « Report de… »",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-16-sous-comptes.xlsx": {
+  "desc": "Comptes en cascade 60, 606, 60612",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-17-chapitres-seuls.xlsx": {
+  "desc": "Budget au chapitre, sans comptes",
+  "att": {
+   "Dvo": 151300,
+   "Rvo": 154000,
+   "Dre": 130600.5,
+   "Rre": 147500,
+   "n": 7
+  }
+ },
+ "B-18-factures.xlsx": {
+  "desc": "Liste de factures",
+  "att": {
+   "Dvo": 0,
+   "Dre": 179100.5
+  }
+ },
+ "B-19-notes.xlsx": {
+  "desc": "Notes sous le tableau",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-20-texte-zero.xlsx": {
+  "desc": "Tout en texte",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-21-total-faux.xlsx": {
+  "desc": "Total du fichier incohérent",
+  "att": {
+   "Dvo": -1,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-22-m14.xlsx": {
+  "desc": "Anciens comptes M14 mélangés",
+  "att": {
+   "Dvo": 238400,
+   "Rvo": 183100
+  }
+ },
+ "B-23-rar.xlsx": {
+  "desc": "Restes à réaliser de l’an dernier",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-24-largeur.xlsx": {
+  "desc": "Tableau commencé en colonne AE",
+  "att": {
+   "Dvo": 238300,
+   "Rvo": 183000,
+   "Dre": 179100.5,
+   "Rre": 156500,
+   "n": 15
+  }
+ },
+ "B-25-xls-long.xls": {
+  "desc": ".xls : textes longs sur plusieurs blocs",
+  "att": {
+   "Dvo": 239000,
+   "Dre": 179800.5,
+   "Rvo": 183000
+  }
+ }
+}

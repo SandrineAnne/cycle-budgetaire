@@ -69,7 +69,7 @@
         '<button type="button" class="mer-b" id="b-charg-acc"><b>Reprendre un travail</b><span>Le fichier enregistré la dernière fois</span></button>' +
         '<button type="button" class="mer-b" id="b-si"><b>Que faire si… ?</b><span>' + SIT.length + ' situations, avec le texte officiel</span></button></div>' +
       '<div id="import-msg" aria-live="polite"></div></section>' +
-      '<input type="file" id="f-csv" accept=".csv,.txt,.xlsx,.xls,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
+      '<input type="file" id="f-csv" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
       '<section class="rive" data-novocab><div class="rive-g">' +
         (C.avisPlan(new Date().getFullYear()) ? '<p class="rive-avis" role="note">' + esc(C.avisPlan(new Date().getFullYear())) + '</p>' : '') +
         '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. <button class="lien" type="button" id="b-donnees-acc">Où sont les données ?</button></p>' +
@@ -106,7 +106,7 @@
   /* ==========================================================================
      L'EN-TÊTE : une ligne pour savoir où l'on est, une ligne de questions
      ========================================================================== */
-  const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
+  const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['fleuve', 'D’où vient l’argent ?', ['fleuve']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
   const SOUS = () => (EX.sansBudget ? [] : [['dm', 'Ajuster ' + Nn(), 'onglet-dm']]).concat([ ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']]);
   function enteteClair() {
     const nv = (v, t, on, tuto) => '<button type="button" data-v="' + v + '"' + (on ? ' aria-current="page"' : '') + ' data-tuto="' + (tuto || 'onglet-' + v) + '">' + t + '</button>';
@@ -121,12 +121,12 @@
         '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-changer">Changer de budget</button>' : '') + '<button type="button" id="b-donnees">Où sont les données ?</button>' +
         (EX ? '<hr><button type="button" id="b-ctrl">Contrôler le fichier' + (alerte ? ' : à voir' : '') + '</button><button type="button" id="b-vers">Versions gardées</button>' : '') + '<button type="button" id="b-verif">Vérifier l’outil</button>' + (OFF && window.CB_PAQUETS && window.CB_PAQUETS[OFF.dep] && window.CB_SOURCE ? '<button type="button" id="b-copie">Garder une copie hors ligne</button>' : '') + '</div></details></div>' +
       (EX ? '<nav class="questions tabs" aria-label="Écrans">' + NAV().filter(x => x[0] !== 'reperes' || OFF).map(([v, t, dans]) => nv(v, t, dans.includes(S.vue), v === 'dm' ? 'onglet-preparer' : null)).join('') + '</nav>' : '') +
-      (EX && NAV()[3][2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
+      (EX && NAV().find(x => x[0] === 'dm')[2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
     const cl = (id, f) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = b.closest('details'); if (d) d.open = false; f(); }); };
     document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
     cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
     cl('#b-sauv', sauvegarder); cl('#b-charg', choisirSauvegarde); cl('#b-ctrl', tiroirControle); cl('#b-vers', tiroirVersions); cl('#b-verif', tiroirVerifier); cl('#b-copie', copieHorsLigne);
-    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     cl('#b-demo-raz', () => { if (!confirm('Quitter l’exemple ? Les essais seront effacés.')) return; quitterBudget(); }); cl('#b-changer', tiroirBudgets); cl('#b-budgets', tiroirBudgets); cl('#b-donnees', tiroirDonnees);
     const d = $('#i-date'); if (d) d.addEventListener('change', e => { const v = e.target.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; EX.dateArrete = v; EX.dateDevinee = false; EX.dateSource = 'saisie'; const st = lire('extraction', null); if (st) { st.dateArrete = v; st.dateDevinee = false; st.dateSource = 'saisie'; ecrire('extraction', st); } marquerModifie(); rendre(); toast('Chiffres au ' + jour(v) + '.'); });
     majEtatSauvegarde();
@@ -185,7 +185,7 @@
   }
   function brancherReperes() {
     const f = $('#r-fichier'), p = $('#r-preparer');
-    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     const preparer = N => { const ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
       ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an, () => { S.vue = 'bp'; prefs(); rendre(); }); };
     if (p) { p.addEventListener('click', () => preparer(anneeSuivante() - 1)); $('#r-preparer2').addEventListener('click', () => preparer(anneeSuivante())); }
@@ -223,7 +223,7 @@
     const fini = P.av > .995, R = [];
     if (P.reponse === 'oui') return [fini ? 'Oui, le budget a tenu.' : 'Oui, le budget tient.', fini ? 'Il reste ' + Mc(f.reste) + ' en fonctionnement.' : 'À ce rythme, il resterait environ <b>' + Env(f.marge) + '</b> en fonctionnement au 31 décembre.'];
     if (P.reponse === 'tension') return ['Oui, mais un chapitre fatigue.'.replace('un chapitre fatigue', P.tensions.length > 1 ? P.tensions.length + ' chapitres sont tendus' : 'un chapitre est tendu'), '« ' + esc(nomChap(P.tensions[0])) + ' » pourrait manquer de <b>' + Env(-P.tensions[0].marge) + '</b> avant le 31 décembre.'];
-    if (P.reponse === 'depasse') { const c = P.depasses[0]; return [P.depasses.length > 1 ? 'Non, ' + P.depasses.length + ' chapitres sont dépassés.' : 'Non, un chapitre est dépassé.', '« ' + esc(nomChap(c)) + ' » : il manque <b>' + Mc(c.u - c.vo) + '</b>. Un ajustement est à prévoir.']; }
+    if (P.reponse === 'depasse') { const c = P.depasses[0]; return [P.depasses.length > 1 ? 'Non, ' + P.depasses.length + ' chapitres sont dépassés.' : 'Non, un chapitre est dépassé.', (P.depasses.length > 1 ? 'Il manque <b>' + Mc(P.depasses.reduce((t, x) => t + x.u - x.vo, 0)) + '</b> au total : ' + P.depasses.map(x => esc(nomChap(x))).join(', ') + '.' : '« ' + esc(nomChap(c)) + ' » : il manque <b>' + Mc(c.u - c.vo) + '</b>.') + ' Un ajustement est à prévoir.']; }
     return ['Non, pas à ce rythme.', 'Il manquerait environ <b>' + Env(-f.marge) + '</b> en fonctionnement au 31 décembre.'];
   }
   const ALERTE = {
@@ -411,12 +411,14 @@
   }
 
   /* ---------- aiguillage ---------- */
-  const VUES = { point: [vuePoint, brancherPoint], depenser: [vueDepenser, brancherDepenser], avant: [vueAvant, brancherAvant], documents: [vueDocuments, brancherDocuments], reperes: [vueReperes, brancherReperes], si: [vueSi, brancherSi] };
+  const VUES = { point: [vuePoint, brancherPoint], depenser: [vueDepenser, brancherDepenser], fleuve: [vueFleuve, brancherFleuve], avant: [vueAvant, brancherAvant], documents: [vueDocuments, brancherDocuments], reperes: [vueReperes, brancherReperes], si: [vueSi, brancherSi] };
+  /* jamais de « % », « € », « : » ou « ? » seul en début de ligne */
+  const insecables = t => t.replace(/ ([%€:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   function rendreClair() {                                                   // vrai si l'écran est pris en charge ici
     finScene(); document.body.classList.remove('au-bord', 'plonge'); document.body.classList.add('pret');
     const v = EX ? S.vue : VUEX; enteteClair(); if (!VUES[v]) return false;
     if (v === 'reperes' && !INDEX && OFF) ouvrirIndex().then(() => { if ((EX ? S.vue : VUEX) === 'reperes') rendre(); }).catch(() => {});
-    document.body.classList.remove('replie'); $('#app').innerHTML = VUES[v][0]();   // nosec : vues construites avec esc()
+    document.body.classList.remove('replie'); $('#app').innerHTML = VUES[v][0]().replace(/>[^<]+/g, insecables);   // nosec : vues construites avec esc()
     document.querySelectorAll('#app [data-va]:not([data-al])').forEach(b => b.addEventListener('click', () => aller(b.dataset.va)));
     VUES[v][1](); return true;
   }

@@ -9,6 +9,6 @@ jobs:
         with:
           node-version: 22
       - run: python3 build/assembler.py
-      - run: node --test tests/generique.test.js tests/clair.test.js
+      - run: node --test tests/generique.test.js tests/clair.test.js tests/tableur.test.js tests/fleuve.test.js
       - name: Budgets de référence (non-régression au centime)
         run: node tests/reference/verifier.js index.html

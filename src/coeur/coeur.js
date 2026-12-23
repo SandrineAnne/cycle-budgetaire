@@ -1209,6 +1209,7 @@
       for (const S of ['D', 'R']) {
         const m = l.m[S]; if (!m.bp && !m.vo && !m.re && !m.r1 && !(S === 'D' ? s.ed : s.er) && !(S === 'D' ? s.dmd : s.dmr)) continue;
         const k = cle(l.sec, S), t = tot[k], es = (S === 'D' ? s.ed : s.er);
+        if (es == null && (m.vo || m.bp || m.r1)) D.sansMontant = (D.sansMontant || 0) + 1;
         const esv = es != null ? es : m.vo;   // sans proposition : voté reconduit
         t.bp += m.bp; t.vo += m.vo; t.re += m.re; t.r1 += m.r1; t.es += esv;
         const dmv = S === 'D' ? s.dmd : s.dmr; if (dmv) { t.dm += dmv; dm.push({ sens: S, sec: l.sec, chap: l.pol, chapL: l.polL, compte: l.ac || '', lib: l.acL || l.nl, montant: dmv, note: ((entries || {})[l.id] || {}).dmn || '' }); }
@@ -1261,6 +1262,7 @@
       P(T.nom.replace(/^./, c => c.toUpperCase()), { ap: 240 }, { sz: 18, color: '5F6783' }),
       par(run(titre, { b: true, sz: 34 }), { ap: 60, style: 'Titre' }), sousTitre ? P(sousTitre, { ap: 240 }, { i: true, color: '5F6783' }) : ''].join('');
     const visas = arts => P('Vu le code général des collectivités territoriales, notamment ses articles ' + arts.concat(T.visas).filter((v, i, a) => a.indexOf(v) === i).join(', ').replace(/, ([^,]*)$/, ' et $1') + ',', { jc: 'both', ap: 60 });
+    const incomplet = D.sansMontant ? par(AC(D.sansMontant + ' ligne' + (D.sansMontant > 1 ? 's' : '') + ' sans montant ' + Np + ' : le voté ' + N + ' y est repris. Compléter le budget avant de diffuser ce document.'), { ap: 160 }) : '';
     const delibEntete = (objet, saut) => [entete('Extrait du registre des délibérations', T.assemblee.replace(/^./, c => c.toUpperCase()) + ' · séance du ' + (M.seance || '…'), saut),
       par(run('Membres en exercice : ') + AC('…') + run('   Présents : ') + AC('…') + run('   Votants : ') + AC('…'), { ap: 60 }),
       par(run('Date de la convocation : ') + AC('…') + run('   Secrétaire de séance : ') + AC('…'), { ap: 240 }),
@@ -1277,7 +1279,7 @@
     const saut = () => { const s = !premier; premier = false; return s; };
     // ---------- présentation brève et synthétique ----------
     if (docs.includes('presentation')) {
-      out.push(entete('Le budget ' + Np + ' en bref', 'Présentation brève et synthétique jointe au budget primitif, à mettre en ligne après son adoption (CGCT, art. L1612-35 IV)', saut()));
+      out.push(entete('Le budget ' + Np + ' en bref', 'Présentation brève et synthétique jointe au budget primitif, à mettre en ligne après son adoption (CGCT, art. L1612-35 IV)', saut())); if (incomplet) out.push(incomplet);
       out.push(P('Ce document permet à chacun de saisir les enjeux du budget ' + Np + ' de la ' + T.nom + '. Il est établi à partir du projet de budget soumis au ' + T.assemblee + '.', { jc: 'both' }));
       out.push(par(AC('Une ou deux phrases sur les priorités de l’année : ce que le budget ' + Np + ' permet de faire pour les habitants.'), { jc: 'both' }));
       out.push(H2('Le budget ' + Np + ' en chiffres'));
@@ -1297,7 +1299,7 @@
     }
     // ---------- rapport d'orientation budgétaire ----------
     if (docs.includes('rob')) {
-      out.push(entete('Rapport d’orientation budgétaire ' + Np, 'Présenté par ' + T.executif + ' au ' + T.assemblee + ' dans les dix semaines précédant l’examen du budget (CGCT, art. L1612-26)', saut()));
+      out.push(entete('Rapport d’orientation budgétaire ' + Np, 'Présenté par ' + T.executif + ' au ' + T.assemblee + ' dans les dix semaines précédant l’examen du budget (CGCT, art. L1612-26)', saut())); if (incomplet) out.push(incomplet);
       out.push(par(run('À savoir : ', { b: true }) + run(T.dob), { fond: 'FFF8E1', jc: 'both' }));
       out.push(H1('1. Le contexte'));
       out.push(par(AC('Contexte national (loi de finances ' + Np + ', dotations, inflation, taux d’intérêt) et local (population, projets du territoire). Quelques lignes.'), { jc: 'both' }));
@@ -1350,7 +1352,7 @@
     }
     // ---------- délibération : budget primitif ----------
     if (docs.includes('bp')) {
-      out.push(delibEntete('Budget primitif ' + Np, saut()));
+      out.push(delibEntete('Budget primitif ' + Np, saut())); if (incomplet) out.push(incomplet);
       out.push(P(T.Assemblee + ',', { ap: 60 }));
       out.push(visas(['L1612-2', 'L1612-26', 'L1612-35']));
       out.push(P('Vu l’instruction budgétaire et comptable M57,', { ap: 60 }));
@@ -1665,7 +1667,7 @@
     const nums = (head.match(/\d+/g) || []);
     const compte = nums.filter(n => n.length >= 4 && /^[1267]/.test(n)).sort((a, b) => b.length - a.length)[0] || nums.find(n => n.length === 3 && /^[1267]/.test(n) && !CHAPITRES_M57[n]);
     if (compte) r.compte = compte;
-    const chap = nums.find(n => n !== compte && CHAPITRES_M57[n]); if (chap) r.chapitre = chap;
+    const chap = nums.find(n => n !== compte && CHAPITRES_M57[n]) || (nums.length === 1 && CHAP_ORDRE.has(nums[0]) ? nums[0] : null); if (chap) r.chapitre = chap;
     const fct = nums.find(n => n !== compte && n !== chap && n.length <= 3 && n.length >= 1 && /^\d/.test(n)); if (fct && compte) r.fonction = fct;
     return r;
   }
@@ -1675,7 +1677,7 @@
   function importerTableau(feuilles, map, o) {
     o = o || {};
     const plan = o.plan || {}, N = +(o.annee || map.$annee) || new Date().getFullYear();
-    const lignes = [], ecartees = [], vus = new Map();
+    const lignes = [], ecartees = [], vus = new Map(), reports = {};
     for (const F of feuilles) {
       const ctxF = contexteDe(F.nom || ''), rows = F.lignes || [];
       const h0 = F.entete != null ? F.entete : detecterEntete(rows);
@@ -1688,17 +1690,22 @@
         // ligne de titre (« SECTION DE FONCTIONNEMENT — DÉPENSES ») : elle fixe le contexte des lignes suivantes
         if (nums.every(x => x == null) && nonVides.length <= 3) { Object.assign(ctx, ctxF, contexteDe(nonVides.join(' '))); continue; }
         const lib0 = String(g('libelle') || '');
-        if (/^\s*(sous[- ]?)?total|^\s*total|^\s*report|^\s*solde/i.test(lib0) || /^\s*(sous[- ]?)?total/i.test(String(g('compte')))) { ecartees.push({ motif: 'total', rang: i + 1 }); continue; }
+        if (!o.decoupe) if (/^\s*(sous[- ]?)?total|^\s*total|^\s*report|^\s*solde/i.test(lib0) || /^\s*(sous[- ]?)?total/i.test(String(g('compte')))) { ecartees.push({ motif: 'total', rang: i + 1 }); continue; }
         const imp = decouperImputation(g('compte'));
         let compte = imp.compte || '', chapitre = String(g('chapitre') || imp.chapitre || '').replace(/\D/g, '');
         let libelle = lib0 || imp.libelle || '';
-        if (!compte && chapitre && !lib0) { ecartees.push({ motif: 'ligne de chapitre', rang: i + 1 }); continue; }
+        if (!o.decoupe && !compte && chapitre && !lib0) { ecartees.push({ motif: 'ligne de chapitre', rang: i + 1 }); continue; }
         const s0 = sansAcc(g('sens')), sec0 = sansAcc(g('section'));
         let sens = /^r|recette/.test(s0) ? 'R' : /^d|depense/.test(s0) ? 'D' : (imp.sens || ctx.sens || null);
         sens = sensDuCompte(compte, sens);
+        // Excel perd les zéros de tête : « 2 » ou « 23 » avec un libellé de report ou de virement, c'est 002 ou 023
+        const brut = String(g('chapitre') || g('compte') || '').trim(), li = sansAcc(libelle);
+        if (/^0{0,2}[12]$/.test(brut) && /report/.test(li)) { chapitre = '00' + brut.slice(-1); compte = ''; } else if (/^2[13]$/.test(brut) && /virement.*section/.test(li)) { chapitre = '0' + brut; compte = ''; }
         if (!chapitre) chapitre = chapitreDuCompte(compte, sens);
         let sec = /^i|invest/.test(sec0) ? 'investissement' : /^f|fonct|exploit/.test(sec0) ? 'fonctionnement' : (ctx.sec || (compte ? sectionDuCompte(compte) : (/^[12]|^02/.test(chapitre) ? 'investissement' : 'fonctionnement')));
-        if (CHAP_ORDRE.has(chapitre) || (compte && estOrdreCompte(compte))) { ecartees.push({ motif: 'opération d’ordre ou résultat reporté', rang: i + 1, compte }); continue; }
+        if (CHAP_ORDRE.has(chapitre) || /^00[12]$/.test(compte) || (compte && estOrdreCompte(compte))) {
+          const rep = /^00[12]$/.test(chapitre) ? chapitre : /^00[12]$/.test(compte) ? compte : ''; if (rep) { const k = (rep === '002' ? 'F' : 'I') + (sens || 'R'), v = nums[2] != null ? nums[2] : (nums[0] || 0) + (nums[1] || 0); if (v) reports[k] = Math.round(((reports[k] || 0) + v) * 100) / 100; }   // RG-88 : hors des tableaux, mais dans l'équilibre
+          ecartees.push({ motif: 'opération d’ordre ou résultat reporté', rang: i + 1, compte }); continue; }
         if (!compte && !libelle) { ecartees.push({ motif: 'sans compte ni libellé', rang: i + 1 }); continue; }
         const fonction = String(g('fonction') || imp.fonction || '').replace(/\s/g, '');
         const service = String(g('service') || '').trim();
@@ -1715,7 +1722,7 @@
           bp: bp || 0, vo: vo || 0, en: en || 0, re: re || 0, ar: null, pr: pr == null ? null : pr, comF: reg, desc: '' });
       }
     }
-    return extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null);
+    const ex = extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null); if (Object.keys(reports).length) ex.reports = reports; return ex;
   }
   function extractionGenerique(lignes, ecartees, N, o, projet) {
     return { lecture: LECTURE, N, annees: [N - 1], format: 'generique', generique: true, collectivite: o.nom || '', dateArrete: o.date || dateDuNom(o.fichier || '') || new Date().toISOString().slice(0, 10), dateDevinee: !o.date && !dateDuNom(o.fichier || ''),
@@ -1820,7 +1827,7 @@
     return '﻿' + [H].concat(ex).map(r => r.join(';')).join('\r\n');
   }
 
-  return { nombre, lireCSV, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
+  return { nombre, lireCSV, lireZip, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
     agreger, controler, ecartsCommission, ecrireXlsx, appliquerAuditions, ouvrirAnnee, reference, arbitrageCommence, projetActif, migrerReglages, avancementAnnee, alerteSuivi, disponible, dmAuDelaDuDisponible, importerJournal, commentairesSeuls, regrouperSaisies, saisiesOrphelines, cts, eur, rapportsBudgetaires, affectationPrecedente, enrichirRapports, ecrireDocx, eurosRapport, evolutionRapport, interrogerChiffres,
     detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, importerBudgetXML, reglagesGeneriques, modeleSaisieCSV,
     chapitreDuCompte, sensDuCompte, sectionDuCompte, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, PLAN_M57_EXERCICE, avisPlan, COLONNES, IGNOREES, LECTURE, lectureAJour };
