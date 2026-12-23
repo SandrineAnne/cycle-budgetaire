@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };

@@ -1,4 +1,4 @@
-# Cycle budgétaire : règles de la version 2.0.0
+# Cycle budgétaire : règles de la version 2.1.0
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.
@@ -55,6 +55,11 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 | RG-85 | Les totaux écrits dans le fichier servent de preuve : l'outil les compare à ce qu'il a lu. Un écart est annoncé avant d'importer |
 | RG-86 | Rien n'entre sans avoir été montré : totaux d'abord, puis feuilles, colonnes, premières lignes et lignes écartées. Une lecture incertaine bloque et demande |
 
+| RG-99 | Une colonne se comprend à son contenu autant qu'à son titre : compte, fonction, sens, section, ordre ou réel, année, budget, document. Un code n'est jamais un montant. Plusieurs budgets, années ou documents dans un fichier : un seul s'ouvre, au choix |
+| RG-100 | Schéma national des budgets (colonnes `BGT_…`) : la colonne de montant dépend du document. Budget primitif : propositions ou voté. Compte administratif : crédits ouverts et réalisé. Restes à réaliser repris : ajoutés au voté |
+| RG-101 | Budget XML : même lecture que le schéma national. Les lignes calculées par TotEM sont ignorées. Une décision modificative seule est annoncée comme telle, avec le bouton « Ajouter l'autre fichier » |
+| RG-102 | Preuve par l'équilibre : dépenses et recettes votées égales, section par section, ordre et reports compris. Sinon, l'outil dit l'écart. Il avertit aussi d'un virement écrit plusieurs fois, d'une absence de recettes, d'une année contredite par le nom du fichier |
+
 Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, même écrits dans la colonne « Compte » ou sans leur zéro de tête.
 
 ## Le fleuve du budget et le mode conseil (`src/coeur/fleuve.js`)
@@ -79,7 +84,18 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | RG-97 | Affectation : l'excédent couvre d'abord le besoin de financement de l'investissement, restes à réaliser compris ; le solde est libre (L1612-32, R1612-52, R1612-53) |
 | RG-98 | Budget suivant incomplet, équilibre non atteint, date avant le 31 décembre : le document le dit en jaune. Un total partiel n'est jamais présenté comme le budget |
 
-Chaque règle a son test dans `tests/` : `clair`, `tableur`, `fleuve` et `documents`.
+| RG-107 | Une délibération s'écrit au centime. Un rapport s'arrondit à l'euro |
+
+## La préfecture (`src/coeur/prefecture.js`)
+
+| Règle | Énoncé |
+|---|---|
+| RG-103 | Plan de comptes officiel des deux derniers exercices, abrégé et développé, avec l'usage permis de chaque compte : dépense ou recette, réel ou ordre. Un compte est juste, à préciser, supprimé, du mauvais côté ou absent ; l'outil propose les comptes possibles. Même table que les contrôles de TotEM |
+| RG-104 | Trois documents : budget primitif N+1, décision modificative ou budget supplémentaire N, budget primitif N du fichier. Une proposition qui couvre plusieurs lignes se répartit selon le voté, au centime. Le virement proposé est celui qui équilibre le fonctionnement. Une opération d'ordre s'inscrit toujours des deux côtés |
+| RG-105 | Bloquant : section en déficit, opération d'ordre sans pendant, compte fautif, fonction absente ou inconnue, montant négatif au budget primitif, vote par fonction. À regarder : excédent (permis, L1612-6 et L1612-7), capital de la dette au-dessus des ressources propres (L1612-4), lignes sans proposition, opérations pour un tiers sans numéro |
+| RG-106 | Fichier au schéma 118 de la DGCL, nomenclature M57. Sans date de vote, c'est un projet. Pas de scellement : seul TotEM scelle. Un point bloquant ou un code manquant empêche le téléchargement. Les codes se reprennent d'un ancien fichier |
+
+Chaque règle a son test dans `tests/` : `clair`, `tableur`, `formes`, `fleuve`, `documents` et `prefecture`.
 
 ## Décisions
 
@@ -89,4 +105,6 @@ Chaque règle a son test dans `tests/` : `clair`, `tableur`, `fleuve` et `docume
 - **L'eau** : un chapitre est un vase, une vanne fermée les sépare, parce que seul le conseil déplace des crédits d'un chapitre à l'autre. L'image porte la règle.
 - **Un classeur plutôt qu'un fichier propre à l'outil** : la collectivité doit pouvoir lire ses chiffres même si l'outil disparaît.
 - **Données dans le dépôt** plutôt qu'interrogées en direct : l'outil n'appelle personne et reste utilisable si un site change.
+- **La vérification avant le fichier** : la plupart des logiciels financiers produisent déjà le XML ; ce qui manque, c'est de savoir avant l'envoi ce qui sera refusé.
+- **Pas de scellement ni d'envoi** : ils engagent la collectivité et restent à TotEM et au tiers de télétransmission.
 - **Écarté** : pas de comparaison des dépenses d'investissement avec l'an dernier, les projets changent chaque année.
