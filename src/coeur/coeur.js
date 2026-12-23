@@ -578,8 +578,9 @@
   function ecrireXlsx(feuilles, meta) {
     const F = feuilles.map((f, k) => {
       const lignes = f.lignes.map((r, i) => '<row r="' + (i + 1) + '">' + r.map((v, j) => {
-        const ref = lettre(j) + (i + 1), st = i === 0 ? ' s="1"' : (f.gras && f.gras.includes(i) ? ' s="3"' : '');
-        if (v == null || v === '') return '';
+        const ref = lettre(j) + (i + 1), jaune = i > 0 && f.jaunes && f.jaunes.includes(j), st = jaune ? ' s="6"' : i === 0 ? ' s="1"' : (f.gras && f.gras.includes(i) ? ' s="3"' : '');
+        if (v == null || v === '') return jaune ? '<c r="' + ref + '" s="' + (typeof f.jaunesTexte === 'object' && f.jaunesTexte.includes(j) ? 6 : 5) + '"/>' : '';
+        if (jaune && typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="5"><v>' + v + '</v></c>';
         if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (i === 0 ? st : (f.gras && f.gras.includes(i) ? ' s="4"' : ' s="2"')) + '><v>' + v + '</v></c>';
         return '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
       }).join('') + '</row>').join('');
@@ -595,16 +596,16 @@
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
       ['docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + xe((meta && meta.titre) || '') + '</dc:title><dc:creator>' + xe((meta && meta.auteur) || '') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + ((meta && meta.date) || new Date().toISOString().slice(0, 19) + 'Z') + '</dcterms:created></cp:coreProperties>'],
       ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
-        nomF.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
+        nomF.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '"' + (feuilles[i].cachee ? ' state="hidden"' : '') + ' r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         F.map((x, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
         '<Relationship Id="rId' + (F.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
       ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>' +
         '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF283583"/><name val="Arial"/></font></fonts>' +
-        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F8"/></patternFill></fill></fills>' +
-        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/>' +
+        '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4C2"/></patternFill></fill></fills>' +
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf/>' +
         '<xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" applyNumberFormat="1"/>' +
-        '<xf fontId="1" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+        '<xf fontId="1" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/><xf numFmtId="164" fillId="3" applyNumberFormat="1" applyFill="1"/><xf fillId="3" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
       ...F.map((x, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', x])
     ];
     return zipStocke(fich);
@@ -1199,7 +1200,7 @@
   };
   /* chiffres utiles aux documents, calculés sur les lignes de l'outil (montants en centimes) */
   function donneesDocsCollectivite(lignes, entries, ex) {
-    const N = ex.N, D = { N, Np: N + 1, N1: N - 1, dateArrete: ex.dateArrete || null, nom: ex.collectivite || '' };
+    const N = ex.N, D = { N, Np: N + 1, N1: ex.anRef || N - 1, dateArrete: ex.dateArrete || null, nom: ex.collectivite || '' };
     const cle = (sec, sens) => sec[0].toUpperCase() + sens;
     const tot = {}; ['FD', 'FR', 'ID', 'IR'].forEach(k => { tot[k] = { bp: 0, vo: 0, re: 0, r1: 0, es: 0, dm: 0 }; });
     const chap = {}, lignesInv = [], dm = [];

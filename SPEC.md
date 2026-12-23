@@ -35,11 +35,21 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 | RG-75 | Les données portent leur date de lecture, leurs effectifs et le résultat du recoupement (`src/officiel/bilan.json`) |
 | RG-76 | Aucune donnée ne quitte la page |
 
+## Les données dans la durée (`src/coeur/dossiers.js`)
+
+| Règle | Énoncé |
+|---|---|
+| RG-77 | Un budget = une collectivité et une année. Même nom et même année : mise à jour, les saisies restent. Autre année : budget neuf, l'ancien est mis de côté entier. Autre nom, ou même nom avec un total voté différent de plus de 25 % : l'outil demande. Rien n'est effacé sans accord |
+| RG-78 | « Enregistrer » fait un classeur Excel. Une feuille masquée porte le travail complet, avec une empreinte : une feuille abîmée est refusée. Les changements faits dans les colonnes jaunes sont montrés, puis repris sur accord. L'Excel « à partager » ne contient pas cette feuille |
+| RG-79 | Rappel d'enregistrer après huit saisies ou dix minutes ; « Plus tard » le fait taire vingt minutes. Mémoire du navigateur pleine : l'écran le dit aussitôt |
+| RG-80 | Budget à préparer sans fichier : celui de l'année jusqu'à la date limite de vote, puis celui de l'année d'après. L'autre année reste proposée |
+
 Chaque règle a son test dans `tests/clair.test.js`.
 
 ## Décisions
 
 - **Accueil par une question** plutôt que trois portes : le nom de la collectivité suffit pour voir quelque chose d'utile.
 - **L'eau** : un chapitre est un vase, une vanne fermée les sépare, parce que seul le conseil déplace des crédits d'un chapitre à l'autre. L'image porte la règle.
+- **Un classeur plutôt qu'un fichier propre à l'outil** : la collectivité doit pouvoir lire ses chiffres même si l'outil disparaît.
 - **Données dans le dépôt** plutôt qu'interrogées en direct : l'outil n'appelle personne et reste utilisable si un site change.
 - **Écarté** : pas de comparaison des dépenses d'investissement avec l'an dernier, les projets changent chaque année.

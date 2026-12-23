@@ -236,8 +236,9 @@
   /* RG-69 : les dates du budget de l'exercice N. Calcul en jours entiers (UTC) : aucun effet du changement d'heure. */
   const J = 864e5, iso = d => new Date(d).toISOString().slice(0, 10), utc = s => { const [a, m, j] = s.split('-').map(Number); return Date.UTC(a, m - 1, j); };
   const RENOUVELLEMENT = n => (n - 2026) % 6 === 0;                   // conseils municipaux et communautaires : 2026, 2032…
+  const limiteVote = N => N + (RENOUVELLEMENT(N) ? '-04-30' : '-04-15');
   function dates(N, o) {
-    o = o || {}; const lim = N + (RENOUVELLEMENT(N) ? '-04-30' : '-04-15'), D = [];
+    o = o || {}; const lim = limiteVote(N), D = [];
     const p = (d, quoi, ref, plus) => D.push(Object.assign({ date: d, quoi, ref }, plus || {}));
     p((N - 1) + '-12-31', 'Dernier jour pour modifier le budget ' + (N - 1), 'L1612-11');
     p(N + '-01-21', 'Dernier jour pour ajuster les crédits de fonctionnement ' + (N - 1) + ' et régler ce qui était engagé au 31 décembre', 'L1612-11');
@@ -258,5 +259,5 @@
       'DTSTART;VALUE=DATE:' + d.date.replace(/-/g, ''), 'SUMMARY:' + e(d.quoi) + (nom ? ' (' + e(nom) + ')' : ''), 'DESCRIPTION:' + e('CGCT, art. ' + d.ref), 'END:VEVENT'])).concat('END:VCALENDAR').join('\r\n');
   }
 
-  return { utilise, reste, auFil, probable, chapitres, etatChapitre, point, attention, lireMontant, comprendre, peutOnDepenser, avantVote, restesARealiser, dates, agenda, nom, LEXIQUE, sa };
+  return { utilise, reste, auFil, probable, chapitres, etatChapitre, point, attention, lireMontant, comprendre, peutOnDepenser, avantVote, restesARealiser, dates, limiteVote, agenda, nom, LEXIQUE, sa };
 });

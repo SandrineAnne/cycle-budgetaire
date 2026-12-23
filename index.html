@@ -849,6 +849,13 @@ main svg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:ro
 .head .btn{white-space:nowrap}
 .date-c{max-width:62ch;margin:14px 0 0;padding:10px 0 10px 16px;border-left:4px solid var(--or,#ffc933)}
 
+button.coll-n{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:#9db9c2}button.coll-n:hover{text-decoration-color:currentColor}
+.budgets{list-style:none;margin:10px 0 18px;padding:0}.budgets li{display:flex;gap:8px;align-items:center;padding:12px 0;border-top:1px solid #cddde2}.budgets li:last-child{border-bottom:1px solid #cddde2}.budgets div{flex:1;min-width:0}.budgets div>b,.budgets div>span{display:block}.budgets span{font-size:.92rem;color:#4f6a76}.budgets .a-faire{display:inline;color:#9a4d00;font-weight:600}.budgets .ici{border-left:4px solid #ffc933;padding-left:12px}
+.q-choix .cell-small{display:block;margin-top:5px}
+.mer-gardes{margin:12px 0 0;color:#cfeaf1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.mer-gardes button{border:1px solid rgba(207,234,241,.6);background:rgba(4,24,33,.45);color:#fff;border-radius:4px;padding:7px 12px;font:600 .96rem Figtree,sans-serif;cursor:pointer}.mer-gardes button:hover{background:#ffc933;color:#0b2f3d;border-color:#ffc933}
+#rappel{position:fixed;left:20px;bottom:20px;z-index:55;max-width:340px;background:#fff;border:2px solid #0b2f3d;border-radius:6px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,47,61,.2)}#rappel p{margin:0 0 10px}@media print{#rappel{display:none}}
+.tiroir h3{text-transform:none!important;letter-spacing:0!important;font-size:1.08rem;margin:20px 0 4px}
+
 #aide-zone{position:fixed;top:12px;right:20px;z-index:40}
 @media print{#aide-zone{display:none}}
 </style>
@@ -1615,8 +1622,9 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   function ecrireXlsx(feuilles, meta) {
     const F = feuilles.map((f, k) => {
       const lignes = f.lignes.map((r, i) => '<row r="' + (i + 1) + '">' + r.map((v, j) => {
-        const ref = lettre(j) + (i + 1), st = i === 0 ? ' s="1"' : (f.gras && f.gras.includes(i) ? ' s="3"' : '');
-        if (v == null || v === '') return '';
+        const ref = lettre(j) + (i + 1), jaune = i > 0 && f.jaunes && f.jaunes.includes(j), st = jaune ? ' s="6"' : i === 0 ? ' s="1"' : (f.gras && f.gras.includes(i) ? ' s="3"' : '');
+        if (v == null || v === '') return jaune ? '<c r="' + ref + '" s="' + (typeof f.jaunesTexte === 'object' && f.jaunesTexte.includes(j) ? 6 : 5) + '"/>' : '';
+        if (jaune && typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="5"><v>' + v + '</v></c>';
         if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (i === 0 ? st : (f.gras && f.gras.includes(i) ? ' s="4"' : ' s="2"')) + '><v>' + v + '</v></c>';
         return '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
       }).join('') + '</row>').join('');
@@ -1632,16 +1640,16 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
       ['docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + xe((meta && meta.titre) || '') + '</dc:title><dc:creator>' + xe((meta && meta.auteur) || '') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + ((meta && meta.date) || new Date().toISOString().slice(0, 19) + 'Z') + '</dcterms:created></cp:coreProperties>'],
       ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
-        nomF.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
+        nomF.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '"' + (feuilles[i].cachee ? ' state="hidden"' : '') + ' r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>'],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         F.map((x, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
         '<Relationship Id="rId' + (F.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
       ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>' +
         '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF283583"/><name val="Arial"/></font></fonts>' +
-        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F8"/></patternFill></fill></fills>' +
-        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/>' +
+        '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4C2"/></patternFill></fill></fills>' +
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf/>' +
         '<xf fontId="1" fillId="2" applyFont="1" applyFill="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="164" applyNumberFormat="1"/>' +
-        '<xf fontId="1" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+        '<xf fontId="1" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/><xf numFmtId="164" fillId="3" applyNumberFormat="1" applyFill="1"/><xf fillId="3" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
       ...F.map((x, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', x])
     ];
     return zipStocke(fich);
@@ -2236,7 +2244,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   };
   /* chiffres utiles aux documents, calculés sur les lignes de l'outil (montants en centimes) */
   function donneesDocsCollectivite(lignes, entries, ex) {
-    const N = ex.N, D = { N, Np: N + 1, N1: N - 1, dateArrete: ex.dateArrete || null, nom: ex.collectivite || '' };
+    const N = ex.N, D = { N, Np: N + 1, N1: ex.anRef || N - 1, dateArrete: ex.dateArrete || null, nom: ex.collectivite || '' };
     const cle = (sec, sens) => sec[0].toUpperCase() + sens;
     const tot = {}; ['FD', 'FR', 'ID', 'IR'].forEach(k => { tot[k] = { bp: 0, vo: 0, re: 0, r1: 0, es: 0, dm: 0 }; });
     const chap = {}, lignesInv = [], dm = [];
@@ -3103,8 +3111,9 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   /* RG-69 : les dates du budget de l'exercice N. Calcul en jours entiers (UTC) : aucun effet du changement d'heure. */
   const J = 864e5, iso = d => new Date(d).toISOString().slice(0, 10), utc = s => { const [a, m, j] = s.split('-').map(Number); return Date.UTC(a, m - 1, j); };
   const RENOUVELLEMENT = n => (n - 2026) % 6 === 0;                   // conseils municipaux et communautaires : 2026, 2032…
+  const limiteVote = N => N + (RENOUVELLEMENT(N) ? '-04-30' : '-04-15');
   function dates(N, o) {
-    o = o || {}; const lim = N + (RENOUVELLEMENT(N) ? '-04-30' : '-04-15'), D = [];
+    o = o || {}; const lim = limiteVote(N), D = [];
     const p = (d, quoi, ref, plus) => D.push(Object.assign({ date: d, quoi, ref }, plus || {}));
     p((N - 1) + '-12-31', 'Dernier jour pour modifier le budget ' + (N - 1), 'L1612-11');
     p(N + '-01-21', 'Dernier jour pour ajuster les crédits de fonctionnement ' + (N - 1) + ' et régler ce qui était engagé au 31 décembre', 'L1612-11');
@@ -3125,7 +3134,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       'DTSTART;VALUE=DATE:' + d.date.replace(/-/g, ''), 'SUMMARY:' + e(d.quoi) + (nom ? ' (' + e(nom) + ')' : ''), 'DESCRIPTION:' + e('CGCT, art. ' + d.ref), 'END:VEVENT'])).concat('END:VCALENDAR').join('\r\n');
   }
 
-  return { utilise, reste, auFil, probable, chapitres, etatChapitre, point, attention, lireMontant, comprendre, peutOnDepenser, avantVote, restesARealiser, dates, agenda, nom, LEXIQUE, sa };
+  return { utilise, reste, auFil, probable, chapitres, etatChapitre, point, attention, lireMontant, comprendre, peutOnDepenser, avantVote, restesARealiser, dates, limiteVote, agenda, nom, LEXIQUE, sa };
 });
 </script>
 <script>
@@ -3187,7 +3196,8 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   /* préparer l'année suivante sans aucun fichier : les lignes viennent du réalisé officiel, les cases restent à remplir */
   function pourPreparer(o, C, plan, N) {
     const ex = enExtraction(o, C, plan);
-    ex.lignes.forEach(l => { l.rea = { [o.an]: l.re }; l.re = 0; });
+    // les comptes publiés peuvent avoir deux ans de retard sur le budget à préparer : « anRef » dit de quelle année ils sont
+    ex.lignes.forEach(l => { l.rea = { [o.an]: l.re, [N - 1]: l.re }; l.re = 0; }); if (o.an !== N - 1) ex.anRef = o.an;
     ex.N = N; ex.annees = [o.an]; ex.dateArrete = N + '-01-01'; ex.sansBudget = true; ex.nomFichier = 'Comptes officiels ' + o.an;
     return ex;
   }
@@ -3238,6 +3248,89 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
     return R;
   }
   return { ouvrirPaquet, chercher, deplier, enExtraction, pourPreparer, reperes, strate, STRATES, mediane, controles, sa };
+});
+</script>
+<script>
+/* ==========================================================================
+   Un budget = une collectivité et une année. Règles RG-77 à RG-80 de SPEC.md : reconnaître le budget d'un fichier,
+   garder le travail complet dans une feuille du classeur Excel, relire ce qui a été changé dans Excel, choisir l'année.
+   Sans interface, sans réseau, sans stockage.
+   ========================================================================== */
+(function (racine, fabrique) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrique();
+  else racine.Dossiers = fabrique();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  /* ---------- RG-77 : le même budget, l'année d'après, ou un autre ---------- */
+  function nomNet(t) {
+    return (' ' + String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ')
+      .replace(/ communaute de communes /, ' cc ').replace(/ communaute d agglo(?:meration)? /, ' ca ').replace(/ communaute urbaine /, ' cu ')
+      .replace(/ budget (?:principal|general) /, ' ').replace(/ bp /, ' ').replace(/ (?:19|20)\d\d /g, ' ').replace(/ st /g, ' saint ').replace(/ ste /g, ' sainte ')
+      .replace(/^ (?:commune|mairie|ville) (?:de la |de l |des |du |de |d )/, ' ').trim();
+  }
+  /* « meme » : même nom, même année ; « annee » : même nom, autre année ; « autre » : le reste (un budget annexe est un autre budget) */
+  function relation(a, b) {
+    const x = nomNet(a.collectivite), y = nomNet(b.collectivite);
+    if (x !== y) return 'autre';
+    return Number(a.N) === Number(b.N) ? 'meme' : 'annee';
+  }
+
+  /* ---------- RG-78 : le travail complet dans une feuille du classeur ---------- */
+  const FEUILLE = 'Reprise', ENTETE = 'Ne pas modifier : cette feuille permet à l’outil de rouvrir le travail complet.', PAS = 30000;   // une cellule Excel s'arrête à 32 767 caractères
+  const empreinte = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+  const versB64 = t => { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+  const deB64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new TextDecoder().decode(u); };
+  function ecrireReprise(texte) {
+    const b = versB64(texte), L = [[ENTETE], ['cycle-budgetaire-reprise', 'l' + b.length, 'e' + empreinte(b)]];
+    for (let i = 0; i < b.length; i += PAS) L.push([b.slice(i, i + PAS)]);
+    return L;
+  }
+  function lireReprise(feuilles) {
+    const F = (feuilles || []).find(f => f.nom === FEUILLE && f.lignes.some(l => l && l[0] === 'cycle-budgetaire-reprise')); if (!F) return null;
+    const i = F.lignes.findIndex(l => l && l[0] === 'cycle-budgetaire-reprise'), b = F.lignes.slice(i + 1).map(l => String(l && l[0] || '').trim()).join('');
+    if ('l' + b.length !== F.lignes[i][1] || 'e' + empreinte(b) !== F.lignes[i][2]) throw new Error('La feuille « Reprise » de ce classeur a été modifiée : le travail ne peut pas être rouvert. Ouvrir une copie plus ancienne.');
+    return deB64(b);
+  }
+
+  /* RG-78 : ce qui a été changé dans Excel. On compare la feuille « Lignes » du classeur à celle que l'outil écrirait
+     aujourd'hui avec le même travail. Seules les colonnes jaunes sont reprises ; le reste est signalé. */
+  const net = v => String(v == null ? '' : v).replace(/^'(?=[=+\-@])/, '').replace(/\r\n?/g, '\n').trim();
+  function comparer(attendu, lu, jaunes, nombre) {
+    const T = attendu[0].map(net), R = { changes: [], ignores: 0, inconnues: 0 }; if (!lu || !lu.length) return R;
+    const E = (lu[0] || []).map(net), col = T.map(t => E.indexOf(t)), kC = T.indexOf('Clés'), kS = T.indexOf('Ligne');
+    if (col[kC] < 0 || col[kS] < 0) return R;
+    const cle = (l, c, s) => net(l[c]) + '|' + (/ \(recette\)$/.test(net(l[s])) ? 'R' : 'D');
+    const M = new Map(attendu.slice(1).map(l => [cle(l, kC, kS), l]));
+    for (const l of lu.slice(1)) {
+      if (!l || !l.some(v => net(v) !== '')) continue;
+      const a = M.get(cle(l, col[kC], col[kS])); if (!a) { R.inconnues++; continue; }
+      T.forEach((t, j) => {
+        if (col[j] < 0 || j === kC || j === kS) return;
+        const j0 = jaunes.find(x => x.col === j), av = net(a[j]), ap = net(l[col[j]]);
+        const num = v => { if (v === '') return null; const x = nombre(v); return isFinite(x) ? Math.round(x * 100) / 100 : NaN; };
+        if (j0 && j0.texte) { if (av !== ap) R.changes.push({ cles: net(a[kC]), sens: cle(a, kC, kS).slice(-1), ligne: net(a[kS]), champ: j0.champ, titre: t, avant: av, apres: ap }); return; }
+        if (typeof a[j] !== 'number' && !j0) return;                     // colonnes de texte : simple mise en forme, sans effet
+        const x = num(av), y = num(ap); if (x === y || (x == null && y === 0) || (y == null && x === 0)) return;
+        if (!j0) { R.ignores++; return; }
+        if (Number.isNaN(y)) { R.ignores++; return; }
+        R.changes.push({ cles: net(a[kC]), sens: cle(a, kC, kS).slice(-1), ligne: net(a[kS]), champ: j0.champ, titre: t, avant: x, apres: y });
+      });
+    }
+    return R;
+  }
+
+  /* ---------- RG-80 : quel budget préparer aujourd'hui ? ----------
+     Jusqu'à la date limite de vote, celui de l'année ; ensuite, celui de l'année d'après. */
+  function anneeAPreparer(aujourdhui, limite) { const a = Number(aujourdhui.slice(0, 4)); return aujourdhui <= limite(a) ? a : a + 1; }
+
+  /* ---------- RG-79 : rappeler d'enregistrer, sans harceler ---------- */
+  const RAPPEL = { gestes: 8, minutes: 10, repos: 20 };
+  function doitRappeler(e, t) {
+    if (!e.n || !e.depuis) return false;
+    if (e.tu && t < e.tu) return false;
+    return e.n >= RAPPEL.gestes || t - e.depuis >= RAPPEL.minutes * 6e4;
+  }
+  return { nomNet, relation, FEUILLE, ecrireReprise, lireReprise, comparer, anneeAPreparer, doitRappeler, RAPPEL };
 });
 </script>
 <script>
@@ -4233,10 +4326,16 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
         r: `<p>Dans les tableaux, le bouton <b>« Recettes »</b> est à côté de « Dépenses ».</p>` },
       { id: 'chiffres', q: 'Quelles questions poser sur les chiffres ?', mots: 'questions chiffres montants exemples calcul demander combien',
         r: `<p>Par exemple :</p><ul><li>« combien pour les déchets ? »</li><li>« lignes à surveiller »</li><li>« plus fortes hausses en investissement »</li><li>« reste disponible sur la voirie »</li></ul>` },
-      { id: 'sauver', q: 'Comment enregistrer le travail ?', mots: 'sauvegarder garder conserver perdre perdu fermer onglet fin de séance json saisies', montrer: 'sauvegarde', voir: ['charger'],
-        r: `<p>Bouton <b>« Enregistrer »</b> : un fichier « Budget_… .json » garde tout, saisies et dépenses notées comprises. À faire en fin de séance : la mémoire du navigateur peut s’effacer.</p>` },
-      { id: 'charger', q: 'Comment retrouver un travail enregistré ?', mots: 'récupérer reprendre recharger restaurer autre poste ordinateur json',
-        r: `<p><b>« Reprendre un travail »</b>, à l’entrée ou dans « Plus », puis choisir le dernier fichier « Budget_… .json ». Cela marche sur n’importe quel poste.</p>` },
+      { id: 'sauver', q: 'Comment enregistrer le travail ?', mots: 'sauvegarder garder conserver perdre perdu fermer onglet fin de séance excel classeur saisies pérennité archiver', montrer: 'sauvegarde', voir: ['charger', 'g-donnees'],
+        r: `<p>Bouton <b>« Enregistrer »</b> : un classeur Excel « Budget_… .xlsx » garde tout, saisies et dépenses notées comprises. Il se lit sans l’outil, et se rouvre dans l’outil.</p><p>À faire en fin de séance, puis à ranger dans le dossier partagé de la collectivité.</p>` },
+      { id: 'charger', q: 'Comment retrouver un travail enregistré ?', mots: 'récupérer reprendre recharger restaurer autre poste ordinateur rouvrir json classeur',
+        r: `<p><b>« Reprendre un travail »</b>, à l’entrée ou dans « Plus », puis choisir le dernier classeur « Budget_… .xlsx ». Cela marche sur n’importe quel poste. Les anciens fichiers « .json » s’ouvrent aussi.</p>` },
+      { id: 'g-excel', q: 'Peut-on modifier les montants dans Excel ?', mots: 'modifier corriger excel collègue jaune colonnes compléter hors outil retour',
+        r: `<p>Oui, dans le classeur fait avec « Enregistrer », feuille « Lignes », <b>colonnes jaunes</b> seulement : budget suivant, ajustement, commentaire, justification. À la réouverture, l’outil montre chaque changement et demande avant de le reprendre.</p>` },
+      { id: 'g-plusieurs', q: 'Peut-on suivre plusieurs communes ou plusieurs années ?', mots: 'plusieurs communes budgets annexes annexe eau lotissement changer autre collectivité année suivante mélanger séparer',
+        r: `<p>Oui. Un budget, c’est une collectivité et une année : chacun garde ses saisies à part. Cliquer sur le <b>nom du budget</b>, en haut à gauche, pour passer de l’un à l’autre.</p><p>Un fichier du même nom et de la même année met à jour le budget. Un autre nom ou une autre année ouvre un budget à part. Un budget annexe porte son propre nom : « Tigy, eau ».</p>` },
+      { id: 'g-donnees', q: 'Où sont les données ?', mots: 'données stockées où sont hébergement serveur navigateur mémoire effacer supprimer poste partagé pérennité durée',
+        r: `<p>Dans ce navigateur, en brouillon, et dans les fichiers enregistrés. Nulle part ailleurs. <b>« Plus », « Où sont les données ? »</b> montre les budgets gardés sur ce poste et permet de les retirer.</p>` },
       { id: 'g-hors', q: 'Peut-on travailler sans internet ?', mots: 'hors ligne sans internet télécharger copie installer déconnecté',
         r: `<p>Oui. Choisir la collectivité en ligne, puis <b>« Plus », « Garder une copie hors ligne »</b> : un seul fichier contient l’outil et les comptes du département. Il s’ouvre d’un double-clic.</p>` },
       { id: 'confid', q: 'Des données partent-elles sur internet ?', mots: 'envoyé envoyées sécurisé sécurité protégé confidentialité rgpd réseau internet transmis données personnelles cloud ia',
@@ -4256,7 +4355,7 @@ window.CB_TUTO_GENERIQUE = function (APP) {
   return {
     appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
     referent: 'à désigner', suppleant: 'à désigner', dateVersion: '2026-12-23', peremptionMois: 6,
-    confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le fichier enregistré (.json) permet de reprendre le travail ailleurs.',
+    confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le classeur Excel fait avec « Enregistrer » permet de reprendre le travail ailleurs.',
     accueil: {
       intro: 'L\'outil répond à trois questions : où en est le budget, peut-on encore dépenser, que faut-il préparer pour le conseil.',
       duree: '1 minute',
@@ -4275,10 +4374,11 @@ window.CB_TUTO_GENERIQUE = function (APP) {
       { cible: 'onglet-preparer', titre: 'Préparer la suite', texte: '<p>L\'ajustement de l\'année, le budget suivant, et ce qu\'il est possible d\'investir avant le vote.</p>' },
       { cible: 'onglet-documents', titre: 'Documents', texte: '<p>Une page pour le conseil, la synthèse, les rapports et les délibérations en Word, Excel.</p>' },
       { cible: 'si', titre: 'Que faire si… ?', texte: '<p>Une ligne dépassée, une facture de décembre en janvier : quoi faire, avec le texte officiel.</p>' },
-      { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un fichier garde tout : budget, saisies, dépenses notées. À faire en fin de séance.</p>' }
+      { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un classeur Excel garde tout : budget, saisies, dépenses notées. Il se rouvre dans l\'outil. À faire en fin de séance.</p>' }
     ],
     guide: [
-      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance.</li></ol>' },
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance, puis ranger le classeur dans le dossier partagé.</li></ol>' },
+      { titre: 'Garder les données dans la durée', intro: 'Le navigateur est un brouillon, le classeur est l\'original.', html: '<ul><li><b>Chaque séance</b> : « Enregistrer ». Le classeur Excel se lit sans l\'outil et se rouvre dedans.</li><li><b>Chaque mois</b> : ouvrir le nouvel export du logiciel financier. Les saisies restent.</li><li><b>Chaque année</b> : le fichier de l\'année suivante ouvre un budget à part. L\'ancien reste gardé.</li><li><b>Pour l\'archive</b> : garder ensemble le dernier classeur et une copie de l\'outil.</li></ul><p>Le classeur n\'est pas chiffré. Retirer les noms de personnes avant de le partager.</p>' },
       { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; totaux écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Budget en XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable de la DGFiP</b> : réalisé par compte. Celle de 2025 est déjà dans l\'outil.</li></ul><p>Nomenclature M57 : chapitre, section et sens se déduisent du compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' },
       { titre: 'Les mots du budget', intro: 'Quatre mots suffisent.', html: '<ul><li><b>Voté</b> : ce que le conseil a autorisé, modifications comprises.</li><li><b>Engagé</b> : ce qui est commandé ou promis.</li><li><b>Réalisé</b> : ce qui est payé, ou encaissé.</li><li><b>Chapitre</b> : un groupe de lignes. C\'est lui qui ne doit pas être dépassé.</li></ul>' }
     ]
@@ -4380,13 +4480,13 @@ window.CB_TUTO = function (APP) {
     const n = C.nombre(t.replace(/€/g, ''));
     return Math.round(n * 100) / 100;
   }
-  function enregistrer() { ecrire('saisie', entries); ecrire('versions', versions); marquerModifie(); }
+  function enregistrer() { const ok = ecrire('saisie', entries), ok2 = ecrire('versions', versions); if (GEN && !(ok && ok2)) navigateurPlein(); marquerModifie(); }
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
   const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
-  function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); }
+  function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
   function majEtatSauvegarde() {
     const z = document.getElementById('etat-sauv'); if (!z) return;
@@ -4394,13 +4494,18 @@ window.CB_TUTO = function (APP) {
     z.className = 'etat-sauv' + (m || !d ? ' a-faire' : '');
     z.textContent = !d ? (GEN ? (m ? 'Pas encore enregistré' : '') : 'Données jamais enregistrées dans un fichier') : (m ? (GEN ? 'À enregistrer, dernière fois le ' : 'Modifications non enregistrées depuis le ') : 'Enregistré le ') + new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
   }
-  function sauvegarder() {
+  function objetSauvegarde() {
     const obj = { format: FORMAT_SAUV, version: 1, outil: APP.id, nom: APP.nom, appli: APP.version, enregistre: new Date().toISOString(),
       extraction: lire('extraction', null), reference: lire('reference', null), reglages: lire('reglages', null), saisie: entries, versions,
       prefs: lire('prefs', null), rapports: lire('rapports', null), modeles: lire('modeles', null) };
     if (GEN) { obj.clair = {}; CLES_CLAIR.forEach(k => { const v = lire(k, null); if (v != null) obj.clair[k] = v; }); }
+    return obj;
+  }
+  function sauvegarder() {
+    if (GEN) { enregistrerClasseur(); return; }                       // RG-78 : un seul fichier, lisible dans Excel et rechargeable
+    const obj = objetSauvegarde();
     if (!obj.extraction) { toast('Rien à enregistrer : déposez d\'abord la requête.'); return; }
-    const h = new Date(), nom = (GEN ? 'Budget_' : 'Mes_donnees_') + (GEN && EX && EX.collectivite ? EX.collectivite : APP.nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + h.toISOString().slice(0, 10) + '_' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0') + '.json';
+    const h = new Date(), nom = 'Mes_donnees_' + APP.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + h.toISOString().slice(0, 10) + '_' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0') + '.json';
     telecharger(nom, JSON.stringify(obj), 'application/json;charset=utf-8');
     ecrire('derniereSauvegarde', h.toISOString()); ecrire('modifie', false); majEtatSauvegarde();
   }
@@ -4409,6 +4514,7 @@ window.CB_TUTO = function (APP) {
     if (!o || o.format !== FORMAT_SAUV) throw new Error('Ce fichier n\'est pas une sauvegarde de l\'outil.');
     if (o.outil && o.outil !== APP.id) throw new Error('Cette sauvegarde vient de l\'outil « ' + (o.nom || o.outil) + ' » : ouvrez-la avec celui-ci.');
     if (!o.extraction || !o.extraction.lignes) throw new Error('Sauvegarde incomplète : la requête n\'y figure pas.');
+    if (GEN && !avantOuverture(o.extraction)) return;                  // RG-77 : le budget à l'écran est d'abord mis de côté
     if (Object.keys(entries).length || versions.length) {
       versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant chargement de la sauvegarde du ' + new Date(o.enregistre).toLocaleString('fr-FR'), kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) });
     }
@@ -4421,6 +4527,7 @@ window.CB_TUTO = function (APP) {
     ecrire('derniereSauvegarde', o.enregistre); ecrire('modifie', false);
     if (!C.lectureAJour(o.extraction)) { ecranAccueil(); $('#import-msg').innerHTML = '<div class="err" role="alert"><b>Saisies et versions rechargées.</b> La requête de cette sauvegarde a été lue par une version plus ancienne de l\'outil : déposez-la à nouveau.</div>'; return; } // nosec : texte fixe
     charger(o.extraction, o.reglages || undefined);
+    if (GEN) { toast('« ' + quelBudget(EX) + ' » rouvert : ' + Object.keys(entries).length + ' ligne(s) saisie(s), ' + lire('notees', []).length + ' dépense(s) notée(s).' + annonceDossier()); return; }
     toast('Données du ' + new Date(o.enregistre).toLocaleString('fr-FR') + ' rechargées : requête du ' + jour(o.extraction.dateArrete) + ', ' + Object.keys(entries).length + ' saisie(s), ' + versions.length + ' version(s).');
   }
   /* « Charger mes données » : le fichier « Mes données » (.json) ou directement la requête (CSV, Excel) — même chemin que la zone de dépôt
@@ -4432,7 +4539,7 @@ window.CB_TUTO = function (APP) {
     fi.click();
   }
   // avant de fermer l'onglet : prévenir si des saisies n'ont pas été enregistrées dans un fichier
-  window.addEventListener('beforeunload', e => { if (EX && lire('modifie', false)) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (EX && !EX.demo && lire('modifie', false)) { e.preventDefault(); e.returnValue = ''; } });
   function prefs() { ecrire('prefs', { com: S.com, vue: S.vue, sec: S.sec, sens: S.sens, svc: S.svc, dir: S.dir, alertes: S.alertes, seuil: S.seuil, plies: S.plies }); }
 
   /* ---------- données ---------- */
@@ -4451,7 +4558,7 @@ window.CB_TUTO = function (APP) {
   const lignesVue = () => lignesCom().filter(l => (S.sec === 'all' || l.sec === S.sec) && (!S.ids || S.ids.includes(l.id)));
   const perim = (code, court) => code === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : code === '?' ? 'Lignes sans commission' : GEN ? comNom(code) : 'Commission ' + code + (court ? '' : ' — ' + comNom(code));
   const comNom = code => { const c = REG.commissions.find(x => x.code === code); return c ? c.nom : (code === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : 'Lignes sans commission'); };
-  const Nn = () => EX.N, N1 = () => EX.N - 1, Np = () => EX.N + 1;
+  const Nn = () => EX.N, N1 = () => EX.anRef || EX.N - 1, Np = () => EX.N + 1;
   // avancement de l'année : nul tant que l'année N n'a pas sa propre requête (ouverture, RG-23)
   const AV = () => EX.ouverture ? 0 : C.avancementAnnee(EX.dateArrete, Nn());
   const libR1 = () => 'Réalisé ' + N1() + (EX.ouverture ? ' à date' : '');
@@ -4601,6 +4708,8 @@ window.CB_TUTO = function (APP) {
         feuilles = (await C.lireXlsx(await f.arrayBuffer(), true)).filter(F => F.lignes.length);
       } else feuilles = [{ nom: '', lignes: C.lireCSV(await lireFichier(f)) }];
       if (!feuilles.length) throw new Error('Le fichier est vide.');
+      const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
+      if (estExportCSV(feuilles[0])) throw new Error('Ce fichier CSV a été fait par l’outil pour un autre logiciel. Pour reprendre le travail, ouvrir le classeur Excel fait avec le bouton « Enregistrer ».');
       // balance DGFiP : reconnue d'elle-même ; versée en réalisé N−1 si un budget N est déjà chargé
       if (C.estBalanceDGFiP(feuilles[0].lignes[0])) {
         const b = C.importerBalance(feuilles[0].lignes, { plan: PLAN, fichier: f.name });
@@ -4636,21 +4745,24 @@ window.CB_TUTO = function (APP) {
       ecrire('modifie', false); majEtatSauvegarde();
     } catch (e) { toast('Démonstration indisponible : ' + e.message); }
   }
-  function stocker(ex) { ecrire('extraction', Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })); }
-  function finirImport(ex, mode, nom, quoi) {
+  function stocker(ex) { if (!ecrire('extraction', Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })) && GEN) navigateurPlein(); }
+  function finirImport(ex, mode, nom, quoi, suite) {
     if (!ex.lignes.length) throw new Error('Aucune ligne de budget reconnue dans ce fichier (' + ex.ecartees.length + ' ligne(s) écartée(s)).');
-    const reg = C.reglagesGeneriques(ex, mode, nom || ex.collectivite);
     if (nom) ex.collectivite = nom;
+    if (GEN && !aiguiller(ex, () => finirImport(ex, mode, ex.collectivite, quoi, suite))) return false;   // RG-77 : même budget, année suivante ou autre budget ?
+    const reg = C.reglagesGeneriques(ex, mode, ex.collectivite);
     if (EX && EX.demo && !ex.demo) { entries = {}; versions = []; }   // RG-34 : un vrai fichier remplace la démonstration et ses saisies d'exemple
     if (Object.keys(entries).length) { versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant import de ' + (ex.nomFichier || quoi), kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) }); enregistrer(); }
     ecrire('reglages', reg); stocker(ex); marquerModifie();
     fermer(); let joints = 0; if (GEN) { joints = joindreOfficiel(ex); if (joints) stocker(ex); S.vue = 'point'; S.com = 'all'; S.svc = 'all'; S.sec = 'all'; S.sens = 'D'; S.ids = null; S.dep = null; VUEX = null; prefs(); }
     charger(ex, reg);
-    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (joints ? ' Réalisé ' + OFF.an + ' officiel ajouté sur ' + joints + ' ligne(s).' : '') + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : ''));
+    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (joints ? ' Réalisé ' + OFF.an + ' officiel ajouté sur ' + joints + ' ligne(s).' : '') + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : '') + annonceDossier());
+    if (suite) suite(); return true;
   }
   /* assistant d'import : feuilles retenues, ligne d'en-tête, colonne de chaque champ (proposées, à vérifier), exercice,
      regroupement des cartes ; aperçu et totaux recalculés à chaque choix ; correspondance gardée comme modèle */
   function assistantImport(feuilles, nomFichier) {
+    const partage = feuilles.find(F => F.nom === 'Lignes') && feuilles.some(F => /^Clés d.imputation$/.test(F.nom)); if (partage) feuilles = feuilles.filter(F => F.nom === 'Lignes');   // export « à partager » : ses feuilles répètent les mêmes montants
     const sig = F => F.lignes[C.detecterEntete(F.lignes)] ? F.lignes[C.detecterEntete(F.lignes)].map(h => String(h).trim().toLowerCase()).join('|') : '';
     const F0 = feuilles.find(F => C.detecterEntete(F.lignes) >= 0) || feuilles[0];
     const h0 = Math.max(0, C.detecterEntete(F0.lignes));
@@ -4659,11 +4771,12 @@ window.CB_TUTO = function (APP) {
     const map = Object.assign({}, C.proposerCorrespondance(entete), modele ? modele.map : {});
     const opts = j => '<option value="">— aucune —</option>' + entete.map((h, k) => '<option value="' + k + '"' + (j === k ? ' selected' : '') + '>' + esc(String(h || '(colonne ' + (k + 1) + ')').slice(0, 40)) + '</option>').join('');
     const t = tiroir('Importer : vérifier les colonnes',
+      (partage ? '<div class="warnbox"><b>Ce classeur a été fait pour être lu.</b> Les propositions, les ajustements et les dépenses notées n’en reviendront pas. Pour tout reprendre, ouvrir le classeur fait avec « Enregistrer ».</div>' : '') +
       (modele ? '<div class="ok"><b>Modèle reconnu</b> (' + esc(modele.nom || nomFichier) + ', ' + esc(modele.le || '') + ') : les colonnes sont réglées comme la dernière fois.</div>' : '<p>L’outil a reconnu les colonnes de <b>' + esc(nomFichier) + '</b>. Vérifiez chaque choix (ligne d’en-tête : n° ' + (h0 + 1) + (F0.nom ? ', feuille « ' + esc(F0.nom) + ' »' : '') + ').</p>') +
       (feuilles.length > 1 ? '<fieldset class="gimp"><legend>Feuilles à importer</legend>' + feuilles.map((F, k) => '<label><input type="checkbox" class="g-f" value="' + k + '"' + (C.detecterEntete(F.lignes) >= 0 ? ' checked' : '') + '> ' + esc(F.nom || 'Feuille ' + (k + 1)) + ' <span class="cell-small">(' + F.lignes.length + ' lignes)</span></label>').join('') + '</fieldset>' : '') +
       '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(GEN && ch.id === 'dm' ? 'Décision modificative ou budget supplémentaire' : ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
       '<div class="gimp-grille"><label>Exercice (année du budget)<input type="number" id="g-annee" min="2000" max="2100" value="' + esc(map.$annee || new Date().getFullYear()) + '"></label>' +
-      '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((modele && modele.nom) || (GEN && OFF ? OFF.nom : '')) + '" placeholder="ex. Commune de …, budget principal"></label></div>' +
+      '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((GEN && EX && !EX.demo && EX.collectivite) || (GEN && OFF && OFF.nom) || (modele && modele.nom) || '') + '" required placeholder="ex. Commune de …, budget principal"></label></div>' + (GEN && EX && !EX.demo ? '<p class="cell-small">À l’écran : <b>' + esc(quelBudget(EX)) + '</b>. Même nom et même année : il est mis à jour, ses saisies restent. Sinon, un autre budget s’ouvre à part.</p>' : '') +
       '<fieldset class="gimp"><legend>Cartes en haut de l’écran</legend>' +
         '<label><input type="radio" name="g-reg" value="fonction"> une par <b>fonction</b> (enseignement, voirie…)</label>' +
         '<label><input type="radio" name="g-reg" value="service"> une par <b>service ou opération</b></label>' +
@@ -4702,7 +4815,8 @@ window.CB_TUTO = function (APP) {
     t.querySelector('#g-annuler').addEventListener('click', fermer);
     t.querySelector('#g-go').addEventListener('click', () => {
       if (!dernier) return;
-      const { ex, c } = dernier;
+      const { ex, c } = dernier, champ = t.querySelector('#g-nom');
+      if (GEN && !c.nom) { champ.setAttribute('aria-invalid', 'true'); champ.focus(); toast('Donner un nom à ce budget : il évite de mélanger deux collectivités.'); return; }
       const md = lire('modeles', {}); md[cle] = { map: c.m, reg: c.reg, nom: c.nom, le: new Date().toLocaleDateString('fr-FR') }; ecrire('modeles', md);
       try { finirImport(ex, c.reg, c.nom, nomFichier); } catch (e) { toast(e.message); }
     });
@@ -5750,24 +5864,13 @@ window.CB_TUTO = function (APP) {
     });
   }
 
-  function exporterXlsx() {
-    const L = lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
-    const filtres = [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
-    const tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
+  function detailExcel(L) {
+    const eu = c => c == null ? null : Math.round(c) / 100, tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
       'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
     const AN = ANNEE_SUIVIE();
     if (AN) tete.push('Besoin DM ' + Nn(), 'Voté après DM', 'Commentaire', 'Justification DM');
     else if (GEN) tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Ajustement ' + Nn(), 'Commentaire', 'Justification de l’ajustement');
     else tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Besoin DM', 'Commentaire', 'Justification DM');
-    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
-      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
-    const gras = [];
-    for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
-      const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
-      const ligne = (t, a, n) => AN ? [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re), a.vo ? Math.round(a.re / a.vo * 1000) / 10 : null, eu(a.dm), eu(a.vo + a.dm)] : [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re)].concat([a.n ? eu(a.es) : null, a.ecart == null ? null : eu(a.ecart), a.ecart == null || !a.base ? null : Math.round(a.ecart / a.base * 1000) / 10]);
-      for (const x of parTheme(Ls).sort((p, q) => p.t.lab.localeCompare(q.t.lab, 'fr'))) synth.push(ligne(x.t.lab, C.agreger(x.L, entries)[sens], x.L.length));
-      gras.push(synth.length); synth.push(ligne('Total', C.agreger(Ls, entries)[sens], Ls.length));
-    }
     const det = [tete];
     for (const l of L) for (const sens of ['D', 'R']) {
       if (!actif(l, sens) && !l.m[sens].pj && !l.m[sens].pr) continue;
@@ -5778,6 +5881,22 @@ window.CB_TUTO = function (APP) {
       if (AN) r.push(eu(dm), eu(m.vo + (dm || 0)), e.n || '', e.dmn || '');
       else r.push(eu(es), sa != null && m.npj && sa !== m.pj ? eu(sa - m.pj) : null, es == null ? null : eu(es - m.bp), eu(dm), e.n || '', e.dmn || '');
       det.push(r);
+    }
+    return det;
+  }
+  /* colonnes et lignes de la feuille « Lignes » ; dans la version collectivités, les colonnes jaunes se modifient dans Excel */
+  function exporterXlsx(complet) {
+    complet = complet === true; const L = complet ? LIG : lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' || complet ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
+    const filtres = complet ? '' : [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
+    const det = detailExcel(L), tete = det[0], AN = ANNEE_SUIVIE();
+    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
+      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
+    const gras = [];
+    for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
+      const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
+      const ligne = (t, a, n) => AN ? [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re), a.vo ? Math.round(a.re / a.vo * 1000) / 10 : null, eu(a.dm), eu(a.vo + a.dm)] : [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re)].concat([a.n ? eu(a.es) : null, a.ecart == null ? null : eu(a.ecart), a.ecart == null || !a.base ? null : Math.round(a.ecart / a.base * 1000) / 10]);
+      for (const x of parTheme(Ls).sort((p, q) => p.t.lab.localeCompare(q.t.lab, 'fr'))) synth.push(ligne(x.t.lab, C.agreger(x.L, entries)[sens], x.L.length));
+      gras.push(synth.length); synth.push(ligne('Total', C.agreger(Ls, entries)[sens], Ls.length));
     }
     const parCle = new Map(EX.lignes.map(x => [x.cle, x]));
     const cles = [['Clé', GEN ? 'Carte' : 'Commission', 'Thématique', 'Ligne de l\'outil', 'Section', 'Sens', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', GEN ? 'Libellé du compte' : 'Libellé de l\'action', 'Nature', 'Libellé de la nature', 'Service', GEN ? 'Fonction' : 'Catégorie',
@@ -5792,14 +5911,14 @@ window.CB_TUTO = function (APP) {
       ].concat(VALID() ? [['Validation', VALID().texte.charAt(0).toUpperCase() + VALID().texte.slice(1)]] : []).concat([['Traçabilité', 'Produit avec ' + APP.nom + ' v' + APP.version + ' le ' + new Date().toLocaleDateString('fr-FR') + ' ; fichier local, aucune donnée transmise']]);
     const u = C.ecrireXlsx([
       { nom: 'Synthèse', lignes: synth, gras, largeurs: [11, 15, 40, 8, 14, 14, 14, 14, 16, 16, 14, 16, 14] },
-      { nom: 'Lignes', lignes: det, largeurs: [6, 14, 30, 60, 22, 8, 11, 8, 30].concat(Array(tete.length - 11).fill(14), [40, 40]) },
+      { nom: 'Lignes', lignes: det, jaunes: complet ? colonnesJaunes(tete).map(c => c.col) : null, jaunesTexte: complet ? colonnesJaunes(tete).filter(c => c.texte).map(c => c.col) : null, largeurs: [GEN ? 24 : 6, 14, 30, 60, 22, 8, 11, 8, GEN ? 10 : 30].concat(Array(tete.length - 11).fill(14), [40, 40]) },
       { nom: 'Clés d\'imputation', lignes: cles, largeurs: [10, 6, 30, 50, 14, 9, 8, 11, 34, 9, 34, 8, 8].concat(Array(cles[0].length - 13).fill(14)) },
-      { nom: 'Lisez-moi', lignes: lisez, largeurs: [16, 110] }], { titre: APP.nom + ' — ' + perim, auteur: APP.nom + ' v' + APP.version });
-    const nom = (GEN ? 'budget-' + (slug(EX.collectivite) || 'collectivite') + '-' + (S.com === 'all' ? 'tout-le-budget' : slug(comNom(S.com))) : APP.id + '-' + (S.com === 'all' ? 'departement' : 'commission-' + S.com)) + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+      { nom: 'Lisez-moi', lignes: lisez.concat(complet ? lisezReprise() : GEN ? [['Usage', 'Classeur à lire et à partager. Pour reprendre le travail dans l’outil, ouvrir le fichier fait avec le bouton « Enregistrer ».']] : []), largeurs: [16, 110] }].concat(complet ? [{ nom: DOS.FEUILLE, lignes: DOS.ecrireReprise(JSON.stringify(objetSauvegarde())), largeurs: [70], cachee: true }] : []), { titre: APP.nom + ' — ' + perim, auteur: APP.nom + ' v' + APP.version });
+    const nom = complet ? nomClasseur() : (GEN ? 'a-partager-' + (slug(EX.collectivite) || 'collectivite') + '-' + EX.N + '-' + (S.com === 'all' ? 'tout-le-budget' : slug(comNom(S.com))) : APP.id + '-' + (S.com === 'all' ? 'departement' : 'commission-' + S.com)) + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
     const blob = new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    toast('Fichier Excel enregistré dans les téléchargements : ' + nom);
+    toast((complet ? 'Travail enregistré dans les téléchargements : ' : 'Fichier Excel enregistré dans les téléchargements : ') + nom); return nom;
   }
 
   /* =====================================================================================================================
@@ -6033,7 +6152,7 @@ window.CB_TUTO = function (APP) {
     $('#app').innerHTML = // nosec : texte fixe
       '<section class="mer" aria-labelledby="t-acc" data-novocab><canvas id="mer" aria-hidden="true"></canvas><div class="mer-bulle" id="mer-bulle" aria-hidden="true" hidden></div>' +
       '<div class="mer-haut"><h2 id="t-acc">Le budget <span class="ins">tient-il</span> jusqu’en décembre&nbsp;?</h2>' +
-        '<div class="mer-cherche"><label for="c-coll">Commune, intercommunalité ou syndicat</label>' + champColl('c-coll', 'Nom ou code postal') + '</div></div>' +
+        '<div class="mer-cherche"><label for="c-coll">Commune, intercommunalité ou syndicat</label>' + champColl('c-coll', 'Nom ou code postal') + (dossiers().length ? '<p class="mer-gardes"><span>Reprendre</span> ' + dossiers().slice(0, 3).map(d => '<button type="button" data-ouvre="' + esc(d.id) + '">' + esc((d.nom || 'Budget') + ' ' + d.N) + '</button>').join(' ') + (dossiers().length > 3 ? ' <button type="button" id="b-tous">Tous</button>' : '') + '</p>' : '') + '</div></div>' +
       '<p class="mer-dit" id="mer-dit"><b>Chaque point est une commune.</b> Ses comptes 2025 sont déjà là.</p>' +
       '<div class="mer-bas"><button type="button" class="mer-b fort" id="b-voir-demo"><b>Essayer avec une commune inventée</b><span>Rien à préparer</span></button>' +
         '<div class="mer-b" id="depot" data-tuto="import" tabindex="0" role="button" aria-label="Ouvrir un fichier de budget : cliquer pour le choisir, ou le glisser ici"><b>Ouvrir un fichier de budget</b><span>Excel, CSV, XML ou balance, à glisser ici</span></div>' +
@@ -6043,13 +6162,14 @@ window.CB_TUTO = function (APP) {
       '<input type="file" id="f-csv" accept=".csv,.txt,.xlsx,.xls,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
       '<section class="rive" data-novocab><div class="rive-g">' +
         (C.avisPlan(new Date().getFullYear()) ? '<p class="rive-avis" role="note">' + esc(C.avisPlan(new Date().getFullYear())) + '</p>' : '') +
-        '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. Le code est public, sous licence libre.</p>' +
+        '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. <button class="lien" type="button" id="b-donnees-acc">Où sont les données ?</button></p>' +
         '<h3>Quel fichier ouvrir ?</h3><ul><li><b>Un tableau Excel ou CSV</b> : le suivi habituel, ou l’export du logiciel financier. Chercher « situation budgétaire » ou « consommation des crédits ».</li>' +
         '<li><b>Le budget en XML</b> : celui transmis à la préfecture (TotEM ou logiciel).</li><li><b>Une balance de la DGFiP</b>. Celle de 2025 est déjà dans l’outil pour les communes, les intercommunalités et les syndicats.</li></ul>' +
         '<p>Aucun fichier ? <button class="lien" type="button" id="b-modele">Télécharger un modèle à remplir</button>, ou choisir la collectivité : ses lignes arrivent toutes seules.</p></div>' +
         '<div class="rive-d"><h3>Les calculs sont vérifiés</h3><p>' + (window.CB_BILAN ? nf0.format(window.CB_BILAN.recoupement['Frais de personnel'].compares) + ' budgets recoupés avec l’Observatoire des finances locales. ' : '') + 'Un contrôle au centime se relance d’un clic.</p><p><button class="lien" type="button" id="b-verif-acc">Vérifier l’outil</button></p>' +
         '<h3>D’autres essais</h3><p><button class="lien" type="button" id="b-voir-demo-cc">Une communauté de communes inventée</button></p></div></section>';
     const dp = $('#depot'), fi = $('#f-csv'); let carte = null;
+    brancherBudgets($('.mer'), ecranPlongee); $('#b-donnees-acc').addEventListener('click', tiroirDonnees); if ($('#b-tous')) $('#b-tous').addEventListener('click', tiroirBudgets);
     $('#b-voir-demo').addEventListener('click', chargerDemoCommune); $('#b-voir-demo-cc').addEventListener('click', chargerDemoCollectivite);
     $('#b-charg-acc').addEventListener('click', choisirSauvegarde); $('#b-verif-acc').addEventListener('click', tiroirVerifier); $('#b-si').addEventListener('click', () => aller('si'));
     $('#b-modele').addEventListener('click', () => telecharger('Modele_budget_a_remplir.csv', C.modeleSaisieCSV(new Date().getFullYear()), 'text/csv;charset=utf-8'));
@@ -6077,27 +6197,27 @@ window.CB_TUTO = function (APP) {
      L'EN-TÊTE : une ligne pour savoir où l'on est, une ligne de questions
      ========================================================================== */
   const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
-  const SOUS = () => [['dm', 'Ajuster ' + Nn(), 'onglet-dm'], ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']];
+  const SOUS = () => (EX.sansBudget ? [] : [['dm', 'Ajuster ' + Nn(), 'onglet-dm']]).concat([ ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']]);
   function enteteClair() {
     const nv = (v, t, on, tuto) => '<button type="button" data-v="' + v + '"' + (on ? ' aria-current="page"' : '') + ' data-tuto="' + (tuto || 'onglet-' + v) + '">' + t + '</button>';
     const nom = EX ? EX.collectivite || 'Budget' : OFF ? OFF.nom : 'Cycle budgétaire';
     const alerte = EX && CTRL && (CTRL.ecarts.length || CTRL.doublons.length || (EX.avertissements || []).length);
-    $('#head').innerHTML = '<div class="l1"><button type="button" class="logo" id="b-accueil" title="Changer de collectivité" aria-label="Changer de collectivité">' + LOGO + '</button><div class="qui"><span class="coll-n">' + esc(nom) + '</span>' +   // nosec : esc()
+    $('#head').innerHTML = '<div class="l1"><button type="button" class="logo" id="b-accueil" title="Changer de collectivité" aria-label="Changer de collectivité">' + LOGO + '</button><div class="qui">' + (EX && !EX.demo ? '<button type="button" class="coll-n" id="b-budgets" title="Changer de budget">' + esc(nom) + '</button>' : '<span class="coll-n">' + esc(nom) + '</span>') +   // nosec : esc()
       (EX && !EX.sansBudget ? '<span class="meta"><label>Budget <b>' + EX.N + '</b>, chiffres au <input type="date" id="i-date" value="' + esc(EX.dateArrete) + '"' + (EX.dateDevinee ? ' class="a-voir" aria-describedby="d-aide"' : '') + '></label>' + (EX.dateDevinee ? ' <b id="d-aide">date à confirmer</b>' : '') + '<span class="sr">' + EX.lignes.length + ' lignes retenues</span></span>' : EX ? '<span class="meta">Budget ' + Np() + ' à préparer, d’après les comptes ' + (EX.annees[0]) + '</span>' : '<span class="meta">Comptes officiels</span>') +
       (EX && EX.demo ? '<span class="demo-b">Exemple inventé</span>' : '') + '</div><span class="sp"></span>' +
       '<button class="btn" type="button" id="b-si-t"' + (S.vue === 'si' && EX || !EX && VUEX === 'si' ? ' aria-current="page"' : '') + ' data-tuto="si">Que faire si… ?</button>' +
       (EX ? '<span class="sauv" data-tuto="sauvegarde"><button class="btn pri" id="b-sauv">Enregistrer</button><span id="etat-sauv" class="etat-sauv"></span></span>' : '') +
       '<details class="menu" data-tuto="menu"><summary class="btn" aria-label="Autres actions">Plus' + (alerte ? ' <i class="pt" title="Un point à contrôler"></i>' : '') + '</summary><div class="menu-l">' +
-        '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-demo-raz">Tout effacer et recommencer</button>' : '') +
+        '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-changer">Changer de budget</button>' : '') + '<button type="button" id="b-donnees">Où sont les données ?</button>' +
         (EX ? '<hr><button type="button" id="b-ctrl">Contrôler le fichier' + (alerte ? ' : à voir' : '') + '</button><button type="button" id="b-vers">Versions gardées</button>' : '') + '<button type="button" id="b-verif">Vérifier l’outil</button>' + (OFF && window.CB_PAQUETS && window.CB_PAQUETS[OFF.dep] && window.CB_SOURCE ? '<button type="button" id="b-copie">Garder une copie hors ligne</button>' : '') + '</div></details></div>' +
       (EX ? '<nav class="questions tabs" aria-label="Écrans">' + NAV().filter(x => x[0] !== 'reperes' || OFF).map(([v, t, dans]) => nv(v, t, dans.includes(S.vue), v === 'dm' ? 'onglet-preparer' : null)).join('') + '</nav>' : '') +
       (EX && NAV()[3][2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
     const cl = (id, f) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = b.closest('details'); if (d) d.open = false; f(); }); };
-    document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v); }));
-    cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } tiroirChanger(); }); cl('#b-si-t', () => aller('si'));
+    document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
+    cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
     cl('#b-sauv', sauvegarder); cl('#b-charg', choisirSauvegarde); cl('#b-ctrl', tiroirControle); cl('#b-vers', tiroirVersions); cl('#b-verif', tiroirVerifier); cl('#b-copie', copieHorsLigne);
     cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
-    cl('#b-demo-raz', () => { if (!confirm(EX.demo ? 'Quitter l’exemple ? Les essais seront effacés.' : 'Tout effacer sur ce poste ? Le fichier « Enregistrer » permet de revenir en arrière, s’il a été fait.')) return; toutEffacer(); });
+    cl('#b-demo-raz', () => { if (!confirm('Quitter l’exemple ? Les essais seront effacés.')) return; quitterBudget(); }); cl('#b-changer', tiroirBudgets); cl('#b-budgets', tiroirBudgets); cl('#b-donnees', tiroirDonnees);
     const d = $('#i-date'); if (d) d.addEventListener('change', e => { const v = e.target.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; EX.dateArrete = v; EX.dateDevinee = false; EX.dateSource = 'saisie'; const st = lire('extraction', null); if (st) { st.dateArrete = v; st.dateDevinee = false; st.dateSource = 'saisie'; ecrire('extraction', st); } marquerModifie(); rendre(); toast('Chiffres au ' + jour(v) + '.'); });
     majEtatSauvegarde();
   }
@@ -6105,10 +6225,6 @@ window.CB_TUTO = function (APP) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $('.menu[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } } });
   const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5v21a9 9 0 0 0 9 9h6a9 9 0 0 0 9-9V5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 20q5-4 10 0t10 0v6a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z" fill="#2f9cbe"/></svg>';
   function toutEffacer() { try { Object.keys(localStorage).filter(k => k.startsWith(NS)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ } location.reload(); }
-  function tiroirChanger() {
-    const t = tiroir('Changer de collectivité', '<p>Le travail en cours sur « ' + esc(EX.collectivite || 'ce budget') + ' » quittera l’écran. Pour le retrouver, l’enregistrer d’abord dans un fichier.</p><p><button class="btn pri" type="button" id="ch-s">Enregistrer</button> <button class="btn" type="button" id="ch-x">Changer sans enregistrer</button></p>');
-    t.querySelector('#ch-s').addEventListener('click', sauvegarder); t.querySelector('#ch-x').addEventListener('click', toutEffacer);
-  }
   /* la page en un seul fichier, avec les comptes du département : pour travailler sans internet */
   function copieHorsLigne() {
     const p = window.CB_PAQUETS[OFF.dep], src = window.CB_SOURCE; if (!p || !src) { toast('Copie impossible depuis cette page.'); return; }
@@ -6132,7 +6248,7 @@ window.CB_TUTO = function (APP) {
     const dots = DOT.map(([c, n]) => [n, o.dotations[c]]).filter(x => x[1] && Object.values(x[1]).some(Boolean));
     const fi = o.fiscalite, FI = { TFPB: 'Foncier bâti', TFPNB: 'Foncier non bâti', CFE: 'Cotisation foncière des entreprises' };
     return '<main class="page reperes" data-novocab><div class="rep-t"><h2>' + esc(o.nom) + '</h2><p class="rep-s">' + (o.pop ? nf0.format(o.pop) + ' habitants, ' : TYPES[o.type] + ', ') + esc(nomDep(o.dep)) + '</p></div><p class="grande">' + phrase + '</p>' +
-      (EX ? '' : '<div class="suite"><h3>Et maintenant ?</h3><div class="suite-l"><button type="button" class="gros" id="r-fichier"><b>Suivre le budget en cours</b><span>Ouvrir l’export du logiciel financier. Le réalisé ' + an + ' s’ajoute tout seul.</span></button><button type="button" class="gros" id="r-preparer"><b>Préparer le budget ' + (anneeSuivante()) + '</b><span>Sans fichier : les lignes viennent des comptes ' + an + '.</span></button></div></div>') +
+      (EX ? '' : '<div class="suite"><h3>Et maintenant ?</h3><div class="suite-l"><button type="button" class="gros" id="r-fichier"><b>Suivre le budget en cours</b><span>Ouvrir l’export du logiciel financier. Le réalisé ' + an + ' s’ajoute tout seul.</span></button><button type="button" class="gros" id="r-preparer"><b>Préparer le budget ' + (anneeSuivante()) + '</b><span>Sans fichier : les lignes viennent des comptes ' + an + '.</span></button></div><p class="lg">Budget ' + anneeSuivante() + ' déjà voté ? Ouvrir son fichier pour l’ajuster, ou <button type="button" class="lien" id="r-preparer2">préparer le budget ' + (anneeSuivante() + 1) + '</button>.</p></div>') +
       (r.serie.length > 1 ? '<section class="rives"><h3>Ce qui entre, ce qui sort, ce qui reste</h3><p class="lg">Fonctionnement, en euros. L’eau entre les deux rives, c’est l’épargne : de quoi rembourser la dette et investir.</p>' + rives(r.serie) + '</section>' : '') +
       '<div class="deux">' + (bandes ? '<section><h3>Par habitant, face aux communes de même taille</h3><p class="lg"><i class="med"></i> médiane des ' + nf0.format(md.n) + ' communes de ' + taille + '. <i class="moi"></i> ' + esc(o.nom) + '.</p><ul class="bandes">' + bandes + '</ul></section>' : '') +
       '<section>' + (r.dette != null ? '<h3>La dette</h3><p>' + (r.dette > 0 ? eu(r.dette) + ' à rembourser fin ' + an + '. ' : '') + detteT + '</p>' : '') +
@@ -6141,7 +6257,7 @@ window.CB_TUTO = function (APP) {
       '<details class="detail"><summary>Les ' + o.lignes.length + ' comptes de ' + an + ', un par un</summary>' + tableComptes(o) + '</details>' +
       '<p class="src">Sources : balances comptables ' + an + ' de la DGFiP (budget principal, opérations réelles) ; comptes, dotations et fiscalité de l’Observatoire des finances et de la gestion publique locales (OFGL). Licence ouverte 2.0. Données lues le ' + jour(o.lu) + ', arrondies à l’euro.' + (/^M57/.test(o.nomen || '') ? '' : ' Comptes tenus en ' + esc(o.nomen || 'nomenclature inconnue') + ' : chapitres rangés par approximation selon la M57.') + '</p></main>';
   }
-  const anneeSuivante = () => { const d = new Date(); return d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear(); };   // dès septembre, on prépare l'année d'après
+  const anneeSuivante = () => DOS.anneeAPreparer(new Date().toLocaleDateString('sv-SE'), K.limiteVote);   // RG-80 : jusqu'à la date limite, le budget de l'année ; ensuite, celui d'après
   function tableComptes(o) {
     let h = ''; for (const [S, sec, t] of [['D', 'fonctionnement', 'Dépenses de fonctionnement'], ['R', 'fonctionnement', 'Recettes de fonctionnement'], ['D', 'investissement', 'Dépenses d’investissement'], ['R', 'investissement', 'Recettes d’investissement']]) {
       const L = o.lignes.filter(l => l.sens === S && l.sec === sec).sort((a, b) => b.re - a.re); if (!L.length) continue;
@@ -6160,8 +6276,9 @@ window.CB_TUTO = function (APP) {
   function brancherReperes() {
     const f = $('#r-fichier'), p = $('#r-preparer');
     if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
-    if (p) p.addEventListener('click', () => { const N = anneeSuivante() - 1, ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
-      ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; entries = {}; versions = []; S.com = 'all'; S.vue = 'bp'; S.sec = 'all'; S.sens = 'D'; prefs(); finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an); S.vue = 'bp'; prefs(); rendre(); });
+    const preparer = N => { const ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
+      ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an, () => { S.vue = 'bp'; prefs(); rendre(); }); };
+    if (p) { p.addEventListener('click', () => preparer(anneeSuivante() - 1)); $('#r-preparer2').addEventListener('click', () => preparer(anneeSuivante())); }
   }
   /* un fichier est ouvert et la collectivité est connue : le réalisé officiel de l'année d'avant s'ajoute */
   function joindreOfficiel(ex) {
@@ -6376,7 +6493,7 @@ window.CB_TUTO = function (APP) {
   const NOM_COMMUNE = 'Valmorin-sur-Test';
   function chargerDemoCommune() {
     try {
-      const d = new Date(), N = d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, txt = window.CB_DEMO_COMMUNE.csv.replace(/\{N([+-]\d)?\}/g, (m, k) => N + (+k || 0));
+      const d = new Date(), N = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(), txt = window.CB_DEMO_COMMUNE.csv.replace(/\{N([+-]\d)?\}/g, (m, k) => N + (+k || 0));
       const rows = C.lireCSV(txt), ex = C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan: PLAN, regroupement: 'fonction', nom: NOM_COMMUNE, date: N + '-11-30', annee: N, fichier: 'exemple' });
       ex.demo = true; ex.typeColl = 'commune'; entries = {}; versions = []; OFF = null; CLES_CLAIR.forEach(oublier); S.vue = 'point'; S.com = 'all'; S.sens = 'D'; S.sec = 'all'; S.dep = null; prefs();
       finirImport(ex, 'fonction', NOM_COMMUNE, 'commune inventée'); $('#toast').classList.remove('on'); ecrire('modifie', false); majEtatSauvegarde();
@@ -6392,6 +6509,159 @@ window.CB_TUTO = function (APP) {
     document.body.classList.remove('replie'); $('#app').innerHTML = VUES[v][0]();   // nosec : vues construites avec esc()
     document.querySelectorAll('#app [data-va]:not([data-al])').forEach(b => b.addEventListener('click', () => aller(b.dataset.va)));
     VUES[v][1](); return true;
+  }
+
+  /* ==========================================================================
+     BUDGETS SÉPARÉS, FICHIER À GARDER, RAPPEL (RG-77 à RG-80)
+     Un budget = une collectivité et une année. Un seul est à l'écran ; les autres sont mis de côté sur le poste, entiers.
+     ========================================================================== */
+  const DOS = window.Dossiers;
+  const CLES_ACTIF = ['extraction', 'reference', 'reglages', 'saisie', 'versions', 'prefs', 'rapports', 'modifie', 'derniereSauvegarde'];
+  const dossiers = () => lire('dossiers', []);
+  let DEMANDE = null, MIS = null;                                          // réponse déjà donnée ; dernier budget mis de côté
+  const quelBudget = x => (x.collectivite || 'Budget sans nom') + ' ' + x.N;
+  function viderActif() {
+    CLES_ACTIF.concat(CLES_CLAIR).forEach(oublier); entries = {}; versions = []; EX = null; REF = null; OFF = null; LIG = []; VUEX = null;
+    Object.assign(S, { com: 'all', svc: 'all', dir: 'all', sec: 'all', sens: 'D', ids: null, dep: null, q: '', alertes: false, plies: [] }); RAP = { n: 0, depuis: 0, tu: 0 }; majRappel();
+  }
+  function mettreDeCote() {                                                // vrai si le budget à l'écran est en sûreté sur le poste
+    if (!EX || EX.demo) return true;
+    const o = Object.assign(objetSauvegarde(), { cote: { d: lire('derniereSauvegarde', null), m: lire('modifie', false) } }), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if (!ecrire('d:' + id, o) || !ecrire('dossiers', [{ id, nom: EX.collectivite || '', N: EX.N, maj: o.enregistre, saisies: Object.keys(entries).length + lire('notees', []).length, d: o.cote.d, m: o.cote.m }].concat(dossiers()))) {
+      oublier('d:' + id);
+      const t = tiroir('Ce navigateur est plein', '<p>Le budget « ' + esc(quelBudget(EX)) + ' » ne peut pas être gardé sur ce poste en plus des autres.</p><p>L’enregistrer dans un fichier, puis retirer un budget de la liste.</p><p><button class="btn pri" type="button" id="pl-s">Enregistrer</button> <button class="btn" type="button" id="pl-l">Voir les budgets</button></p>');
+      t.querySelector('#pl-s').addEventListener('click', sauvegarder); t.querySelector('#pl-l').addEventListener('click', tiroirBudgets); return false;
+    }
+    MIS = quelBudget(EX); return true;
+  }
+  /* la mémoire du navigateur refuse d'écrire : le dire tout de suite, le travail à l'écran n'est plus gardé */
+  let PLEIN = 0;
+  function navigateurPlein() {
+    if (Date.now() - PLEIN < 6e4) return; PLEIN = Date.now();
+    setTimeout(() => { const t = tiroir('Ce navigateur ne garde plus le travail', '<p>Sa mémoire est pleine, ou bloquée par un réglage. Le travail reste à l’écran, mais il sera perdu en fermant la page.</p><p><button class="btn pri" type="button" id="np-s">Enregistrer dans un fichier</button> <button class="btn" type="button" id="np-l">Retirer un ancien budget</button></p>');
+      t.querySelector('#np-s').addEventListener('click', sauvegarder); t.querySelector('#np-l').addEventListener('click', tiroirBudgets); }, 400);
+  }
+  const annonceDossier = () => { const m = MIS; MIS = null; return m ? ' « ' + m + ' » reste gardé sur ce poste.' : ''; };
+  function retirerDossier(id) { oublier('d:' + id); ecrire('dossiers', dossiers().filter(d => d.id !== id)); }
+  /* le contenu d'un budget mis de côté redevient le budget à l'écran */
+  function reprendreDossier(id) {
+    const o = lire('d:' + id, null); if (!o) { retirerDossier(id); toast('Ce budget n’est plus sur ce poste.'); return false; }
+    if (EX && !EX.demo && !mettreDeCote()) return false;
+    viderActif(); restaurer(JSON.stringify(o)); if (o.cote) { ecrire('derniereSauvegarde', o.cote.d); ecrire('modifie', o.cote.m); majEtatSauvegarde(); }
+    retirerDossier(id); MIS = null; return true;
+  }
+  const jumeau = x => dossiers().find(d => DOS.relation({ collectivite: d.nom, N: d.N }, x) === 'meme');
+  /* avant de rouvrir un fichier enregistré */
+  function avantOuverture(x) {
+    if (!EX) return true; if (EX.demo) { viderActif(); return true; }
+    if (DOS.relation(EX, x) === 'meme') return true;
+    if (!mettreDeCote()) return false; viderActif(); return true;
+  }
+  /* le budget voté au départ ne change pas dans l'année : un total très différent signale un autre budget sous le même nom */
+  function ressemble(a, b) {
+    const t = x => x.lignes.reduce((s, l) => s + (l.sens === 'D' ? Math.abs(l.bp || l.vo || 0) : 0), 0), x = t(a), y = t(b);
+    return !x || !y || a.sansBudget || b.sansBudget || Math.abs(x - y) <= .25 * Math.max(x, y);
+  }
+  function aiguiller(ex, relance) {
+    if (DEMANDE) { DEMANDE = null; return true; }
+    if (ex.demo) { if (EX && !EX.demo && !mettreDeCote()) return false; if (EX) viderActif(); return true; }
+    const garder = OFF && DOS.nomNet(OFF.nom) === DOS.nomNet(ex.collectivite) ? OFF : null, ouvrir = () => {
+      if (EX && !mettreDeCote()) return false;
+      const vue = S.vue; viderActif(); S.vue = vue; const j = jumeau(ex);
+      if (j && ex.sansBudget) { reprendreDossier(j.id); toast('« ' + quelBudget(ex) + ' » était déjà gardé sur ce poste : le voici.'); return false; }
+      if (j) { const mis = MIS; if (!reprendreDossier(j.id)) return false; MIS = mis; }                                 // le nouvel export met à jour ce budget-là
+      else if (garder) retenir(garder);
+      return true;
+    };
+    if (!EX || EX.demo) return ouvrir();
+    const r = DOS.relation(EX, ex), pareil = r === 'meme' && ressemble(EX, ex);
+    if (pareil && !(ex.sansBudget && !EX.sansBudget)) return true;
+    if (pareil) return false;
+    if (r === 'annee' || r === 'autre' && jumeau(ex)) return ouvrir();       // déjà connu sur ce poste : pas de question
+    const t = tiroir('Est-ce le même budget ?', '<p>À l’écran : <b>' + esc(quelBudget(EX)) + '</b>.<br>Fichier ouvert : <b>' + esc(quelBudget(ex)) + '</b>.</p>' +
+      (r === 'meme' ? '<p>Le nom est le même, mais le total voté est très différent.</p><p><label for="q-nom">Nom de l’autre budget</label><br><input id="q-nom" type="text" style="width:100%" value="' + esc(ex.collectivite) + ', "></p>' : '') +
+      '<p class="q-choix"><button class="btn pri" type="button" id="q-autre">C’est un autre budget</button> <span class="cell-small">Il s’ouvre à part. L’autre reste gardé, avec ses saisies.</span></p>' +
+      '<p class="q-choix"><button class="btn" type="button" id="q-meme">C’est le même, à mettre à jour</button> <span class="cell-small">Les saisies restent. Les chiffres viennent du nouveau fichier.</span></p>');
+    t.querySelector('#q-autre').addEventListener('click', () => {
+      const n = t.querySelector('#q-nom'); if (n) { const v = n.value.replace(/[\s,]+$/, '').trim(); if (!v || DOS.relation(EX, { collectivite: v, N: ex.N }) === 'meme') { n.focus(); toast('Donner un nom différent, par exemple « ' + ex.collectivite + ', eau ».'); return; } ex.collectivite = v; }
+      fermer(); if (ouvrir()) { DEMANDE = 'autre'; relance(); }
+    });
+    t.querySelector('#q-meme').addEventListener('click', () => { ex.collectivite = EX.collectivite; ex.N = EX.N; fermer(); DEMANDE = 'meme'; relance(); });
+    return false;
+  }
+
+  /* ---------- le classeur « Enregistrer » : lisible dans Excel, rechargeable dans l'outil ---------- */
+  const deuxCh = n => String(n).padStart(2, '0');
+  function nomClasseur() { const h = new Date(); return 'Budget_' + (EX.collectivite || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50) + '_' + EX.N + '_' + h.getFullYear() + '-' + deuxCh(h.getMonth() + 1) + '-' + deuxCh(h.getDate()) + '_' + deuxCh(h.getHours()) + 'h' + deuxCh(h.getMinutes()) + '.xlsx'; }
+  function colonnesJaunes(tete) { return [[libBP(), 'p'], ['Ajustement ' + Nn(), 'a'], ['Commentaire', 'n', 1], ['Justification de l’ajustement', 'dmn', 1]].map(([t, champ, texte]) => ({ col: tete.indexOf(t), champ, texte: !!texte })).filter(c => c.col >= 0); }
+  const lisezReprise = () => [['Reprendre', 'ouvrir ce classeur dans l’outil : lignes, saisies, dépenses notées et versions reviennent'], ['À modifier', 'dans la feuille « Lignes », seulement les colonnes jaunes ; l’outil montre les changements et demande avant de les reprendre'],
+    ['À ranger', 'dans le dossier partagé de la collectivité, celui qui est sauvegardé'], ['Attention', 'classeur non chiffré ; une feuille masquée, « Reprise », contient le travail complet. Pour diffuser des chiffres, utiliser « Documents », « Toutes les lignes dans Excel »']];
+  function enregistrerClasseur() {
+    if (!EX) { toast('Rien à enregistrer pour l’instant.'); return; }
+    exporterXlsx(true); ecrire('derniereSauvegarde', new Date().toISOString()); ecrire('modifie', false); RAP = { n: 0, depuis: 0, tu: 0 }; majRappel(); majEtatSauvegarde();
+  }
+  const estExportCSV = F => { const h = (F && F.lignes[0] || []).map(x => String(x || '').replace(/^\ufeff/, '')); return h[0] === 'Carte' && h.includes('Clés') && h.includes('Engagé dép.'); };
+  /* des montants ont été changés dans Excel : les montrer, puis demander */
+  function relireExcel(feuilles) {
+    const F = feuilles.find(f => f.nom === 'Lignes'); if (!F || !EX) return;
+    const attendu = detailExcel(LIG), J = colonnesJaunes(attendu[0]), R = DOS.comparer(attendu, F.lignes, J, v => /^-?\d+(\.\d+)?(e[-+]?\d+)?$/i.test(v) ? Number(v) : C.nombre(v));
+    const reste = (R.ignores ? '<p class="cell-small">' + R.ignores + ' autre(s) case(s) changée(s) hors des colonnes jaunes : non reprises. Le voté, l’engagé et le réalisé viennent de l’export du logiciel financier.</p>' : '') + (R.inconnues ? '<p class="cell-small">' + R.inconnues + ' ligne(s) ajoutée(s) dans Excel : non reprises.</p>' : '');
+    if (!R.changes.length) { if (reste) tiroir('Classeur modifié dans Excel', '<p>Le travail est rouvert tel qu’il a été enregistré.</p>' + reste); return; }
+    const v = (c, x) => x == null || x === '' ? 'vide' : typeof x === 'number' ? E(Math.round(x * 100)) : '« ' + esc(String(x).slice(0, 60)) + ' »';
+    const t = tiroir('Changements faits dans Excel', '<p><b>' + R.changes.length + ' case(s)</b> modifiée(s) depuis l’enregistrement.</p><table class="simple"><thead><tr><th scope="col">Ligne</th><th scope="col">Avant</th><th scope="col">Dans Excel</th></tr></thead><tbody>' +
+      R.changes.slice(0, 40).map(c => '<tr><th scope="row">' + esc(c.ligne) + '<br><span class="cell-small">' + esc(c.titre) + '</span></th><td>' + v(c, c.avant) + '</td><td><b>' + v(c, c.apres) + '</b></td></tr>').join('') + '</tbody></table>' + (R.changes.length > 40 ? '<p class="cell-small">et ' + (R.changes.length - 40) + ' autre(s)</p>' : '') + reste +
+      '<p><button class="btn pri" type="button" id="x-oui">Reprendre ces changements</button> <button class="btn" type="button" id="x-non">Garder les valeurs d’avant</button></p>');
+    t.querySelector('#x-non').addEventListener('click', fermer);
+    t.querySelector('#x-oui').addEventListener('click', () => {
+      versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant reprise des changements faits dans Excel', kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) });
+      let n = 0, non = 0;
+      for (const c of R.changes) {
+        const l = LIG.find(x => x.cles.join(' ') === c.cles); if (!l || (l.details && l.details.length && (c.champ === 'p' || c.champ === 'a'))) { non++; continue; }
+        const k = c.champ === 'p' ? (c.sens === 'D' ? 'd' : 'r') : c.champ === 'a' ? (c.sens === 'D' ? 'dmd' : 'dmr') : c.champ, e = Object.assign({}, entries[l.id]);
+        if (c.apres == null || c.apres === '') delete e[k]; else e[k] = typeof c.apres === 'string' ? c.apres.slice(0, 2000) : c.apres;
+        if (Object.keys(e).length) entries[l.id] = e; else delete entries[l.id]; n++;
+      }
+      enregistrer(); fermer(); charger(EX, REG); toast(n + ' changement(s) repris' + (non ? ', ' + non + ' à refaire à la main (lignes regroupées)' : '') + '. Le travail d’avant est dans « Versions gardées ».');
+    });
+  }
+
+  /* ---------- RG-79 : rappel discret quand le travail n'est que dans le navigateur ---------- */
+  let RAP = { n: 0, depuis: 0, tu: 0 };
+  function rappelGeste() { if (!EX || EX.demo) return; RAP.n++; RAP.depuis = RAP.depuis || Date.now(); majRappel(); }
+  function majRappel() {
+    let z = document.getElementById('rappel'); const oui = EX && !EX.demo && lire('modifie', false) && DOS.doitRappeler(RAP, Date.now());
+    if (!oui) { if (z) z.remove(); return; } if (z) return;
+    z = document.createElement('div'); z.id = 'rappel'; z.setAttribute('role', 'status'); z.setAttribute('data-novocab', '');
+    z.innerHTML = '<p><b>Le travail n’est que dans ce navigateur.</b> Un fichier le met à l’abri.</p><button class="btn pri" type="button">Enregistrer</button> <button class="btn" type="button">Plus tard</button>';   // nosec : texte fixe
+    document.body.appendChild(z); const [a, b] = z.querySelectorAll('button'); a.addEventListener('click', sauvegarder); b.addEventListener('click', () => { RAP.tu = Date.now() + DOS.RAPPEL.repos * 6e4; majRappel(); });
+  }
+  if (GEN) setInterval(majRappel, 6e4);
+
+  /* ---------- les budgets gardés, et où sont les données ---------- */
+  const quand = d => d ? new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const etatFichier = (d, m) => !d ? '<b class="a-faire">jamais enregistré dans un fichier</b>' : m ? '<b class="a-faire">modifié depuis le fichier du ' + quand(d) + '</b>' : 'fichier du ' + quand(d);
+  function listeBudgets(retirer) {
+    const D = dossiers(), ici = EX && !EX.demo ? '<li class="ici"><div><b>' + esc(quelBudget(EX)) + '</b><span>À l’écran, ' + etatFichier(lire('derniereSauvegarde', null), lire('modifie', false)) + '</span></div></li>' : '';
+    return !ici && !D.length ? '<p>Aucun budget gardé sur ce poste.</p>' : '<ul class="budgets">' + ici + D.map(d => '<li><div><b>' + esc((d.nom || 'Budget sans nom') + ' ' + d.N) + '</b><span>' + (d.saisies ? d.saisies + ' saisie(s), ' : '') + etatFichier(d.d, d.m) + '</span></div><button class="btn" type="button" data-ouvre="' + esc(d.id) + '">Ouvrir</button>' + (retirer ? '<button class="btn" type="button" data-retire="' + esc(d.id) + '" aria-label="Retirer ' + esc(d.nom + ' ' + d.N) + ' de ce poste">Retirer</button>' : '') + '</li>').join('') + '</ul>';
+  }
+  function brancherBudgets(t, refaire) {
+    t.querySelectorAll('[data-ouvre]').forEach(b => b.addEventListener('click', () => { fermer(); reprendreDossier(b.dataset.ouvre); }));
+    t.querySelectorAll('[data-retire]').forEach(b => b.addEventListener('click', () => { const d = dossiers().find(x => x.id === b.dataset.retire); if (d && confirm('Retirer « ' + (d.nom || 'Budget') + ' ' + d.N + ' » de ce poste ?' + (!d.d || d.m ? '\nAttention : son travail n’est pas entièrement enregistré dans un fichier. Il sera perdu.' : ''))) { retirerDossier(d.id); refaire(); } }));
+  }
+  function tiroirBudgets() {
+    const t = tiroir('Les budgets de ce poste', '<p>Un budget, c’est une collectivité et une année. Chacun garde ses saisies à part.</p>' + listeBudgets(true) + '<p><button class="btn pri" type="button" id="bu-autre">Ouvrir un autre budget</button></p>');
+    brancherBudgets(t, tiroirBudgets); t.querySelector('#bu-autre').addEventListener('click', quitterBudget);
+  }
+  function quitterBudget() { if (EX && !EX.demo && !mettreDeCote()) return; fermer(); viderActif(); MIS = null; ecranPlongee(); window.scrollTo(0, 0); }
+  function tiroirDonnees() {
+    const t = tiroir('Où sont les données ?', '<h3>Dans ce navigateur : un brouillon</h3><p>Il permet de fermer la page et de revenir. Il disparaît si l’historique est effacé ou si le poste est changé.</p>' + listeBudgets(true) +
+      '<h3>Dans le fichier « Enregistrer » : l’original</h3><p>Un classeur Excel. Il se lit sans l’outil et se rouvre dans l’outil. Le ranger dans le dossier partagé de la collectivité, celui qui est sauvegardé chaque jour.</p>' +
+      '<h3>Nulle part ailleurs</h3><p>Rien n’est envoyé. En contrepartie, personne ne peut retrouver un travail perdu.</p>' +
+      '<h3>À surveiller</h3><ul><li>Le classeur n’est pas chiffré. Un libellé peut contenir le nom d’une personne : le retirer avant de partager.</li><li>Sur un poste partagé, les budgets de ce navigateur sont visibles par ceux qui utilisent la même session.</li></ul>' +
+      '<h3>Une fois par an</h3><p>Archiver ensemble le dernier classeur et une copie de l’outil. Les deux s’ouvriront encore, même si ce site change.</p>' +
+      '<p>' + (EX && !EX.demo ? '<button class="btn pri" type="button" id="do-s">Enregistrer maintenant</button> ' : '') + '<button class="btn" type="button" id="do-x">Tout effacer de ce poste</button></p>');
+    brancherBudgets(t, tiroirDonnees); const s = t.querySelector('#do-s'); if (s) s.addEventListener('click', sauvegarder);
+    t.querySelector('#do-x').addEventListener('click', () => { if (confirm('Effacer tous les budgets gardés dans ce navigateur ? Les fichiers déjà enregistrés ne sont pas touchés.')) toutEffacer(); });
   }
 
   window.CB = { rendre, etat: () => ({ S, n: LIG.length, ctrl: CTRL }), importerTexte: (t, nom) => { const ex = C.lireExtraction(t, nom); /* lecture : marquée par lireExtraction */ if (!ex.dateArrete) ex.dateArrete = new Date().toISOString().slice(0, 10); ecrire('extraction', Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })); charger(Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })); } };

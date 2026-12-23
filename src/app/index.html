@@ -73,7 +73,7 @@ window.CB_TUTO_GENERIQUE = function (APP) {
   return {
     appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
     referent: 'à désigner', suppleant: 'à désigner', dateVersion: '__DATE__', peremptionMois: 6,
-    confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le fichier enregistré (.json) permet de reprendre le travail ailleurs.',
+    confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le classeur Excel fait avec « Enregistrer » permet de reprendre le travail ailleurs.',
     accueil: {
       intro: 'L\'outil répond à trois questions : où en est le budget, peut-on encore dépenser, que faut-il préparer pour le conseil.',
       duree: '1 minute',
@@ -92,10 +92,11 @@ window.CB_TUTO_GENERIQUE = function (APP) {
       { cible: 'onglet-preparer', titre: 'Préparer la suite', texte: '<p>L\'ajustement de l\'année, le budget suivant, et ce qu\'il est possible d\'investir avant le vote.</p>' },
       { cible: 'onglet-documents', titre: 'Documents', texte: '<p>Une page pour le conseil, la synthèse, les rapports et les délibérations en Word, Excel.</p>' },
       { cible: 'si', titre: 'Que faire si… ?', texte: '<p>Une ligne dépassée, une facture de décembre en janvier : quoi faire, avec le texte officiel.</p>' },
-      { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un fichier garde tout : budget, saisies, dépenses notées. À faire en fin de séance.</p>' }
+      { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un classeur Excel garde tout : budget, saisies, dépenses notées. Il se rouvre dans l\'outil. À faire en fin de séance.</p>' }
     ],
     guide: [
-      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance.</li></ol>' },
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance, puis ranger le classeur dans le dossier partagé.</li></ol>' },
+      { titre: 'Garder les données dans la durée', intro: 'Le navigateur est un brouillon, le classeur est l\'original.', html: '<ul><li><b>Chaque séance</b> : « Enregistrer ». Le classeur Excel se lit sans l\'outil et se rouvre dedans.</li><li><b>Chaque mois</b> : ouvrir le nouvel export du logiciel financier. Les saisies restent.</li><li><b>Chaque année</b> : le fichier de l\'année suivante ouvre un budget à part. L\'ancien reste gardé.</li><li><b>Pour l\'archive</b> : garder ensemble le dernier classeur et une copie de l\'outil.</li></ul><p>Le classeur n\'est pas chiffré. Retirer les noms de personnes avant de le partager.</p>' },
       { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; totaux écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Budget en XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable de la DGFiP</b> : réalisé par compte. Celle de 2025 est déjà dans l\'outil.</li></ul><p>Nomenclature M57 : chapitre, section et sens se déduisent du compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' },
       { titre: 'Les mots du budget', intro: 'Quatre mots suffisent.', html: '<ul><li><b>Voté</b> : ce que le conseil a autorisé, modifications comprises.</li><li><b>Engagé</b> : ce qui est commandé ou promis.</li><li><b>Réalisé</b> : ce qui est payé, ou encaissé.</li><li><b>Chapitre</b> : un groupe de lignes. C\'est lui qui ne doit pas être dépassé.</li></ul>' }
     ]

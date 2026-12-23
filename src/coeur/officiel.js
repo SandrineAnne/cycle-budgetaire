@@ -56,7 +56,8 @@
   /* préparer l'année suivante sans aucun fichier : les lignes viennent du réalisé officiel, les cases restent à remplir */
   function pourPreparer(o, C, plan, N) {
     const ex = enExtraction(o, C, plan);
-    ex.lignes.forEach(l => { l.rea = { [o.an]: l.re }; l.re = 0; });
+    // les comptes publiés peuvent avoir deux ans de retard sur le budget à préparer : « anRef » dit de quelle année ils sont
+    ex.lignes.forEach(l => { l.rea = { [o.an]: l.re, [N - 1]: l.re }; l.re = 0; }); if (o.an !== N - 1) ex.anRef = o.an;
     ex.N = N; ex.annees = [o.an]; ex.dateArrete = N + '-01-01'; ex.sansBudget = true; ex.nomFichier = 'Comptes officiels ' + o.an;
     return ex;
   }

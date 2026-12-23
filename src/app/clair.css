@@ -121,3 +121,10 @@ main svg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:ro
 #synth .pg.sy{font-family:Figtree,Arial,sans-serif;color:#0b2f3d}#synth .sy h1{font-family:Literata,Georgia,serif;font-weight:600}#synth .sy *{text-transform:none!important;letter-spacing:0!important}
 .head .btn{white-space:nowrap}
 .date-c{max-width:62ch;margin:14px 0 0;padding:10px 0 10px 16px;border-left:4px solid var(--or,#ffc933)}
+
+button.coll-n{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:#9db9c2}button.coll-n:hover{text-decoration-color:currentColor}
+.budgets{list-style:none;margin:10px 0 18px;padding:0}.budgets li{display:flex;gap:8px;align-items:center;padding:12px 0;border-top:1px solid #cddde2}.budgets li:last-child{border-bottom:1px solid #cddde2}.budgets div{flex:1;min-width:0}.budgets div>b,.budgets div>span{display:block}.budgets span{font-size:.92rem;color:#4f6a76}.budgets .a-faire{display:inline;color:#9a4d00;font-weight:600}.budgets .ici{border-left:4px solid #ffc933;padding-left:12px}
+.q-choix .cell-small{display:block;margin-top:5px}
+.mer-gardes{margin:12px 0 0;color:#cfeaf1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.mer-gardes button{border:1px solid rgba(207,234,241,.6);background:rgba(4,24,33,.45);color:#fff;border-radius:4px;padding:7px 12px;font:600 .96rem Figtree,sans-serif;cursor:pointer}.mer-gardes button:hover{background:#ffc933;color:#0b2f3d;border-color:#ffc933}
+#rappel{position:fixed;left:20px;bottom:20px;z-index:55;max-width:340px;background:#fff;border:2px solid #0b2f3d;border-radius:6px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,47,61,.2)}#rappel p{margin:0 0 10px}@media print{#rappel{display:none}}
+.tiroir h3{text-transform:none!important;letter-spacing:0!important;font-size:1.08rem;margin:20px 0 4px}

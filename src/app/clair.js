@@ -62,7 +62,7 @@
     $('#app').innerHTML = // nosec : texte fixe
       '<section class="mer" aria-labelledby="t-acc" data-novocab><canvas id="mer" aria-hidden="true"></canvas><div class="mer-bulle" id="mer-bulle" aria-hidden="true" hidden></div>' +
       '<div class="mer-haut"><h2 id="t-acc">Le budget <span class="ins">tient-il</span> jusqu’en décembre&nbsp;?</h2>' +
-        '<div class="mer-cherche"><label for="c-coll">Commune, intercommunalité ou syndicat</label>' + champColl('c-coll', 'Nom ou code postal') + '</div></div>' +
+        '<div class="mer-cherche"><label for="c-coll">Commune, intercommunalité ou syndicat</label>' + champColl('c-coll', 'Nom ou code postal') + (dossiers().length ? '<p class="mer-gardes"><span>Reprendre</span> ' + dossiers().slice(0, 3).map(d => '<button type="button" data-ouvre="' + esc(d.id) + '">' + esc((d.nom || 'Budget') + ' ' + d.N) + '</button>').join(' ') + (dossiers().length > 3 ? ' <button type="button" id="b-tous">Tous</button>' : '') + '</p>' : '') + '</div></div>' +
       '<p class="mer-dit" id="mer-dit"><b>Chaque point est une commune.</b> Ses comptes 2025 sont déjà là.</p>' +
       '<div class="mer-bas"><button type="button" class="mer-b fort" id="b-voir-demo"><b>Essayer avec une commune inventée</b><span>Rien à préparer</span></button>' +
         '<div class="mer-b" id="depot" data-tuto="import" tabindex="0" role="button" aria-label="Ouvrir un fichier de budget : cliquer pour le choisir, ou le glisser ici"><b>Ouvrir un fichier de budget</b><span>Excel, CSV, XML ou balance, à glisser ici</span></div>' +
@@ -72,13 +72,14 @@
       '<input type="file" id="f-csv" accept=".csv,.txt,.xlsx,.xls,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
       '<section class="rive" data-novocab><div class="rive-g">' +
         (C.avisPlan(new Date().getFullYear()) ? '<p class="rive-avis" role="note">' + esc(C.avisPlan(new Date().getFullYear())) + '</p>' : '') +
-        '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. Le code est public, sous licence libre.</p>' +
+        '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. <button class="lien" type="button" id="b-donnees-acc">Où sont les données ?</button></p>' +
         '<h3>Quel fichier ouvrir ?</h3><ul><li><b>Un tableau Excel ou CSV</b> : le suivi habituel, ou l’export du logiciel financier. Chercher « situation budgétaire » ou « consommation des crédits ».</li>' +
         '<li><b>Le budget en XML</b> : celui transmis à la préfecture (TotEM ou logiciel).</li><li><b>Une balance de la DGFiP</b>. Celle de 2025 est déjà dans l’outil pour les communes, les intercommunalités et les syndicats.</li></ul>' +
         '<p>Aucun fichier ? <button class="lien" type="button" id="b-modele">Télécharger un modèle à remplir</button>, ou choisir la collectivité : ses lignes arrivent toutes seules.</p></div>' +
         '<div class="rive-d"><h3>Les calculs sont vérifiés</h3><p>' + (window.CB_BILAN ? nf0.format(window.CB_BILAN.recoupement['Frais de personnel'].compares) + ' budgets recoupés avec l’Observatoire des finances locales. ' : '') + 'Un contrôle au centime se relance d’un clic.</p><p><button class="lien" type="button" id="b-verif-acc">Vérifier l’outil</button></p>' +
         '<h3>D’autres essais</h3><p><button class="lien" type="button" id="b-voir-demo-cc">Une communauté de communes inventée</button></p></div></section>';
     const dp = $('#depot'), fi = $('#f-csv'); let carte = null;
+    brancherBudgets($('.mer'), ecranPlongee); $('#b-donnees-acc').addEventListener('click', tiroirDonnees); if ($('#b-tous')) $('#b-tous').addEventListener('click', tiroirBudgets);
     $('#b-voir-demo').addEventListener('click', chargerDemoCommune); $('#b-voir-demo-cc').addEventListener('click', chargerDemoCollectivite);
     $('#b-charg-acc').addEventListener('click', choisirSauvegarde); $('#b-verif-acc').addEventListener('click', tiroirVerifier); $('#b-si').addEventListener('click', () => aller('si'));
     $('#b-modele').addEventListener('click', () => telecharger('Modele_budget_a_remplir.csv', C.modeleSaisieCSV(new Date().getFullYear()), 'text/csv;charset=utf-8'));
@@ -106,27 +107,27 @@
      L'EN-TÊTE : une ligne pour savoir où l'on est, une ligne de questions
      ========================================================================== */
   const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
-  const SOUS = () => [['dm', 'Ajuster ' + Nn(), 'onglet-dm'], ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']];
+  const SOUS = () => (EX.sansBudget ? [] : [['dm', 'Ajuster ' + Nn(), 'onglet-dm']]).concat([ ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']]);
   function enteteClair() {
     const nv = (v, t, on, tuto) => '<button type="button" data-v="' + v + '"' + (on ? ' aria-current="page"' : '') + ' data-tuto="' + (tuto || 'onglet-' + v) + '">' + t + '</button>';
     const nom = EX ? EX.collectivite || 'Budget' : OFF ? OFF.nom : 'Cycle budgétaire';
     const alerte = EX && CTRL && (CTRL.ecarts.length || CTRL.doublons.length || (EX.avertissements || []).length);
-    $('#head').innerHTML = '<div class="l1"><button type="button" class="logo" id="b-accueil" title="Changer de collectivité" aria-label="Changer de collectivité">' + LOGO + '</button><div class="qui"><span class="coll-n">' + esc(nom) + '</span>' +   // nosec : esc()
+    $('#head').innerHTML = '<div class="l1"><button type="button" class="logo" id="b-accueil" title="Changer de collectivité" aria-label="Changer de collectivité">' + LOGO + '</button><div class="qui">' + (EX && !EX.demo ? '<button type="button" class="coll-n" id="b-budgets" title="Changer de budget">' + esc(nom) + '</button>' : '<span class="coll-n">' + esc(nom) + '</span>') +   // nosec : esc()
       (EX && !EX.sansBudget ? '<span class="meta"><label>Budget <b>' + EX.N + '</b>, chiffres au <input type="date" id="i-date" value="' + esc(EX.dateArrete) + '"' + (EX.dateDevinee ? ' class="a-voir" aria-describedby="d-aide"' : '') + '></label>' + (EX.dateDevinee ? ' <b id="d-aide">date à confirmer</b>' : '') + '<span class="sr">' + EX.lignes.length + ' lignes retenues</span></span>' : EX ? '<span class="meta">Budget ' + Np() + ' à préparer, d’après les comptes ' + (EX.annees[0]) + '</span>' : '<span class="meta">Comptes officiels</span>') +
       (EX && EX.demo ? '<span class="demo-b">Exemple inventé</span>' : '') + '</div><span class="sp"></span>' +
       '<button class="btn" type="button" id="b-si-t"' + (S.vue === 'si' && EX || !EX && VUEX === 'si' ? ' aria-current="page"' : '') + ' data-tuto="si">Que faire si… ?</button>' +
       (EX ? '<span class="sauv" data-tuto="sauvegarde"><button class="btn pri" id="b-sauv">Enregistrer</button><span id="etat-sauv" class="etat-sauv"></span></span>' : '') +
       '<details class="menu" data-tuto="menu"><summary class="btn" aria-label="Autres actions">Plus' + (alerte ? ' <i class="pt" title="Un point à contrôler"></i>' : '') + '</summary><div class="menu-l">' +
-        '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-demo-raz">Tout effacer et recommencer</button>' : '') +
+        '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-changer">Changer de budget</button>' : '') + '<button type="button" id="b-donnees">Où sont les données ?</button>' +
         (EX ? '<hr><button type="button" id="b-ctrl">Contrôler le fichier' + (alerte ? ' : à voir' : '') + '</button><button type="button" id="b-vers">Versions gardées</button>' : '') + '<button type="button" id="b-verif">Vérifier l’outil</button>' + (OFF && window.CB_PAQUETS && window.CB_PAQUETS[OFF.dep] && window.CB_SOURCE ? '<button type="button" id="b-copie">Garder une copie hors ligne</button>' : '') + '</div></details></div>' +
       (EX ? '<nav class="questions tabs" aria-label="Écrans">' + NAV().filter(x => x[0] !== 'reperes' || OFF).map(([v, t, dans]) => nv(v, t, dans.includes(S.vue), v === 'dm' ? 'onglet-preparer' : null)).join('') + '</nav>' : '') +
       (EX && NAV()[3][2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
     const cl = (id, f) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = b.closest('details'); if (d) d.open = false; f(); }); };
-    document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v); }));
-    cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } tiroirChanger(); }); cl('#b-si-t', () => aller('si'));
+    document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
+    cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
     cl('#b-sauv', sauvegarder); cl('#b-charg', choisirSauvegarde); cl('#b-ctrl', tiroirControle); cl('#b-vers', tiroirVersions); cl('#b-verif', tiroirVerifier); cl('#b-copie', copieHorsLigne);
     cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
-    cl('#b-demo-raz', () => { if (!confirm(EX.demo ? 'Quitter l’exemple ? Les essais seront effacés.' : 'Tout effacer sur ce poste ? Le fichier « Enregistrer » permet de revenir en arrière, s’il a été fait.')) return; toutEffacer(); });
+    cl('#b-demo-raz', () => { if (!confirm('Quitter l’exemple ? Les essais seront effacés.')) return; quitterBudget(); }); cl('#b-changer', tiroirBudgets); cl('#b-budgets', tiroirBudgets); cl('#b-donnees', tiroirDonnees);
     const d = $('#i-date'); if (d) d.addEventListener('change', e => { const v = e.target.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; EX.dateArrete = v; EX.dateDevinee = false; EX.dateSource = 'saisie'; const st = lire('extraction', null); if (st) { st.dateArrete = v; st.dateDevinee = false; st.dateSource = 'saisie'; ecrire('extraction', st); } marquerModifie(); rendre(); toast('Chiffres au ' + jour(v) + '.'); });
     majEtatSauvegarde();
   }
@@ -134,10 +135,6 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $('.menu[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } } });
   const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5v21a9 9 0 0 0 9 9h6a9 9 0 0 0 9-9V5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 20q5-4 10 0t10 0v6a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z" fill="#2f9cbe"/></svg>';
   function toutEffacer() { try { Object.keys(localStorage).filter(k => k.startsWith(NS)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ } location.reload(); }
-  function tiroirChanger() {
-    const t = tiroir('Changer de collectivité', '<p>Le travail en cours sur « ' + esc(EX.collectivite || 'ce budget') + ' » quittera l’écran. Pour le retrouver, l’enregistrer d’abord dans un fichier.</p><p><button class="btn pri" type="button" id="ch-s">Enregistrer</button> <button class="btn" type="button" id="ch-x">Changer sans enregistrer</button></p>');
-    t.querySelector('#ch-s').addEventListener('click', sauvegarder); t.querySelector('#ch-x').addEventListener('click', toutEffacer);
-  }
   /* la page en un seul fichier, avec les comptes du département : pour travailler sans internet */
   function copieHorsLigne() {
     const p = window.CB_PAQUETS[OFF.dep], src = window.CB_SOURCE; if (!p || !src) { toast('Copie impossible depuis cette page.'); return; }
@@ -161,7 +158,7 @@
     const dots = DOT.map(([c, n]) => [n, o.dotations[c]]).filter(x => x[1] && Object.values(x[1]).some(Boolean));
     const fi = o.fiscalite, FI = { TFPB: 'Foncier bâti', TFPNB: 'Foncier non bâti', CFE: 'Cotisation foncière des entreprises' };
     return '<main class="page reperes" data-novocab><div class="rep-t"><h2>' + esc(o.nom) + '</h2><p class="rep-s">' + (o.pop ? nf0.format(o.pop) + ' habitants, ' : TYPES[o.type] + ', ') + esc(nomDep(o.dep)) + '</p></div><p class="grande">' + phrase + '</p>' +
-      (EX ? '' : '<div class="suite"><h3>Et maintenant ?</h3><div class="suite-l"><button type="button" class="gros" id="r-fichier"><b>Suivre le budget en cours</b><span>Ouvrir l’export du logiciel financier. Le réalisé ' + an + ' s’ajoute tout seul.</span></button><button type="button" class="gros" id="r-preparer"><b>Préparer le budget ' + (anneeSuivante()) + '</b><span>Sans fichier : les lignes viennent des comptes ' + an + '.</span></button></div></div>') +
+      (EX ? '' : '<div class="suite"><h3>Et maintenant ?</h3><div class="suite-l"><button type="button" class="gros" id="r-fichier"><b>Suivre le budget en cours</b><span>Ouvrir l’export du logiciel financier. Le réalisé ' + an + ' s’ajoute tout seul.</span></button><button type="button" class="gros" id="r-preparer"><b>Préparer le budget ' + (anneeSuivante()) + '</b><span>Sans fichier : les lignes viennent des comptes ' + an + '.</span></button></div><p class="lg">Budget ' + anneeSuivante() + ' déjà voté ? Ouvrir son fichier pour l’ajuster, ou <button type="button" class="lien" id="r-preparer2">préparer le budget ' + (anneeSuivante() + 1) + '</button>.</p></div>') +
       (r.serie.length > 1 ? '<section class="rives"><h3>Ce qui entre, ce qui sort, ce qui reste</h3><p class="lg">Fonctionnement, en euros. L’eau entre les deux rives, c’est l’épargne : de quoi rembourser la dette et investir.</p>' + rives(r.serie) + '</section>' : '') +
       '<div class="deux">' + (bandes ? '<section><h3>Par habitant, face aux communes de même taille</h3><p class="lg"><i class="med"></i> médiane des ' + nf0.format(md.n) + ' communes de ' + taille + '. <i class="moi"></i> ' + esc(o.nom) + '.</p><ul class="bandes">' + bandes + '</ul></section>' : '') +
       '<section>' + (r.dette != null ? '<h3>La dette</h3><p>' + (r.dette > 0 ? eu(r.dette) + ' à rembourser fin ' + an + '. ' : '') + detteT + '</p>' : '') +
@@ -170,7 +167,7 @@
       '<details class="detail"><summary>Les ' + o.lignes.length + ' comptes de ' + an + ', un par un</summary>' + tableComptes(o) + '</details>' +
       '<p class="src">Sources : balances comptables ' + an + ' de la DGFiP (budget principal, opérations réelles) ; comptes, dotations et fiscalité de l’Observatoire des finances et de la gestion publique locales (OFGL). Licence ouverte 2.0. Données lues le ' + jour(o.lu) + ', arrondies à l’euro.' + (/^M57/.test(o.nomen || '') ? '' : ' Comptes tenus en ' + esc(o.nomen || 'nomenclature inconnue') + ' : chapitres rangés par approximation selon la M57.') + '</p></main>';
   }
-  const anneeSuivante = () => { const d = new Date(); return d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear(); };   // dès septembre, on prépare l'année d'après
+  const anneeSuivante = () => DOS.anneeAPreparer(new Date().toLocaleDateString('sv-SE'), K.limiteVote);   // RG-80 : jusqu'à la date limite, le budget de l'année ; ensuite, celui d'après
   function tableComptes(o) {
     let h = ''; for (const [S, sec, t] of [['D', 'fonctionnement', 'Dépenses de fonctionnement'], ['R', 'fonctionnement', 'Recettes de fonctionnement'], ['D', 'investissement', 'Dépenses d’investissement'], ['R', 'investissement', 'Recettes d’investissement']]) {
       const L = o.lignes.filter(l => l.sens === S && l.sec === sec).sort((a, b) => b.re - a.re); if (!L.length) continue;
@@ -189,8 +186,9 @@
   function brancherReperes() {
     const f = $('#r-fichier'), p = $('#r-preparer');
     if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
-    if (p) p.addEventListener('click', () => { const N = anneeSuivante() - 1, ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
-      ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; entries = {}; versions = []; S.com = 'all'; S.vue = 'bp'; S.sec = 'all'; S.sens = 'D'; prefs(); finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an); S.vue = 'bp'; prefs(); rendre(); });
+    const preparer = N => { const ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
+      ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an, () => { S.vue = 'bp'; prefs(); rendre(); }); };
+    if (p) { p.addEventListener('click', () => preparer(anneeSuivante() - 1)); $('#r-preparer2').addEventListener('click', () => preparer(anneeSuivante())); }
   }
   /* un fichier est ouvert et la collectivité est connue : le réalisé officiel de l'année d'avant s'ajoute */
   function joindreOfficiel(ex) {
@@ -405,7 +403,7 @@
   const NOM_COMMUNE = 'Valmorin-sur-Test';
   function chargerDemoCommune() {
     try {
-      const d = new Date(), N = d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, txt = window.CB_DEMO_COMMUNE.csv.replace(/\{N([+-]\d)?\}/g, (m, k) => N + (+k || 0));
+      const d = new Date(), N = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(), txt = window.CB_DEMO_COMMUNE.csv.replace(/\{N([+-]\d)?\}/g, (m, k) => N + (+k || 0));
       const rows = C.lireCSV(txt), ex = C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan: PLAN, regroupement: 'fonction', nom: NOM_COMMUNE, date: N + '-11-30', annee: N, fichier: 'exemple' });
       ex.demo = true; ex.typeColl = 'commune'; entries = {}; versions = []; OFF = null; CLES_CLAIR.forEach(oublier); S.vue = 'point'; S.com = 'all'; S.sens = 'D'; S.sec = 'all'; S.dep = null; prefs();
       finirImport(ex, 'fonction', NOM_COMMUNE, 'commune inventée'); $('#toast').classList.remove('on'); ecrire('modifie', false); majEtatSauvegarde();

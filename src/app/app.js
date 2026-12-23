@@ -49,13 +49,13 @@
     const n = C.nombre(t.replace(/€/g, ''));
     return Math.round(n * 100) / 100;
   }
-  function enregistrer() { ecrire('saisie', entries); ecrire('versions', versions); marquerModifie(); }
+  function enregistrer() { const ok = ecrire('saisie', entries), ok2 = ecrire('versions', versions); if (GEN && !(ok && ok2)) navigateurPlein(); marquerModifie(); }
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
   const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
-  function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); }
+  function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
   function majEtatSauvegarde() {
     const z = document.getElementById('etat-sauv'); if (!z) return;
@@ -63,13 +63,18 @@
     z.className = 'etat-sauv' + (m || !d ? ' a-faire' : '');
     z.textContent = !d ? (GEN ? (m ? 'Pas encore enregistré' : '') : 'Données jamais enregistrées dans un fichier') : (m ? (GEN ? 'À enregistrer, dernière fois le ' : 'Modifications non enregistrées depuis le ') : 'Enregistré le ') + new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
   }
-  function sauvegarder() {
+  function objetSauvegarde() {
     const obj = { format: FORMAT_SAUV, version: 1, outil: APP.id, nom: APP.nom, appli: APP.version, enregistre: new Date().toISOString(),
       extraction: lire('extraction', null), reference: lire('reference', null), reglages: lire('reglages', null), saisie: entries, versions,
       prefs: lire('prefs', null), rapports: lire('rapports', null), modeles: lire('modeles', null) };
     if (GEN) { obj.clair = {}; CLES_CLAIR.forEach(k => { const v = lire(k, null); if (v != null) obj.clair[k] = v; }); }
+    return obj;
+  }
+  function sauvegarder() {
+    if (GEN) { enregistrerClasseur(); return; }                       // RG-78 : un seul fichier, lisible dans Excel et rechargeable
+    const obj = objetSauvegarde();
     if (!obj.extraction) { toast('Rien à enregistrer : déposez d\'abord la requête.'); return; }
-    const h = new Date(), nom = (GEN ? 'Budget_' : 'Mes_donnees_') + (GEN && EX && EX.collectivite ? EX.collectivite : APP.nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + h.toISOString().slice(0, 10) + '_' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0') + '.json';
+    const h = new Date(), nom = 'Mes_donnees_' + APP.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + h.toISOString().slice(0, 10) + '_' + String(h.getHours()).padStart(2, '0') + 'h' + String(h.getMinutes()).padStart(2, '0') + '.json';
     telecharger(nom, JSON.stringify(obj), 'application/json;charset=utf-8');
     ecrire('derniereSauvegarde', h.toISOString()); ecrire('modifie', false); majEtatSauvegarde();
   }
@@ -78,6 +83,7 @@
     if (!o || o.format !== FORMAT_SAUV) throw new Error('Ce fichier n\'est pas une sauvegarde de l\'outil.');
     if (o.outil && o.outil !== APP.id) throw new Error('Cette sauvegarde vient de l\'outil « ' + (o.nom || o.outil) + ' » : ouvrez-la avec celui-ci.');
     if (!o.extraction || !o.extraction.lignes) throw new Error('Sauvegarde incomplète : la requête n\'y figure pas.');
+    if (GEN && !avantOuverture(o.extraction)) return;                  // RG-77 : le budget à l'écran est d'abord mis de côté
     if (Object.keys(entries).length || versions.length) {
       versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant chargement de la sauvegarde du ' + new Date(o.enregistre).toLocaleString('fr-FR'), kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) });
     }
@@ -90,6 +96,7 @@
     ecrire('derniereSauvegarde', o.enregistre); ecrire('modifie', false);
     if (!C.lectureAJour(o.extraction)) { ecranAccueil(); $('#import-msg').innerHTML = '<div class="err" role="alert"><b>Saisies et versions rechargées.</b> La requête de cette sauvegarde a été lue par une version plus ancienne de l\'outil : déposez-la à nouveau.</div>'; return; } // nosec : texte fixe
     charger(o.extraction, o.reglages || undefined);
+    if (GEN) { toast('« ' + quelBudget(EX) + ' » rouvert : ' + Object.keys(entries).length + ' ligne(s) saisie(s), ' + lire('notees', []).length + ' dépense(s) notée(s).' + annonceDossier()); return; }
     toast('Données du ' + new Date(o.enregistre).toLocaleString('fr-FR') + ' rechargées : requête du ' + jour(o.extraction.dateArrete) + ', ' + Object.keys(entries).length + ' saisie(s), ' + versions.length + ' version(s).');
   }
   /* « Charger mes données » : le fichier « Mes données » (.json) ou directement la requête (CSV, Excel) — même chemin que la zone de dépôt
@@ -101,7 +108,7 @@
     fi.click();
   }
   // avant de fermer l'onglet : prévenir si des saisies n'ont pas été enregistrées dans un fichier
-  window.addEventListener('beforeunload', e => { if (EX && lire('modifie', false)) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (EX && !EX.demo && lire('modifie', false)) { e.preventDefault(); e.returnValue = ''; } });
   function prefs() { ecrire('prefs', { com: S.com, vue: S.vue, sec: S.sec, sens: S.sens, svc: S.svc, dir: S.dir, alertes: S.alertes, seuil: S.seuil, plies: S.plies }); }
 
   /* ---------- données ---------- */
@@ -120,7 +127,7 @@
   const lignesVue = () => lignesCom().filter(l => (S.sec === 'all' || l.sec === S.sec) && (!S.ids || S.ids.includes(l.id)));
   const perim = (code, court) => code === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : code === '?' ? 'Lignes sans commission' : GEN ? comNom(code) : 'Commission ' + code + (court ? '' : ' — ' + comNom(code));
   const comNom = code => { const c = REG.commissions.find(x => x.code === code); return c ? c.nom : (code === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : 'Lignes sans commission'); };
-  const Nn = () => EX.N, N1 = () => EX.N - 1, Np = () => EX.N + 1;
+  const Nn = () => EX.N, N1 = () => EX.anRef || EX.N - 1, Np = () => EX.N + 1;
   // avancement de l'année : nul tant que l'année N n'a pas sa propre requête (ouverture, RG-23)
   const AV = () => EX.ouverture ? 0 : C.avancementAnnee(EX.dateArrete, Nn());
   const libR1 = () => 'Réalisé ' + N1() + (EX.ouverture ? ' à date' : '');
@@ -270,6 +277,8 @@
         feuilles = (await C.lireXlsx(await f.arrayBuffer(), true)).filter(F => F.lignes.length);
       } else feuilles = [{ nom: '', lignes: C.lireCSV(await lireFichier(f)) }];
       if (!feuilles.length) throw new Error('Le fichier est vide.');
+      const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
+      if (estExportCSV(feuilles[0])) throw new Error('Ce fichier CSV a été fait par l’outil pour un autre logiciel. Pour reprendre le travail, ouvrir le classeur Excel fait avec le bouton « Enregistrer ».');
       // balance DGFiP : reconnue d'elle-même ; versée en réalisé N−1 si un budget N est déjà chargé
       if (C.estBalanceDGFiP(feuilles[0].lignes[0])) {
         const b = C.importerBalance(feuilles[0].lignes, { plan: PLAN, fichier: f.name });
@@ -305,21 +314,24 @@
       ecrire('modifie', false); majEtatSauvegarde();
     } catch (e) { toast('Démonstration indisponible : ' + e.message); }
   }
-  function stocker(ex) { ecrire('extraction', Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })); }
-  function finirImport(ex, mode, nom, quoi) {
+  function stocker(ex) { if (!ecrire('extraction', Object.assign({}, ex, { ecartees: resumeEcartees(ex.ecartees) })) && GEN) navigateurPlein(); }
+  function finirImport(ex, mode, nom, quoi, suite) {
     if (!ex.lignes.length) throw new Error('Aucune ligne de budget reconnue dans ce fichier (' + ex.ecartees.length + ' ligne(s) écartée(s)).');
-    const reg = C.reglagesGeneriques(ex, mode, nom || ex.collectivite);
     if (nom) ex.collectivite = nom;
+    if (GEN && !aiguiller(ex, () => finirImport(ex, mode, ex.collectivite, quoi, suite))) return false;   // RG-77 : même budget, année suivante ou autre budget ?
+    const reg = C.reglagesGeneriques(ex, mode, ex.collectivite);
     if (EX && EX.demo && !ex.demo) { entries = {}; versions = []; }   // RG-34 : un vrai fichier remplace la démonstration et ses saisies d'exemple
     if (Object.keys(entries).length) { versions.unshift({ id: 'auto-' + Date.now(), label: 'Avant import de ' + (ex.nomFichier || quoi), kind: 'auto', author: '', createdAt: new Date().toISOString(), entries: JSON.parse(JSON.stringify(entries)) }); enregistrer(); }
     ecrire('reglages', reg); stocker(ex); marquerModifie();
     fermer(); let joints = 0; if (GEN) { joints = joindreOfficiel(ex); if (joints) stocker(ex); S.vue = 'point'; S.com = 'all'; S.svc = 'all'; S.sec = 'all'; S.sens = 'D'; S.ids = null; S.dep = null; VUEX = null; prefs(); }
     charger(ex, reg);
-    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (joints ? ' Réalisé ' + OFF.an + ' officiel ajouté sur ' + joints + ' ligne(s).' : '') + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : ''));
+    toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (joints ? ' Réalisé ' + OFF.an + ' officiel ajouté sur ' + joints + ' ligne(s).' : '') + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : '') + annonceDossier());
+    if (suite) suite(); return true;
   }
   /* assistant d'import : feuilles retenues, ligne d'en-tête, colonne de chaque champ (proposées, à vérifier), exercice,
      regroupement des cartes ; aperçu et totaux recalculés à chaque choix ; correspondance gardée comme modèle */
   function assistantImport(feuilles, nomFichier) {
+    const partage = feuilles.find(F => F.nom === 'Lignes') && feuilles.some(F => /^Clés d.imputation$/.test(F.nom)); if (partage) feuilles = feuilles.filter(F => F.nom === 'Lignes');   // export « à partager » : ses feuilles répètent les mêmes montants
     const sig = F => F.lignes[C.detecterEntete(F.lignes)] ? F.lignes[C.detecterEntete(F.lignes)].map(h => String(h).trim().toLowerCase()).join('|') : '';
     const F0 = feuilles.find(F => C.detecterEntete(F.lignes) >= 0) || feuilles[0];
     const h0 = Math.max(0, C.detecterEntete(F0.lignes));
@@ -328,11 +340,12 @@
     const map = Object.assign({}, C.proposerCorrespondance(entete), modele ? modele.map : {});
     const opts = j => '<option value="">— aucune —</option>' + entete.map((h, k) => '<option value="' + k + '"' + (j === k ? ' selected' : '') + '>' + esc(String(h || '(colonne ' + (k + 1) + ')').slice(0, 40)) + '</option>').join('');
     const t = tiroir('Importer : vérifier les colonnes',
+      (partage ? '<div class="warnbox"><b>Ce classeur a été fait pour être lu.</b> Les propositions, les ajustements et les dépenses notées n’en reviendront pas. Pour tout reprendre, ouvrir le classeur fait avec « Enregistrer ».</div>' : '') +
       (modele ? '<div class="ok"><b>Modèle reconnu</b> (' + esc(modele.nom || nomFichier) + ', ' + esc(modele.le || '') + ') : les colonnes sont réglées comme la dernière fois.</div>' : '<p>L’outil a reconnu les colonnes de <b>' + esc(nomFichier) + '</b>. Vérifiez chaque choix (ligne d’en-tête : n° ' + (h0 + 1) + (F0.nom ? ', feuille « ' + esc(F0.nom) + ' »' : '') + ').</p>') +
       (feuilles.length > 1 ? '<fieldset class="gimp"><legend>Feuilles à importer</legend>' + feuilles.map((F, k) => '<label><input type="checkbox" class="g-f" value="' + k + '"' + (C.detecterEntete(F.lignes) >= 0 ? ' checked' : '') + '> ' + esc(F.nom || 'Feuille ' + (k + 1)) + ' <span class="cell-small">(' + F.lignes.length + ' lignes)</span></label>').join('') + '</fieldset>' : '') +
       '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(GEN && ch.id === 'dm' ? 'Décision modificative ou budget supplémentaire' : ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
       '<div class="gimp-grille"><label>Exercice (année du budget)<input type="number" id="g-annee" min="2000" max="2100" value="' + esc(map.$annee || new Date().getFullYear()) + '"></label>' +
-      '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((modele && modele.nom) || (GEN && OFF ? OFF.nom : '')) + '" placeholder="ex. Commune de …, budget principal"></label></div>' +
+      '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((GEN && EX && !EX.demo && EX.collectivite) || (GEN && OFF && OFF.nom) || (modele && modele.nom) || '') + '" required placeholder="ex. Commune de …, budget principal"></label></div>' + (GEN && EX && !EX.demo ? '<p class="cell-small">À l’écran : <b>' + esc(quelBudget(EX)) + '</b>. Même nom et même année : il est mis à jour, ses saisies restent. Sinon, un autre budget s’ouvre à part.</p>' : '') +
       '<fieldset class="gimp"><legend>Cartes en haut de l’écran</legend>' +
         '<label><input type="radio" name="g-reg" value="fonction"> une par <b>fonction</b> (enseignement, voirie…)</label>' +
         '<label><input type="radio" name="g-reg" value="service"> une par <b>service ou opération</b></label>' +
@@ -371,7 +384,8 @@
     t.querySelector('#g-annuler').addEventListener('click', fermer);
     t.querySelector('#g-go').addEventListener('click', () => {
       if (!dernier) return;
-      const { ex, c } = dernier;
+      const { ex, c } = dernier, champ = t.querySelector('#g-nom');
+      if (GEN && !c.nom) { champ.setAttribute('aria-invalid', 'true'); champ.focus(); toast('Donner un nom à ce budget : il évite de mélanger deux collectivités.'); return; }
       const md = lire('modeles', {}); md[cle] = { map: c.m, reg: c.reg, nom: c.nom, le: new Date().toLocaleDateString('fr-FR') }; ecrire('modeles', md);
       try { finirImport(ex, c.reg, c.nom, nomFichier); } catch (e) { toast(e.message); }
     });
@@ -1419,24 +1433,13 @@
     });
   }
 
-  function exporterXlsx() {
-    const L = lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
-    const filtres = [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
-    const tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
+  function detailExcel(L) {
+    const eu = c => c == null ? null : Math.round(c) / 100, tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
       'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
     const AN = ANNEE_SUIVIE();
     if (AN) tete.push('Besoin DM ' + Nn(), 'Voté après DM', 'Commentaire', 'Justification DM');
     else if (GEN) tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Ajustement ' + Nn(), 'Commentaire', 'Justification de l’ajustement');
     else tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Besoin DM', 'Commentaire', 'Justification DM');
-    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
-      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
-    const gras = [];
-    for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
-      const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
-      const ligne = (t, a, n) => AN ? [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re), a.vo ? Math.round(a.re / a.vo * 1000) / 10 : null, eu(a.dm), eu(a.vo + a.dm)] : [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re)].concat([a.n ? eu(a.es) : null, a.ecart == null ? null : eu(a.ecart), a.ecart == null || !a.base ? null : Math.round(a.ecart / a.base * 1000) / 10]);
-      for (const x of parTheme(Ls).sort((p, q) => p.t.lab.localeCompare(q.t.lab, 'fr'))) synth.push(ligne(x.t.lab, C.agreger(x.L, entries)[sens], x.L.length));
-      gras.push(synth.length); synth.push(ligne('Total', C.agreger(Ls, entries)[sens], Ls.length));
-    }
     const det = [tete];
     for (const l of L) for (const sens of ['D', 'R']) {
       if (!actif(l, sens) && !l.m[sens].pj && !l.m[sens].pr) continue;
@@ -1447,6 +1450,22 @@
       if (AN) r.push(eu(dm), eu(m.vo + (dm || 0)), e.n || '', e.dmn || '');
       else r.push(eu(es), sa != null && m.npj && sa !== m.pj ? eu(sa - m.pj) : null, es == null ? null : eu(es - m.bp), eu(dm), e.n || '', e.dmn || '');
       det.push(r);
+    }
+    return det;
+  }
+  /* colonnes et lignes de la feuille « Lignes » ; dans la version collectivités, les colonnes jaunes se modifient dans Excel */
+  function exporterXlsx(complet) {
+    complet = complet === true; const L = complet ? LIG : lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' || complet ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
+    const filtres = complet ? '' : [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
+    const det = detailExcel(L), tete = det[0], AN = ANNEE_SUIVIE();
+    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
+      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
+    const gras = [];
+    for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
+      const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
+      const ligne = (t, a, n) => AN ? [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re), a.vo ? Math.round(a.re / a.vo * 1000) / 10 : null, eu(a.dm), eu(a.vo + a.dm)] : [lab, sec === 'fonctionnement' ? 'Fonctionnement' : 'Investissement', t, n, eu(a.r1), eu(a.bp), eu(a.vo), eu(a.en), eu(C.disponible(a)), eu(a.re)].concat([a.n ? eu(a.es) : null, a.ecart == null ? null : eu(a.ecart), a.ecart == null || !a.base ? null : Math.round(a.ecart / a.base * 1000) / 10]);
+      for (const x of parTheme(Ls).sort((p, q) => p.t.lab.localeCompare(q.t.lab, 'fr'))) synth.push(ligne(x.t.lab, C.agreger(x.L, entries)[sens], x.L.length));
+      gras.push(synth.length); synth.push(ligne('Total', C.agreger(Ls, entries)[sens], Ls.length));
     }
     const parCle = new Map(EX.lignes.map(x => [x.cle, x]));
     const cles = [['Clé', GEN ? 'Carte' : 'Commission', 'Thématique', 'Ligne de l\'outil', 'Section', 'Sens', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', GEN ? 'Libellé du compte' : 'Libellé de l\'action', 'Nature', 'Libellé de la nature', 'Service', GEN ? 'Fonction' : 'Catégorie',
@@ -1461,14 +1480,14 @@
       ].concat(VALID() ? [['Validation', VALID().texte.charAt(0).toUpperCase() + VALID().texte.slice(1)]] : []).concat([['Traçabilité', 'Produit avec ' + APP.nom + ' v' + APP.version + ' le ' + new Date().toLocaleDateString('fr-FR') + ' ; fichier local, aucune donnée transmise']]);
     const u = C.ecrireXlsx([
       { nom: 'Synthèse', lignes: synth, gras, largeurs: [11, 15, 40, 8, 14, 14, 14, 14, 16, 16, 14, 16, 14] },
-      { nom: 'Lignes', lignes: det, largeurs: [6, 14, 30, 60, 22, 8, 11, 8, 30].concat(Array(tete.length - 11).fill(14), [40, 40]) },
+      { nom: 'Lignes', lignes: det, jaunes: complet ? colonnesJaunes(tete).map(c => c.col) : null, jaunesTexte: complet ? colonnesJaunes(tete).filter(c => c.texte).map(c => c.col) : null, largeurs: [GEN ? 24 : 6, 14, 30, 60, 22, 8, 11, 8, GEN ? 10 : 30].concat(Array(tete.length - 11).fill(14), [40, 40]) },
       { nom: 'Clés d\'imputation', lignes: cles, largeurs: [10, 6, 30, 50, 14, 9, 8, 11, 34, 9, 34, 8, 8].concat(Array(cles[0].length - 13).fill(14)) },
-      { nom: 'Lisez-moi', lignes: lisez, largeurs: [16, 110] }], { titre: APP.nom + ' — ' + perim, auteur: APP.nom + ' v' + APP.version });
-    const nom = (GEN ? 'budget-' + (slug(EX.collectivite) || 'collectivite') + '-' + (S.com === 'all' ? 'tout-le-budget' : slug(comNom(S.com))) : APP.id + '-' + (S.com === 'all' ? 'departement' : 'commission-' + S.com)) + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+      { nom: 'Lisez-moi', lignes: lisez.concat(complet ? lisezReprise() : GEN ? [['Usage', 'Classeur à lire et à partager. Pour reprendre le travail dans l’outil, ouvrir le fichier fait avec le bouton « Enregistrer ».']] : []), largeurs: [16, 110] }].concat(complet ? [{ nom: DOS.FEUILLE, lignes: DOS.ecrireReprise(JSON.stringify(objetSauvegarde())), largeurs: [70], cachee: true }] : []), { titre: APP.nom + ' — ' + perim, auteur: APP.nom + ' v' + APP.version });
+    const nom = complet ? nomClasseur() : (GEN ? 'a-partager-' + (slug(EX.collectivite) || 'collectivite') + '-' + EX.N + '-' + (S.com === 'all' ? 'tout-le-budget' : slug(comNom(S.com))) : APP.id + '-' + (S.com === 'all' ? 'departement' : 'commission-' + S.com)) + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
     const blob = new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    toast('Fichier Excel enregistré dans les téléchargements : ' + nom);
+    toast((complet ? 'Travail enregistré dans les téléchargements : ' : 'Fichier Excel enregistré dans les téléchargements : ') + nom); return nom;
   }
 
   /* =====================================================================================================================

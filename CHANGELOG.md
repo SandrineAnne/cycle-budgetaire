@@ -13,15 +13,20 @@ L'outil répond d'abord à deux questions : le budget tient-il jusqu'en décembr
 - Comparaison du budget aux comptes officiels : dotation notifiée, compte oublié, écart important.
 - Préparer un budget sans aucun fichier, à partir des comptes 2025. Copie hors ligne avec les comptes du département.
 - Exemple d'une petite commune inventée. La synthèse pour les élus s'imprime aussi pour tout le budget.
+- **Budgets séparés** : plusieurs collectivités, budgets annexes ou années sur le même poste, sans mélange. Un clic sur le nom du budget passe de l'un à l'autre.
+- **« Enregistrer » fait un classeur Excel** qui se lit sans l'outil et se rouvre dedans avec toutes les saisies. Les colonnes jaunes peuvent être complétées dans Excel.
+- Rappel d'enregistrer, et fenêtre « Où sont les données ? ».
+- Sans fichier, l'outil propose le budget de l'année jusqu'à la date limite de vote, puis le suivant.
 - Affichage sur téléphone. Nouvelle identité graphique, animations coupées si le poste le demande.
 
 **Modifié**
-- Nom : « Cycle budgétaire » (auparavant « Budget et exécution — collectivités »). Le fichier autonome s'appelle `Cycle_budgetaire_vX.Y.Z.html`, la sauvegarde `Budget_<collectivité>_….json`. Les sauvegardes de la version 1 se rouvrent.
+- Nom : « Cycle budgétaire » (auparavant « Budget et exécution — collectivités »). Le fichier autonome s'appelle `Cycle_budgetaire_vX.Y.Z.html`, la sauvegarde `Budget_<collectivité>_<année>_….xlsx`. Les sauvegardes `.json` de la version 1 se rouvrent.
 - Écrans : Exécution devient « Toutes les lignes » ; Ajustements, Budget et Vue d'ensemble sont dans « Préparer la suite » ; les boutons Documents et Outils passent dans l'écran « Documents » et le menu « Plus ».
 - Montants en euros entiers sous un million (plus de « k€ »). Textes neutres, sans « mon » ni « votre ». Assistant et visite guidée réécrits.
 - Dans les tableaux, « Reste à réaliser » (voté moins payé) s'appelle « Pas encore payé » : le premier terme a un sens légal précis.
 
 **Corrigé**
+- **Mélange de budgets** : ouvrir le fichier d'une autre collectivité, ou de l'année suivante, gardait les saisies du budget précédent.
 - **Date des chiffres** : un fichier qui n'indique pas sa date était supposé du jour, sans le dire. L'écran le signale maintenant et demande la date, car l'estimation en dépend.
 - Fenêtre d'import : les titres de colonnes du fichier s'affichent tels quels (« DM » était réécrit « ajustement »).
 - Exemple de la communauté de communes : onze comptes qui n'existaient pas en M57 2026, ou mal choisis, sont remplacés.

@@ -45,9 +45,9 @@ On écrit « réparer la chaudière de l'école, 4 500 € ». L'outil trouve la
 
 ### 3. Que prévoir pour la suite ?
 
-L'ajustement de l'année, le budget suivant, et ce que le conseil peut autoriser **avant le vote** : le quart d'investissement, les restes à réaliser, les dates à tenir.
+L'ajustement de l'année (les décisions modificatives), le budget suivant, et ce que le conseil peut autoriser **avant le vote** : le quart d'investissement, les restes à réaliser, les dates à tenir.
 
-![L'écran « Avant le vote du budget 2027 » : le quart d'investissement par chapitre et le bouton « Délibération en Word ».](docs/captures/avant.jpg)
+![L'écran « Avant le vote du budget 2028 » : le quart d'investissement par chapitre et le bouton « Délibération en Word ».](docs/captures/avant.jpg)
 
 ### 4. Que faire si… ?
 
@@ -122,9 +122,29 @@ Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et 
 - Aucun juriste ni comptable public n'a encore relu l'ensemble. En cas de doute : le conseiller aux décideurs locaux ou la préfecture.
 - Accessibilité : non conforme, faute d'audit RGAA. Le clavier, le zoom et la réduction des animations sont pris en compte.
 
+## Garder les données dans la durée
+
+Le navigateur garde un **brouillon**. L'**original**, c'est le classeur Excel fait avec le bouton « Enregistrer ».
+
+| Quand | Quoi faire |
+|---|---|
+| À chaque séance | « Enregistrer », puis ranger le classeur dans le dossier partagé de la collectivité |
+| Chaque mois | Ouvrir le nouvel export du logiciel financier : les saisies restent |
+| Chaque année | Ouvrir le fichier de la nouvelle année : un budget neuf s'ouvre, l'ancien reste gardé |
+| Pour l'archive | Garder ensemble le dernier classeur et une copie de l'outil |
+
+- **Le classeur se lit sans l'outil**, et se rouvre dedans avec toutes les saisies.
+- **On peut le compléter dans Excel**, dans les colonnes jaunes. À la réouverture, l'outil montre chaque changement et demande avant de le reprendre.
+- **Un budget = une collectivité et une année.** Une secrétaire de mairie qui suit trois communes et un budget d'eau garde quatre budgets séparés.
+- Le classeur n'est pas chiffré. Retirer les noms de personnes avant de le partager.
+
+![La fenêtre « Où sont les données ? » : les budgets gardés dans le navigateur, puis le rôle du fichier enregistré.](docs/captures/donnees.jpg)
+
+**Et si l'outil n'était plus tenu à jour ?** Le fichier téléchargé continue de s'ouvrir, sans internet. La licence permet à toute collectivité ou à tout opérateur public de le reprendre. Ce qui vieillirait : les comptes officiels, les articles cités et le plan de comptes, tous datés dans l'outil.
+
 ## Rien ne part
 
-La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règle du navigateur (`connect-src 'none'`) lui interdit d'envoyer quoi que ce soit. Les montants saisis restent sur le poste et dans les fichiers enregistrés. L'assistant n'est pas une IA : il cherche dans des réponses écrites.
+La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règle du navigateur (`connect-src 'none'`) lui interdit d'envoyer quoi que ce soit. Les montants saisis restent dans le navigateur et dans les fichiers enregistrés. En contrepartie, personne ne peut retrouver un travail perdu. L'assistant n'est pas une IA : il cherche dans des réponses écrites.
 
 **Sans internet** : le fichier téléchargé suffit pour ouvrir un budget. Pour emporter aussi les comptes officiels, choisir la collectivité en ligne puis « Plus », « Garder une copie hors ligne ».
 
@@ -135,7 +155,7 @@ La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règl
 ```
 index.html   l'outil, fabriqué par build/assembler.py
 donnees/     comptes officiels, un fichier par département (48 Mo en tout, un seul lu à la fois)
-src/coeur/   calculs, sans interface : import et documents, « budget en clair », comptes officiels
+src/coeur/   calculs, sans interface : import et documents, « budget en clair », comptes officiels, budgets séparés
 src/app/     écrans ; src/clair/ situations et textes officiels
 outils/      fabrication des données et des exemples inventés
 tests/       règles, budgets de référence, parcours dans le navigateur

@@ -2,7 +2,7 @@
    Lancer : node --test tests/clair.test.js */
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const K = require('../src/coeur/clair.js'), O = require('../src/coeur/officiel.js'), C = require('../src/coeur/coeur.js');
+const K = require('../src/coeur/clair.js'), O = require('../src/coeur/officiel.js'), C = require('../src/coeur/coeur.js'), DOS = require('../src/coeur/dossiers.js');
 const plan = require('../src/reglages/plan-m57.json'), textes = require('../src/clair/textes.json'), situations = require('../src/clair/situations.js');
 const R = path.join(__dirname, '..');
 const Z = () => ({ bp: 0, vo: 0, en: 0, re: 0 });
@@ -120,10 +120,38 @@ test('RG-75 : données embarquées — un paquet par département, bilan et reco
   for (const f of F) { const t = fs.readFileSync(path.join(R, 'donnees', f), 'utf8'); assert.ok(/^\/\*[^*]*\*\/\s*\(window\.CB_PAQUETS=window\.CB_PAQUETS\|\|\{\}\)\["\w+"\]="[A-Za-z0-9+/=]+";?\s*$/.test(t), f + ' ne contient que des données'); }
 });
 test('RG-76 : la page n’envoie rien — politique du navigateur, aucune adresse appelée', () => {
-  const h = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), app = ['src/app/app.js', 'src/app/clair.js', 'src/app/eau.js', 'src/coeur/clair.js', 'src/coeur/officiel.js'].map(f => fs.readFileSync(path.join(R, f), 'utf8')).join('\n');
+  const h = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), app = ['src/app/app.js', 'src/app/clair.js', 'src/app/eau.js', 'src/app/dossiers.js', 'src/coeur/clair.js', 'src/coeur/dossiers.js', 'src/coeur/officiel.js'].map(f => fs.readFileSync(path.join(R, f), 'utf8')).join('\n');
   assert.ok(/connect-src 'none'/.test(h)); assert.ok(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(app)); assert.ok(!/<(?:script|link|img)[^>]+(?:src|href)="https?:/.test(h));
 });
 test('RG-02 : la date des chiffres vient du fichier ; sinon elle est supposée, et l’écran le dit', () => {
   const rows = [['Compte', 'BP 2026', 'Réalisé 2026'], ['60612', '1000', '500']], f = (fichier, date) => C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan, regroupement: 'aucun', annee: 2026, fichier, date });
   assert.equal(f('export.csv').dateDevinee, true); assert.equal(f('export.csv', '2026-10-31').dateDevinee, false);
+});
+test('RG-77 : même budget, année suivante ou autre budget', () => {
+  const r = (a, n, b, m) => DOS.relation({ collectivite: a, N: n }, { collectivite: b, N: m });
+  assert.equal(r('Commune de Tigy', 2026, 'TIGY - budget principal 2026', 2026), 'meme'); assert.equal(r('Communauté de communes des Loges', 2026, 'CC des Loges', 2026), 'meme');
+  assert.equal(r('Tigy', 2026, 'Tigy', 2027), 'annee'); assert.equal(r('Tigy', 2026, 'Tigy, eau', 2026), 'autre', 'un budget annexe est un autre budget'); assert.equal(r('Tigy', 2026, 'Fay-aux-Loges', 2026), 'autre');
+});
+test('RG-78 : le classeur garde le travail complet, accents et longueur compris ; une feuille abîmée est refusée', async () => {
+  const t = JSON.stringify({ a: 'Énergie — l’école « œuvre » 😀\n', b: 'x'.repeat(95000) }), L = DOS.ecrireReprise(t);
+  assert.ok(L.every(l => l.every(v => v.length < 32767)) && L.length > 5);
+  const u = C.ecrireXlsx([{ nom: 'Lignes', lignes: [['a'], ['b']] }, { nom: DOS.FEUILLE, lignes: L, cachee: true }], { titre: 't', auteur: 'a' }), F = await C.lireXlsx(u.buffer.slice(u.byteOffset, u.byteOffset + u.length), true);
+  assert.equal(DOS.lireReprise(F), t); assert.equal(DOS.lireReprise([{ nom: 'Autre', lignes: [] }]), null);
+  F[1].lignes[2][0] = 'A' + F[1].lignes[2][0].slice(1); assert.throws(() => DOS.lireReprise(F), /modifiée/);
+});
+test('RG-78 : seules les colonnes jaunes changées dans Excel sont proposées', () => {
+  const A = [['Ligne', 'Clés', 'Voté 2026', 'BP 2027', 'Commentaire'], ['Eau', 'k1', 100, 50, ''], ['Eau (recette)', 'k1', 10, null, ''], ['Gaz', 'k2', 5, 7.5, 'vu']], J = [{ col: 3, champ: 'p' }, { col: 4, champ: 'n', texte: true }];
+  const lu = f => { const L = A.map(l => l.map(v => v == null ? '' : String(v))); f(L); return DOS.comparer(A, L, J, C.nombre); };
+  assert.deepEqual(lu(() => { }), { changes: [], ignores: 0, inconnues: 0 });
+  const R = lu(L => { L[1][3] = '60'; L[2][3] = '12'; L[3][4] = 'revu'; L[3][3] = ''; L[1][2] = '999'; L.push(['Neuf', 'k9', '1', '1', '']); L.reverse(); L.unshift(L.pop()); });
+  assert.deepEqual(R.changes.map(c => [c.cles, c.sens, c.champ, c.apres]).sort(), [['k1', 'D', 'p', 60], ['k1', 'R', 'p', 12], ['k2', 'D', 'n', 'revu'], ['k2', 'D', 'p', null]]);
+  assert.equal(R.ignores, 1); assert.equal(R.inconnues, 1);
+});
+test('RG-79 : rappel après huit gestes ou dix minutes, puis vingt minutes de repos', () => {
+  const t = 1e9; assert.equal(DOS.doitRappeler({ n: 0, depuis: 0 }, t), false); assert.equal(DOS.doitRappeler({ n: 7, depuis: t }, t + 6e4), false);
+  assert.equal(DOS.doitRappeler({ n: 8, depuis: t }, t), true); assert.equal(DOS.doitRappeler({ n: 1, depuis: t }, t + 6e5), true); assert.equal(DOS.doitRappeler({ n: 30, depuis: t, tu: t + 12e5 }, t + 11e5), false);
+});
+test('RG-80 : le budget à préparer change au lendemain de la date limite de vote', () => {
+  const a = d => DOS.anneeAPreparer(d, K.limiteVote);
+  assert.equal(a('2026-04-30'), 2026); assert.equal(a('2026-05-01'), 2027); assert.equal(a('2026-12-31'), 2027); assert.equal(a('2027-01-01'), 2027); assert.equal(a('2027-04-15'), 2027); assert.equal(a('2027-04-16'), 2028); assert.equal(a('2032-04-30'), 2032);
 });

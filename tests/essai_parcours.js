@@ -30,7 +30,7 @@ const xmlWord = f => { const z = fs.readFileSync(f), i = z.indexOf('<w:document'
     ok('comptes officiels de Tigy', /Tigy/.test(await texte('#app')) && /308/.test(await texte('#app')), (await texte('#app')).slice(0, 200));
     const copie = await (async () => { await p.click('.menu summary'); return prendre('#b-copie', 'copie.html'); })(); ok('copie hors ligne', copie && fs.statSync(copie).size > 2e6);
     await p.click('#r-preparer'); await p.waitForTimeout(700); ok('préparer le budget sans fichier', (await p.$$('input.e')).length > 20, (await texte('#app')).slice(0, 150));
-    const [fcT] = await Promise.all([p.waitForEvent('filechooser'), plus('#b-nouv')]); await fcT.setFiles(path.join(D, 'suivi_commune_A.xlsx')); await p.waitForTimeout(1500); ok('fichier ouvert après la collectivité', !!(await p.$('#g-go'))); await esc();
+    const [fcT] = await Promise.all([p.waitForEvent('filechooser'), plus('#b-nouv')]); await fcT.setFiles(path.join(D, 'suivi_commune_A.xlsx')); await p.waitForSelector('#g-go', { timeout: 15000 }).catch(() => { }); ok('fichier ouvert après la collectivité', !!(await p.$('#g-go'))); await esc();
     if (copie) { const p1 = p; p = suivre(await ctx.newPage()); await p.goto('file://' + copie); await p.waitForTimeout(1500); if (await p.$('#c-coll')) { await p.fill('#c-coll', 'tigy'); await p.waitForTimeout(600); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(3500); } ok('la copie hors ligne contient les comptes', /Tigy/.test(await texte('body')) && !/introuvable|en ligne/.test(await texte('#import-msg'))); await p.close(); p = p1; }
     await vider();
     // exemple inventé
@@ -43,7 +43,7 @@ const xmlWord = f => { const z = fs.readFileSync(f), i = z.indexOf('<w:document'
     for (const v of ['suivi', 'dm', 'bp', 'avant', 'graph', 'documents']) { await aller(v); ok('écran ' + v, (await texte('#app')).length > 300 && !/undefined|NaN/.test(await texte('#app')), 'texte court, « undefined » ou « NaN »'); }
     await aller('avant'); const q = await prendre('#a-quart', 'quart.docx'); ok('délibération du quart', q && /L1612-1|L\. ?1612-1/.test(xmlWord(q)) && /69\s?125/.test(xmlWord(q)));
     const r = await prendre('#a-rar', 'rar.docx'); ok('état des restes à réaliser', r && /87\s?100/.test(xmlWord(r)));
-    await p.fill('#a-vote', '2027-03-20'); await p.press('#a-vote', 'Tab'); await p.waitForTimeout(400); const ics = await prendre('#a-ics', 'dates.ics'); ok('agenda', ics && /20270320/.test(fs.readFileSync(ics, 'utf8')) && /20270415/.test(fs.readFileSync(ics, 'utf8')));
+    await p.fill('#a-vote', '2028-03-20'); await p.press('#a-vote', 'Tab'); await p.waitForTimeout(400); const ics = await prendre('#a-ics', 'dates.ics'); ok('agenda', ics && /20280320/.test(fs.readFileSync(ics, 'utf8')) && /20280415/.test(fs.readFileSync(ics, 'utf8')));
     // saisies
     await aller('bp'); await p.click('.titre [data-sens="D"], [data-sens="D"]'); await p.waitForTimeout(200); const c0 = await p.$$('input.e[data-f="d"]'); await c0[0].fill('123456'); await c0[0].press('Tab'); await p.waitForTimeout(300);
     const garde = v => p.evaluate(x => Object.values(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('saisie'))) || '{}')).some(e => e.d === x), v);   // nosec : evaluate de Playwright
@@ -70,15 +70,30 @@ const xmlWord = f => { const z = fs.readFileSync(f), i = z.indexOf('<w:document'
     // contrôle, versions, sauvegarde, reprise
     await plus('#b-ctrl'); await p.waitForTimeout(400); ok('contrôle', /contrôles/i.test(await texte('.tiroir'))); await esc(); await plus('#b-vers'); await p.waitForTimeout(300); ok('versions', (await texte('.tiroir')).length > 50); await esc();
     await plus('#b-verif'); await p.waitForTimeout(900); ok('vérifier l’outil : budgets réels sans écart', /aucun écart/.test(await texte('.tiroir'))); await esc();
-    const s = await prendre('#b-sauv'); await esc(); ok('enregistrer', s && JSON.parse(fs.readFileSync(s, 'utf8')).format === 'cycle-budgetaire-sauvegarde');
+    const s = await prendre('#b-sauv'); await esc(); ok('enregistrer : un classeur Excel rechargeable', s && /Budget_Valmorin_sur_Test_\d{4}_.*\.xlsx$/.test(s) && fs.readFileSync(s).includes('cycle-budgetaire-reprise'), s || '');
     await plus('#b-demo-raz'); await p.waitForTimeout(1500); ok('quitter l’exemple', !!(await p.$('#c-coll')));
-    const [fr] = await Promise.all([p.waitForEvent('filechooser'), p.click('#b-charg-acc')]); await fr.setFiles(s); await p.waitForTimeout(1500); await esc();
+    const [fr] = await Promise.all([p.waitForEvent('filechooser'), p.click('#b-charg-acc')]); await fr.setFiles(s); await p.waitForSelector('.head .coll-n', { timeout: 15000 }); await p.waitForTimeout(500); await esc();
     ok('reprise : saisies retrouvées', /Valmorin/.test(await texte('#head')) && await garde(123456)); await aller('depenser'); ok('reprise : dépense notée retrouvée', /4\s?500/.test(await texte('#app')));
     // imports
     const deposer = async f => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), (await p.$('#depot')) ? p.click('#depot') : plus('#b-nouv')]); await fc.setFiles(f); await p.waitForTimeout(1500); };
-    await vider(); await deposer(path.join(D, 'suivi_commune_A.xlsx')); ok('import : colonnes proposées', !!(await p.$('#g-go'))); await p.fill('#g-nom', 'Commune d’essai'); await p.click('#g-go'); await p.waitForTimeout(1200); await esc();
+    await vider(); await deposer(path.join(D, 'suivi_commune_A.xlsx')); ok('import : colonnes proposées', !!(await p.$('#g-go'))); await p.fill('#g-nom', ''); await p.click('#g-go'); ok('import : le nom est demandé', !!(await p.$('#g-nom[aria-invalid]'))); await p.fill('#g-nom', 'Commune d’essai'); await p.click('#g-go'); await p.waitForTimeout(1200); await esc();
     ok('import d’un classeur : 105 lignes', /105 lignes/.test(await p.$eval('#head', e => e.textContent))); for (const v of ['point', 'suivi', 'avant', 'documents']) { await aller(v); ok('  écran ' + v, !/undefined|NaN/.test(await texte('#app'))); }   // nosec : $eval de Playwright
-    await deposer(path.join(D, 'budget_primitif_2026.xml')); await esc(); ok('import XML', /lignes retenues/.test(await p.$eval('#head', e => e.textContent)));   // nosec : $eval de Playwright
+    // plusieurs budgets (RG-77) : un autre nom ouvre un budget à part, l'année suivante aussi, et rien ne se mélange
+    const etat = () => p.evaluate(() => { const v = k => { const x = Object.keys(localStorage).find(y => y.endsWith('-' + k)); return x ? JSON.parse(localStorage[x]) : null; }; const e = v('extraction'); return { b: e && e.collectivite + ' ' + e.N, s: Object.keys(v('saisie') || {}).length, g: (v('dossiers') || []).map(d => d.nom + ' ' + d.N) }; });   // nosec : evaluate de Playwright
+    const petit = (nom, an, k) => { const f = path.join(T, nom); fs.writeFileSync(f, 'Compte;Libellé;BP ' + an + ';Réalisé ' + an + '\n60612;Électricité;' + 1000 * k + ';400\n6064;Fournitures;' + 500 * k + ';100\n'); return f; };
+    const importer = async (f, nom) => { await deposer(f); await p.waitForSelector('#g-go', { timeout: 15000 }); if (nom) await p.fill('#g-nom', nom); await p.click('#g-go'); await p.waitForTimeout(900); };
+    await aller('bp'); const c1 = await p.$$('input.e[data-f="d"]'); await c1[0].fill('777'); await c1[0].press('Tab'); await p.waitForTimeout(300);
+    await importer(petit('b.csv', 2026, 1), 'Commune B'); ok('autre commune : la question est posée', !!(await p.$('#q-autre'))); await p.click('#q-autre'); await p.waitForTimeout(900);
+    let z = await etat(); ok('autre commune : aucune saisie mélangée, la première reste gardée', z.b === 'Commune B 2026' && z.s === 0 && z.g.includes('Commune d’essai 2026'), JSON.stringify(z));
+    await aller('bp'); const c2 = await p.$$('input.e[data-f="d"]'); await c2[0].fill('888'); await c2[0].press('Tab'); await p.waitForTimeout(300);
+    await importer(petit('b2.csv', 2026, 1)); z = await etat(); ok('nouvel export du même budget : saisies gardées', z.b === 'Commune B 2026' && z.s === 1, JSON.stringify(z));
+    await importer(petit('b27.csv', 2027, 1)); z = await etat(); ok('année suivante : budget neuf', z.b === 'Commune B 2027' && z.s === 0 && z.g.length === 2, JSON.stringify(z)); await p.click('.questions [data-v="dm"]'); await p.waitForTimeout(300); ok('fichier 2027 : ajuster 2027, budget 2028', /Ajuster 2027[\s\S]*Budget 2028/.test(await texte('.sous')));
+    await importer(petit('b28.csv', 2027, 9)); ok('même nom, total très différent : la question est posée', !!(await p.$('#q-nom'))); await esc();
+    await p.click('#b-budgets'); await p.waitForTimeout(300); ok('liste des budgets', (await p.$$('.budgets li')).length === 3); await p.click('[data-ouvre]'); await p.waitForTimeout(900); z = await etat(); ok('passer d’un budget à l’autre', z.b === 'Commune B 2026' && z.s === 1, JSON.stringify(z));
+    await plus('#b-donnees'); await p.waitForTimeout(300); ok('où sont les données ?', /brouillon[\s\S]*original/.test(await texte('.tiroir'))); await esc();
+    await aller('bp'); for (let i = 0; i < 9; i++) { const c3 = await p.$$('input.e[data-f="d"]'); await c3[0].fill(String(900 + i)); await c3[0].press('Tab'); await p.waitForTimeout(60); } await p.waitForTimeout(200); ok('rappel d’enregistrer après plusieurs saisies', !!(await p.$('#rappel'))); await p.click('#rappel .btn:not(.pri)'); ok('rappel : plus tard', !(await p.$('#rappel')));
+    await p.click('#b-budgets'); await p.click('#bu-autre'); await p.waitForTimeout(900); ok('entrée : budgets à reprendre', (await p.$$('.mer-gardes [data-ouvre]')).length === 3);
+    await vider(); await deposer(path.join(D, 'budget_primitif_2026.xml')); await esc(); ok('import XML', /lignes retenues/.test(await p.$eval('#head', e => e.textContent)));   // nosec : $eval de Playwright
     await vider(); const m = await prendre('#b-modele'); ok('modèle à remplir', m && /Compte/.test(fs.readFileSync(m, 'utf8')));
     if (m) { await deposer(m); ok('le modèle se rouvre', !!(await p.$('#g-go')) || !!(await p.$('.err')), 'rien'); await esc(); await vider(); }
     await p.click('#b-voir-demo-cc'); await p.waitForTimeout(1200); ok('exemple d’une communauté de communes', /Exemple inventé/.test(await texte('#head')) && !/undefined|NaN/.test(await texte('#app')));

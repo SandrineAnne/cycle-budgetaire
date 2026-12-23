@@ -58,11 +58,11 @@ for P in PROFILS:
         ('__DEMO__', demo), ('__PLAN__', js(lire('src/reglages/plan-m57.json')) if P.get('generique') else 'null'),
         ('__PROFIL__', json.dumps(profil, ensure_ascii=False)), ('__NOM__', P['nom']), ('__DESCRIPTION__', P['description']),
         ('__CLAIR_CSS__', police('figtree', 'Figtree') + police('literata', 'Literata') + lire('src/app/clair.css')),
-        ('__CLAIR_COEUR__', js(lire('src/coeur/clair.js'))), ('__OFFICIEL__', js(lire('src/coeur/officiel.js'))), ('__SITUATIONS__', js(lire('src/clair/situations.js'))), ('__EAU__', js(lire('src/app/eau.js'))),
+        ('__CLAIR_COEUR__', js(lire('src/coeur/clair.js'))), ('__OFFICIEL__', js(lire('src/coeur/officiel.js')) + '\n</script>\n<script>\n' + js(lire('src/coeur/dossiers.js'))), ('__SITUATIONS__', js(lire('src/clair/situations.js'))), ('__EAU__', js(lire('src/app/eau.js'))),
         ('__DEMO_COMMUNE__', json.dumps({'csv': lire('demo/commune/budget_commune_inventee.csv')}, ensure_ascii=False).replace('</', '<\\/')),
         ('__BILAN__', js(lire('src/officiel/bilan.json'))), ('__TEXTES__', js(lire('src/clair/textes.json'))), ('__INDEX__', lire('src/officiel/index.b64').strip()),
         ('__COEUR__', lire('src/coeur/coeur.js')), ('__PEM_JS__', lire('src/prise-en-main/prise-en-main.js')),
-        ('__APP_JS__', lire('src/app/app.js').replace('/*__CLAIR__*/', lire('src/app/clair.js'))), ('__LOGO__', '' if P.get('sansLogo') else logo), ('__ORGANISATION__', P.get('organisation', 'Collectivité')), ('__VERSION__', version),
+        ('__APP_JS__', lire('src/app/app.js').replace('/*__CLAIR__*/', lire('src/app/clair.js') + '\n' + lire('src/app/dossiers.js'))), ('__LOGO__', '' if P.get('sansLogo') else logo), ('__ORGANISATION__', P.get('organisation', 'Collectivité')), ('__VERSION__', version),
         ('__DATE__', date), ('__REGSOURCE__', regP.get('source', ''))]:
         assert cle in html, cle
         html = html.replace(cle, val)
