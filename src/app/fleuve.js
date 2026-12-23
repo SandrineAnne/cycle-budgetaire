@@ -58,7 +58,7 @@
   function phraseFl(B, B0) {
     const aj = Object.keys(etatFl().aj).filter(k => etatFl().aj[k]);
     if (aj.length) { const d = B.epargne - B0.epargne, dI = (B.disponible - B.tID) - (B0.disponible - B0.tID); return ['Et si…', (B.epargne > 0 ? 'Il resterait <b>' + Mf(B.epargne) + '</b> pour investir' : 'Il ne resterait rien pour investir') + (d ? ', ' + Mf(Math.abs(d)) + ' de ' + (d < 0 ? 'moins' : 'plus') : ', autant qu’avant') + '.' + (dI < 0 ? ' Pour garder les mêmes projets, il faudrait trouver <b>' + Mf(-dI) + '</b>.' : '')]; }
-    if (!B.recettes) return ['Le fleuve du budget', 'Ce fichier ne contient que des dépenses : la source manque.'];
+    if (!B.recettes) return ['Le fleuve du budget', B.mes === 'vo' || B.mes === 'es' ? 'Il manque les recettes : ce fichier ne contient que des dépenses. Avec elles, le fleuve montre ce qui reste pour investir.' : 'Il manque les recettes de cette colonne.'];
     return ['Le fleuve du budget', B.epargne > 0 ? (e => 'Sur 100 € reçus, ' + nfU.format(100 - e) + ' € font vivre les services. Il en reste <b>' + nfU.format(e) + ' €</b> pour investir.')(B.epargne / B.tFR < .1 ? Math.round(B.epargne / B.tFR * 1000) / 10 : Math.round(B.epargne / B.tFR * 100)) : 'Les recettes courantes ne couvrent pas les dépenses courantes : il manque <b>' + Mf(-B.epargne) + '</b>.'];
   }
   function vueFleuve() {
@@ -88,7 +88,7 @@
   function dessinerFl(tout) {
     const X = etatFl(), z = $('#fl-dessin'); if (!z) return; const B0 = donneesFl(X.mes), B = donneesFl(X.mes, X.aj), W = Math.max(340, Math.round(z.clientWidth)); if (X.sel && !trouverFl(B, X.sel)) X.sel = null;
     const [t, p] = phraseFl(B, B0), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
-    $('#fl-rep').innerHTML = '<h2>' + t + '</h2><p class="grande">' + insecables(p) + '</p>'; z.innerHTML = B.recettes || B.tFD ? svgFl(B, W, { sel: X.sel }).svg : ''; $('#fl-note').textContent = insecables(noteFl(B));   // nosec : esc()
+    $('#fl-rep').innerHTML = '<h2>' + t + '</h2><p class="grande">' + insecables(p) + '</p>'; z.innerHTML = B.recettes ? svgFl(B, W, { sel: X.sel }).svg : ''; const sansR = !B.recettes; ['#fl-conseil', '#fl-impr', '#fl-img', '.fl-corps', '#fl-note'].forEach(s => { $(s).hidden = sansR; }); $('#fl-note').textContent = insecables(noteFl(B));   // nosec : esc()
     $('#fl-table div').innerHTML = tableFl(B);
     const dit = () => { const d = $('#fl-dit'); if (d) d.innerHTML = Object.keys(X.aj).length ? insecables(p) : ''; };   // nosec : esc()
     if (tout !== false) { $('#fl-cote').innerHTML = coteFl(B).replace(/>[^<]+/g, insecables); brancherCote(() => dessinerFl(false)); } dit();                    // nosec : esc()
@@ -146,6 +146,7 @@
     return R;
   }
   function conseil() {
+    if (!donneesFl(etatFl().mes).recettes) { toast('La présentation a besoin des recettes : ouvrir un fichier qui les contient.'); return; }
     const X = etatFl(), retour = document.activeElement, unite = X.unite; X.unite = 'euros'; let B = donneesFl(X.mes, X.aj = {}), R = scenesConseil(B), i = 0, vb = null, anim = 0, P = null; const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
     const z = document.createElement('div'); z.id = 'conseil'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'Présentation au conseil'); z.dataset.novocab = '';
     z.innerHTML = '<div class="cs-t"><p class="cs-q"></p><h2 aria-live="polite"></h2><p class="cs-p"></p></div><div class="cs-s"><div class="cs-f"></div><div class="cs-x"></div></div><nav class="cs-n" aria-label="Scènes"><button type="button" class="cs-b" id="cs-av">Précédent</button><ol>' + R.map((r, k) => '<li><button type="button" data-sc="' + k + '">' + esc(r.t) + '</button></li>').join('') + '</ol><button type="button" class="cs-b" id="cs-ap">Suivant</button><button type="button" class="cs-b" id="cs-fin">Quitter</button></nav>';   // nosec : esc()

@@ -894,6 +894,8 @@ html.en-conseil{overflow:hidden}
 .cs-x .vases li span,.vases li span{white-space:nowrap}
 .docs .quand{color:var(--muted);font-size:.92rem;margin-top:2px}
 .dc-l{display:flex;gap:10px;align-items:baseline;margin:9px 0}.dc-l small{display:block;color:var(--muted);font-size:.88rem}#dc-num{width:4em}.gimp-grille label small{display:block;color:var(--muted);font-weight:400}#dr-dit{padding-left:14px;border-left:4px solid #ffc933}
+.page-fl [hidden],.fl-corps[hidden]{display:none!important}
+@media (max-width:1400px) and (min-width:901px){.cs-n ol{gap:2px 10px}.cs-n ol button{font-size:.88rem;white-space:nowrap}.cs-b{padding:8px 12px}}
 
 #aide-zone{position:fixed;top:12px;right:20px;z-index:40}
 @media print{#aide-zone{display:none}}
@@ -1383,7 +1385,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   }
 
   /* ---------- RG-05, RG-15 : lignes de lecture ---------- */
-  function vide() { return { r1: 0, r2: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0, npj: 0, nar: 0, pr: 0, npr: 0, ar: 0, bp1: 0, vo1: 0, nref: 0 }; }
+  function vide() { return { ut: 0, r1: 0, r2: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0, npj: 0, nar: 0, pr: 0, npr: 0, ar: 0, bp1: 0, vo1: 0, nref: 0 }; }
   /* RG-02bis : la colonne « Montant Arbitré » n'est prise en compte que si l'arbitrage a commencé, c'est-à-dire si au moins
      une ligne retenue porte un arbitré non nul ; une colonne entièrement à 0 (export avant arbitrage) vaut « pas encore arbitré ». */
   function arbitrageCommence(ex) { return ex.lignes.some(l => l.ar); }
@@ -1443,6 +1445,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       for (const l of src) {
         const t = m[l.sens];
         t.r1 += cts(l.rea[N1]); t.r2 += cts(l.rea[N2]); t.bp += cts(l.bp); t.vo += cts(l.vo); t.en += cts(l.en); t.re += cts(l.re);
+        t.ut += ex.generique ? Math.max(cts(l.en), cts(l.re)) : cts(l.en);        // RG-60 : un fichier sans colonne « Engagé » ne fait pas croire que tout est disponible
         const pj = ACT ? projetDe(l, ARB) : null;                                // RG-02bis, RG-02ter
         if (pj != null) { t.pj += cts(pj); t.npj++; if (ARB && l.ar != null) { t.nar++; t.ar += cts(l.ar); } }
         if (ACT && l.pr != null) { t.pr += cts(l.pr); t.npr++; }
@@ -1561,7 +1564,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       const s = saisieLigne(l, entries);
       for (const S of ['D', 'R']) {
         const a = t[S], m = l.m[S];
-        a.r1 += m.r1; a.r2 += m.r2; a.bp += m.bp; a.vo += m.vo; a.en += m.en; a.re += m.re;
+        a.r1 += m.r1; a.r2 += m.r2; a.bp += m.bp; a.vo += m.vo; a.en += m.en; a.re += m.re; a.ut += m.ut != null ? m.ut : m.en;
         a.pj += m.pj; a.npj += m.npj; a.nar += m.nar; a.pr += m.pr; a.npr += m.npr; a.ar += m.ar; a.bp1 += m.bp1; a.vo1 += m.vo1; if (l.ref) a.lref++;
         const e = S === 'D' ? s.ed : s.er, src = S === 'D' ? s.sd : s.sr;
         if (e != null) { a.es += e; a.base += m.bp; a.n++; if (src === 'saisie') a.ns++; else a.np++; }
@@ -1749,7 +1752,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   }
   /* RG-24 : crédits engagés. Disponible = voté − engagé (même règle que la colonne « Disponible » de la requête BI) ;
      négatif quand l'engagé dépasse le voté. Une DM qui rend plus que le disponible retire des crédits déjà engagés. */
-  function disponible(m) { return (m.vo || 0) - (m.en || 0); }
+  function disponible(m) { return (m.vo || 0) - ((m.ut != null ? m.ut : m.en) || 0); }
   function dmAuDelaDuDisponible(m, dm) {
     if (dm == null || dm >= 0) return false;
     return -dm > Math.max(0, disponible(m)) + 50;                       // au-delà de 0,50 € (arrondis)
@@ -2687,9 +2690,9 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
     const res = { type, com, sec, sens, sujet, comptes, elargi, approche, N, Np, n: L.length, filtre: { q: sujet.concat(comptes).join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
     if (!L.length) return Object.assign(res, { vide: true });
     const a = agreger(L, entries)[sens];
-    res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: a.vo - a.en, n: a.n };
+    res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: disponible(a), n: a.n };
     const val = l => { const m = l.m[sens], z = saisieLigne(l, entries), e = sens === 'D' ? z.ed : z.er;
-      return { id: l.id, nl: l.nl, com: l.com, es: e, bp: m.bp, vo: m.vo, en: m.en, re: m.re, r1: m.r1, ev: e == null ? null : e - m.bp, dispo: m.vo - m.en, al: alerteSuivi(m, o.av, o.seuil) }; };
+      return { id: l.id, nl: l.nl, com: l.com, es: e, bp: m.bp, vo: m.vo, en: m.en, re: m.re, r1: m.r1, ev: e == null ? null : e - m.bp, dispo: disponible(m), al: alerteSuivi(m, o.av, o.seuil) }; };
     let V = L.map(val).filter(v => v.es || v.bp || v.vo || v.re || v.en || v.r1);
     if (type === 'alertes') { V = V.filter(v => v.al); res.nAlertes = V.length; V.sort((x, y) => (y.re - y.vo) - (x.re - x.vo)); }
     else if (type === 'hausses') V = V.filter(v => v.ev > 0).sort((x, y) => y.ev - x.ev);
@@ -5037,9 +5040,19 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       { id: 'g-si', q: 'Une ligne ou un chapitre est dépassé, que faire ?', mots: 'dépassé dépassement que faire problème facture recette retard salaires', montrer: 'si',
         r: `<p>Le bouton <b>« Que faire si… ? »</b> donne les étapes, avec le texte officiel. Souvent, une ligne dépassée n’est pas grave : le budget se vote par chapitre.</p>` },
       { id: 'g-import', q: 'Quel fichier peut-on ouvrir ?', mots: 'importer ouvrir fichier excel csv tableau déposer format logiciel export', montrer: 'import',
-        r: `<p>Le fichier <b>tel qu’il est</b> : tableau Excel (.xlsx) ou CSV de suivi, export du logiciel financier, <b>budget XML</b> transmis à la préfecture, ou <b>balance</b> de la DGFiP. Pour un tableau, l’outil repère les titres et propose les colonnes : il reste à vérifier, puis « Importer ».</p>` },
+        r: `<p>Le fichier <b>tel qu’il est</b> : Excel ancien ou récent, LibreOffice, CSV, texte, export du logiciel financier, <b>budget XML</b> transmis à la préfecture, ou <b>balance</b> de la DGFiP.</p><p>L’outil montre d’abord les totaux qu’il a lus. Les comparer à ceux du logiciel, puis « Importer ».</p>` },
       { id: 'g-colonnes', q: 'Comment régler les colonnes ?', mots: 'colonnes correspondance réglage choisir mauvaise colonne liste déroulante vérifier modèle reconnu',
-        r: `<p>Dans « Importer : vérifier les colonnes », chaque information a sa liste. L’aperçu se met à jour à chaque choix. Le réglage est <b>gardé</b> : le même fichier s’ouvrira en un clic la fois suivante.</p>` },
+        r: `<p>Dans « Vérifier avant d’importer », ouvrir <b>« Colonnes reconnues »</b> : chaque information a sa liste. Les totaux se refont à chaque choix. Le réglage est <b>gardé</b> pour la fois suivante.</p>` },
+      { id: 'g-totaux', q: 'Les totaux importés ne sont pas ceux du fichier, pourquoi ?', mots: 'total totaux différent faux écart import vérifier preuve lignes écartées sous-total milliers',
+        r: `<p>Trois causes fréquentes, à ouvrir dans la fenêtre d’import :</p><ul><li><b>Feuilles du classeur</b> : une feuille en trop, ou décochée.</li><li><b>Colonnes reconnues</b> : une autre colonne de montants, ou des milliers d’euros.</li><li><b>Lignes écartées</b> : totaux, opérations d’ordre, résultats reportés.</li></ul><p>En cas de doute, ne pas importer.</p>` },
+      { id: 'g-fleuve', q: 'Comment montrer d’où vient l’argent et où il va ?', mots: 'fleuve schéma dessin image graphique recettes dépenses courant bulletin site affiche épargne investir', montrer: 'onglet-fleuve',
+        r: `<p>Écran <b>« D’où vient l’argent ? »</b> : chaque courant est large comme son montant. En doré, ce qui reste pour investir. Toucher un courant montre ses lignes. En bas : imprimer, ou enregistrer l’image pour le bulletin.</p>` },
+      { id: 'g-etsi', q: 'Que se passe-t-il si une dépense augmente ?', mots: 'et si simuler simulation hypothèse augmentation hausse baisse curseur pourcentage impact effet scénario', montrer: 'onglet-fleuve',
+        r: `<p>Écran « D’où vient l’argent ? », rubrique <b>« Et si… ? »</b> : bouger le curseur. La phrase dit ce qu’il resterait pour investir. Rien n’est enregistré.</p>` },
+      { id: 'g-conseil', q: 'Comment présenter le budget au conseil ?', mots: 'présenter présentation projeter projection plein écran diaporama élus séance réunion vidéoprojecteur scène', montrer: 'onglet-documents',
+        r: `<p>« Documents », <b>« La présentation au conseil »</b> : plein écran, une phrase par scène. Flèches du clavier ou télécommande pour avancer, Échap pour quitter.</p>` },
+      { id: 'g-affecter', q: 'Comment affecter le résultat ?', mots: 'affectation résultat 1068 002 001 excédent report réserves compte financier unique cfu approuver comptes', montrer: 'onglet-documents',
+        r: `<p>« Documents », <b>« Approuver les comptes »</b> : écrire le résultat de l’année et le solde d’investissement, repris du compte financier unique. L’outil calcule la part à mettre en réserves et ce qui reste libre, puis remplit la délibération.</p>` },
       { id: 'g-xml', q: 'Comment ouvrir le budget XML ?', mots: 'xml totem document budgétaire préfecture actes budgétaires télétransmission',
         r: `<p>Ouvrir le fichier XML du budget, celui transmis à la préfecture : il se lit <b>sans réglage</b>. Il contient le voté, rarement l’engagé : « Où en est-on ? » demande un export plus récent.</p>` },
       { id: 'g-balance', q: `Comment ajouter le réalisé ${N1} ?`, mots: 'réalisé année précédente balance dgfip compte administratif ca cfu open data',
@@ -5049,7 +5062,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
       { id: 'g-m57', q: 'Faut-il indiquer le chapitre et le sens ?', mots: 'chapitre sens section m57 nomenclature compte déduit automatique abrégé développé',
         r: `<p>Non, si le fichier a le compte : en <b>M57</b>, l’outil en déduit le chapitre, la section et le sens. À vérifier : le compte 16 (emprunts), compté en dépense sauf si le fichier dit « recette ».</p>` },
       { id: 'g-rapports', q: 'Comment préparer les rapports et les délibérations ?', mots: 'rapport rapports délibération délibérations word docx rob dob orientation budgétaire présentation synthétique budget primitif décision modificative supplémentaire conseil', montrer: 'onglet-documents',
-        r: `<p>Écran <b>« Documents »</b> : une page pour le conseil, la synthèse, le rapport d’orientation, les délibérations. Les chiffres y sont déjà. Ce qui reste à écrire est <b>surligné en jaune</b>. Aucune IA : des modèles, à relire et à faire valider.</p>` },
+        r: `<p>Écran <b>« Documents »</b>, « Un dossier par conseil » : rapport et délibérations dans un seul Word. Les chiffres y sont déjà. Ce qui reste à écrire est <b>surligné en jaune</b>. Aucune IA : des modèles, à relire et à faire valider.</p>` },
       { id: 'g-dm', q: `Comment préparer une décision modificative ${N} ?`, mots: 'dm décision modificative ajustement ajuster équilibre budget supplémentaire', montrer: 'onglet-preparer',
         r: `<p><b>« Préparer la suite », « Ajuster ${N} »</b> : écrire dans la case jaune le montant à ajouter, ou à retirer avec un signe moins, et la raison. Le solde doit revenir à zéro. La délibération se télécharge dans « Documents ».</p>` },
       { id: 'g-bp', q: `Comment préparer le budget ${Np} ?`, mots: 'budget suivant primitif proposition case jaune saisir montant année prochaine', montrer: 'onglet-preparer',
@@ -5095,25 +5108,26 @@ window.CB_TUTO_GENERIQUE = function (APP) {
       duree: '1 minute',
       idees: [
         { titre: 'Choisir la collectivité', texte: 'Ses comptes officiels de 2018 à 2025 s\'affichent, sans fichier à fournir.' },
-        { titre: 'Ouvrir le budget en cours', texte: 'L\'export du logiciel financier suffit. L\'outil propose les colonnes, il reste à vérifier.' },
+        { titre: 'Ouvrir le budget en cours', texte: 'L\'export du logiciel financier suffit. L\'outil montre les totaux lus avant d\'importer.' },
         { titre: 'Écrire une dépense', texte: '« Réparer la chaudière, 4 500 € » : l\'outil dit s\'il reste assez, et quoi faire sinon.' }
       ]
     },
     etapes: [
       { titre: 'Bienvenue', texte: '<p>Quelques étapes pour faire le tour. Flèches du clavier pour avancer, Échap pour quitter.</p>' },
-      { cible: 'import', titre: 'Ouvrir un fichier', texte: '<p>Tableau Excel ou CSV, export du logiciel financier, budget XML ou balance. Sans fichier, chercher la collectivité par son nom.</p>' },
+      { cible: 'import', titre: 'Ouvrir un fichier', texte: '<p>Tableau Excel, LibreOffice ou CSV, export du logiciel financier, budget XML ou balance. Sans fichier, chercher la collectivité par son nom.</p>' },
       { cible: 'onglet-point', titre: 'Où en est-on ?', texte: '<p>Une phrase répond. Dessous, chaque vase est un chapitre : l\'eau, c\'est ce qui reste.</p>' },
       { cible: 'onglet-depenser', titre: 'Peut-on dépenser ?', texte: '<p>Écrire la dépense avec son montant. L\'outil cherche la ligne, puis le chapitre, puis la solution.</p>' },
+      { cible: 'onglet-fleuve', titre: 'D\'où vient l\'argent ?', texte: '<p>Le budget en fleuve : chaque courant est large comme son montant. En doré, ce qui reste pour investir. À projeter au conseil.</p>' },
       { cible: 'onglet-suivi', titre: 'Toutes les lignes', texte: '<p>Le tableau complet : voté, engagé, réalisé, disponible. Un clic sur une ligne ouvre sa fiche.</p>' },
       { cible: 'onglet-preparer', titre: 'Préparer la suite', texte: '<p>L\'ajustement de l\'année, le budget suivant, et ce qu\'il est possible d\'investir avant le vote.</p>' },
-      { cible: 'onglet-documents', titre: 'Documents', texte: '<p>Une page pour le conseil, la synthèse, les rapports et les délibérations en Word, Excel.</p>' },
+      { cible: 'onglet-documents', titre: 'Documents', texte: '<p>La présentation au conseil, les synthèses à imprimer, et un dossier Word par séance : rapport et délibérations.</p>' },
       { cible: 'si', titre: 'Que faire si… ?', texte: '<p>Une ligne dépassée, une facture de décembre en janvier : quoi faire, avec le texte officiel.</p>' },
       { cible: 'sauvegarde', titre: 'Enregistrer', texte: '<p>Un classeur Excel garde tout : budget, saisies, dépenses notées. Il se rouvre dans l\'outil. À faire en fin de séance.</p>' }
     ],
     guide: [
-      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, vérifier les colonnes, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance, puis ranger le classeur dans le dossier partagé.</li></ol>' },
+      { titre: 'L\'essentiel', intro: 'Une page pour tout comprendre.', html: '<ol><li>Chercher la collectivité : ses comptes officiels s\'affichent.</li><li>Ouvrir l\'export du logiciel financier, comparer les totaux affichés à ceux du logiciel, « Importer ».</li><li>Lire « Où en est-on ? », puis écrire une dépense dans « Peut-on dépenser ? ».</li><li>« Enregistrer » en fin de séance, puis ranger le classeur dans le dossier partagé.</li></ol>' },
       { titre: 'Garder les données dans la durée', intro: 'Le navigateur est un brouillon, le classeur est l\'original.', html: '<ul><li><b>Chaque séance</b> : « Enregistrer ». Le classeur Excel se lit sans l\'outil et se rouvre dedans.</li><li><b>Chaque mois</b> : ouvrir le nouvel export du logiciel financier. Les saisies restent.</li><li><b>Chaque année</b> : le fichier de l\'année suivante ouvre un budget à part. L\'ancien reste gardé.</li><li><b>Pour l\'archive</b> : garder ensemble le dernier classeur et une copie de l\'outil.</li></ul><p>Le classeur n\'est pas chiffré. Retirer les noms de personnes avant de le partager.</p>' },
-      { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau Excel ou CSV</b> : l\'en-tête peut être précédé de titres ; feuilles « Dépenses » et « Recettes » ou une seule feuille ; totaux écartés d\'eux-mêmes ; imputation combinée (« D-011-60611-020 ») comprise.</li><li><b>Budget en XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable de la DGFiP</b> : réalisé par compte. Celle de 2025 est déjà dans l\'outil.</li></ul><p>Nomenclature M57 : chapitre, section et sens se déduisent du compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' },
+      { titre: 'Les fichiers acceptés', intro: 'Sans format imposé.', html: '<ul><li><b>Tableau</b> : Excel ancien ou récent, LibreOffice, CSV, texte. Titres sur plusieurs lignes, dépenses et recettes côte à côte ou séparées, milliers d\'euros : lus. Les totaux du fichier servent à vérifier la lecture.</li><li><b>Budget en XML</b> (TotEM ou logiciel) : lu sans réglage.</li><li><b>Balance comptable de la DGFiP</b> : réalisé par compte. Celle de 2025 est déjà dans l\'outil.</li></ul><p>Nomenclature M57 : chapitre, section et sens se déduisent du compte. Les opérations d\'ordre et les résultats reportés sont écartés.</p>' },
       { titre: 'Les mots du budget', intro: 'Quatre mots suffisent.', html: '<ul><li><b>Voté</b> : ce que le conseil a autorisé, modifications comprises.</li><li><b>Engagé</b> : ce qui est commandé ou promis.</li><li><b>Réalisé</b> : ce qui est payé, ou encaissé.</li><li><b>Chapitre</b> : un groupe de lignes. C\'est lui qui ne doit pas être dépassé.</li></ul>' }
     ]
   };
@@ -5706,7 +5720,7 @@ window.CB_TUTO = function (APP) {
       h += '<p><b>' + r.nAlertes + ' ligne' + (r.nAlertes > 1 ? 's' : '') + ' à surveiller</b> sur ' + r.n + ' (dépassement du voté, ou consommation en retard de plus de ' + S.seuil + ' points sur l\'année écoulée).</p>' +
         liste('Les plus importantes', v => esc(v.al) + ' · ' + M(v.re) + ' / ' + M(v.vo));
     } else if (r.type === 'dispo') {
-      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), 'voté − engagé') + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
+      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), DIT_DISPO) + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
     } else if (r.type === 'conso') {
       h += '<div class="asst-kvs">' + kv('Réalisé ' + r.N, M(t.re), t.vo ? nf0.format(t.re / t.vo * 100) + ' % du voté' : '') + kv('Engagé ' + r.N, M(t.en), t.vo ? nf0.format(t.en / t.vo * 100) + ' % du voté' : '') + kv('Voté ' + r.N, M(t.vo)) + '</div>' +
         liste('Plus gros réalisés', v => M(v.re) + (v.vo ? ' · ' + nf0.format(v.re / v.vo * 100) + ' %' : ''));
@@ -5810,8 +5824,8 @@ window.CB_TUTO = function (APP) {
   // outil de l'année : du réalisé N−1 au voté N, puis au voté après les DM saisies ; évolution du BP N au BP N−1
   const points = a => ANNEE_SUIVIE() ? (EX.ouverture && a.lref
       ? [{ lab: 'BP ' + N1(), v: a.bp1 }, { lab: 'Voté ' + N1(), v: a.vo1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }]
-      : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
-    : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
+      : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
+    : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
   const evol = (a, sens) => ANNEE_SUIVIE() ? (a.lref && a.bp1 ? '<span class="' + cls(a.bp - a.bp1, sens) + '"><b>' + fleche(a.bp - a.bp1) + ' ' + Ms(a.bp - a.bp1) + '</b> ' + pct(a.bp - a.bp1, a.bp1) + ' <small>/ BP ' + N1() + '</small></span>' : '<span class="flat">BP ' + Nn() + '</span>') : a.ecart == null ? '<span class="flat">BP ' + Np() + ' à renseigner</span>' : '<span class="' + cls(a.ecart, sens) + '"><b>' + fleche(a.ecart) + ' ' + Ms(a.ecart) + '</b> ' + pct(a.ecart, a.base) + '</span>';
   function vueGraph() {
     const L = lignesCom(), sens = S.sens, A = C.agreger(L, entries)[sens];
@@ -5860,7 +5874,7 @@ window.CB_TUTO = function (APP) {
     h += '<section class="hero" data-tuto="chiffres"><div class="hero-main">' +
       '<div class="hero-l"' + (EX.auditions && EX.auditions.applique ? ' title="' + esc('Chiffres des auditions figés dans l\'outil : ' + EX.auditions.source + (VALID() ? ' — ' + VALID().texte : '')) + '"' : '') + '>' + libBP() + '</div>' +
       '<div class="hero-v">' + (t.n ? M(t.es) : '—') + '</div>' + chip(t.ecart, t.base, sens) +
-      '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b></div>' +
+      '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + (SANS_R1() ? '' : ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b>') + '</div>' +
       (t.ns ? '<div class="hero-n">✎ ' + t.ns + ' montant' + (t.ns > 1 ? 's' : '') + ' corrigé' + (t.ns > 1 ? 's' : '') + ' dans l\'outil par rapport ' + (PJ() ? (ARB() ? 'à l\'arbitrage' : 'aux auditions') : 'au BP') + '</div>' : '') +
       (t.n && manque ? '<div class="hero-n"><b>Budget incomplet :</b> ' + manque + ' ligne' + (manque > 1 ? 's n’ont' : ' n’a') + ' pas encore de montant ' + Np() + '. L’évolution porte sur les lignes remplies.</div>' : '') +
       (!t.n ? '<div class="hero-n">Aucun montant ' + Np() + ' : saisissez-le dans le tableau ou utilisez « Initialiser ».</div>' : '') +
@@ -5868,7 +5882,7 @@ window.CB_TUTO = function (APP) {
       '<div class="hsec hcons"><span class="hsec-l">Réalisé ' + Nn() + ' au ' + jour(EX.dateArrete) + '</span><span class="hsec-v">' + M(t.re) + '</span>' +
       '<span class="cbar" style="position:relative;height:8px;margin:8px 0 4px"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i>' + (av != null ? '<b class="repere" style="left:' + (av * 100).toFixed(1) + '%" title="part de l\'année écoulée"></b>' : '') + '</span>' +
       '<span class="hsec-s">' + nf0.format(p * 100) + ' % du voté ' + Nn() + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '') + '</span>' +
-      '<span class="hsec-s">engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
+      '<span class="hsec-s">' + (SANS_EN() ? '' : 'engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · ') + 'disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
     // d'où vient l'évolution
     const TH = parTheme(L.filter(l => actif(l, sens))).map(x => ({ x, a: C.agreger(x.L, entries)[sens] })).filter(o => o.a.bp || o.a.es || o.a.r1).sort((p, q) => (q.a.n ? q.a.es : q.a.bp) - (p.a.n ? p.a.es : p.a.bp));
     const mxd = Math.max(1, ...TH.map(o => Math.abs(o.a.ecart || 0)));
@@ -5953,7 +5967,7 @@ window.CB_TUTO = function (APP) {
     if (!aRef && GEN) { if (!LIG.some(l => l.m.D.r1 || l.m.R.r1)) h += '<div class="note-ref" role="note"><b>Pour comparer avec ' + N1() + '</b>, ajoutez le réalisé ' + N1() + ' : déposez la balance comptable DGFiP de ' + N1() + ' (bouton « Importer un fichier »).</div>'; }
     else if (!aRef) h += '<div class="note-ref" role="note"><b>BP et voté ' + N1() + ' absents.</b> Déposez aussi l\'extraction ' + N1() + ' (bouton « Nouvelle extraction ») : elle sera gardée comme référence, sans remplacer celle de ' + Nn() + '. Le réalisé ' + N1() + ' est déjà là.</div>';
     h += '<div class="kpis" data-tuto="chiffres">' +
-      kpi(libR1(), M(t.r1) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
+      kpi(libR1(), (SANS_R1() ? '—' : M(t.r1)) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
       kpi('Voté ' + Nn(), M(t.vo), 'BP ' + M(t.bp) + ' + DM ' + Ms(t.vo - t.bp), 'var(--bleu)') +
       kpiEng(t) +
       kpiConso(t) +
@@ -6002,8 +6016,8 @@ window.CB_TUTO = function (APP) {
     const TH = parTheme(Lq);
     TH.sort((p, q) => C.agreger(q.L, entries)[sens].bp - C.agreger(p.L, entries)[sens].bp);
     const col = mode === 'bp' ? ['Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'BP ' + Np() + (PJ() ? ' <small>' + (ARB() ? 'arbitré' : LIBPJ) + '</small>' : ' <small>à saisir</small>'), 'Écart', 'Commentaire']
-      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>voté − engagé</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
-        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>voté − engagé</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
+      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>' + DIT_DISPO + '</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
+        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>' + DIT_DISPO + '</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
     const grp = mode === 'suivi' ? '<tr><th class="l"></th><th colspan="3" style="text-align:center;border-right:2px solid var(--line-2)">' + N1() + '</th><th colspan="7" style="text-align:center">' + Nn() + '</th></tr>' : '';
     const aENG = 'Engagements pris sur l\'année ' + Nn() + ' (bons de commande, marchés, arrêtés…), réalisé compris ; la barre compare au voté', aDISPO = 'Voté moins engagé : les crédits encore libres, comme la colonne « Disponible » de la requête ; en rouge si l\'engagé dépasse le voté';
     const aide = mode === 'bp' ? ['Compte administratif ' + N1() + ' : ce qui a été réellement dépensé ou encaissé', 'Budget primitif ' + Nn() + ', voté en début d\'année', 'BP ' + Nn() + ' + décisions modificatives : les crédits ouverts aujourd\'hui', aENG, 'Mandats ou titres émis depuis le 1er janvier ; la barre compare au voté', PJ() ? 'Montant ' + (ARB() ? 'arbitré' : 'proposé à l\'issue des auditions budgétaires') + ', repris de l\'extraction ; tapez un montant pour le corriger' : 'Montant à saisir', 'Du BP ' + Nn() + ' au BP ' + Np(), 'Arbitrage demandé, remarque, point de vigilance']
@@ -6079,19 +6093,21 @@ window.CB_TUTO = function (APP) {
   }
   /* RG-24 : crédits engagés (colonne « Engagé N » de la requête) et disponible = voté − engagé ; sans objet tant que
      l'année N n'a pas sa propre requête (RG-23 : engagé N à zéro) */
-  const ENG = () => !EX.ouverture;
+  const ENG = () => !EX.ouverture, DIT_DISPO = GEN ? 'voté moins engagé ou payé' : 'voté − engagé';
+  const SANS_EN = () => GEN && !LIG.some(l => l.m.D.en || l.m.R.en), SANS_R1 = () => GEN && !LIG.some(l => l.m.D.r1 || l.m.R.r1);   // colonne absente du fichier : un tiret, jamais un zéro
   function engage(m) {
-    if (!ENG()) return '—';
+    if (!ENG() || SANS_EN()) return '—';
     const p = m.vo ? m.en / m.vo : null;
     return E(m.en) + (p != null ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" title="' + esc(M(m.en) + ' engagés sur ' + M(m.vo) + ' votés') + '"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span><span class="cell-small">' + nf0.format(p * 100) + ' % du voté</span>' : '');
   }
-  const engC = m => ENG() ? E(m.en) : '—';
+  const engC = m => ENG() && !SANS_EN() ? E(m.en) : '—';
   function dispo(m) {
     if (!ENG()) return '—';
     const d = C.disponible(m);
     return d < -50 ? '<span class="neg" title="Engagé supérieur au voté">' + E(d) + '</span>' : E(d);
   }
   function kpiEng(t) {
+    if (ENG() && SANS_EN()) return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">—</div><div class="s">absent du fichier · disponible <b>' + M(C.disponible(t)) + '</b></div></div>';
     const p = t.vo ? t.en / t.vo : 0;
     return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">' + (ENG() ? M(t.en) : '—') + '</div>' +
       (ENG() ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" style="margin:4px 0"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span>' +
@@ -6547,7 +6563,7 @@ window.CB_TUTO = function (APP) {
 
   function detailExcel(L) {
     const eu = c => c == null ? null : Math.round(c) / 100, tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
-      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
+      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
     const AN = ANNEE_SUIVIE();
     if (AN) tete.push('Besoin DM ' + Nn(), 'Voté après DM', 'Commentaire', 'Justification DM');
     else if (GEN) tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Ajustement ' + Nn(), 'Commentaire', 'Justification de l’ajustement');
@@ -6570,8 +6586,8 @@ window.CB_TUTO = function (APP) {
     complet = complet === true; const L = complet ? LIG : lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' || complet ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
     const filtres = complet ? '' : [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
     const det = detailExcel(L), tete = det[0], AN = ANNEE_SUIVIE();
-    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
-      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
+    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
+      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
     const gras = [];
     for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
       const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
@@ -6581,7 +6597,7 @@ window.CB_TUTO = function (APP) {
     }
     const parCle = new Map(EX.lignes.map(x => [x.cle, x]));
     const cles = [['Clé', GEN ? 'Carte' : 'Commission', 'Thématique', 'Ligne de l\'outil', 'Section', 'Sens', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', GEN ? 'Libellé du compte' : 'Libellé de l\'action', 'Nature', 'Libellé de la nature', 'Service', GEN ? 'Fonction' : 'Catégorie',
-      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
+      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
     for (const l of L) for (const k of l.cles) {
       const x = parCle.get(k); if (!x) continue;
       cles.push([k, GEN ? comNom(l.com) : (l.com || ''), l.theme.lab, l.nl, l.sec, x.sens === 'D' ? 'dépense' : 'recette', x.pol, x.ac, x.acL || '', x.nat, x.natL || '', x.svc || '', x.div || '',
@@ -6699,7 +6715,7 @@ window.CB_TUTO = function (APP) {
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">' + (es != null ? 'BP ' + Np() + ' proposé' : 'BP ' + Nn()) + '</div><div class="sy-num">' + esc(M(es != null ? es : D.bp)) + '</div>' +
         (es != null && D.ecart != null ? syChip(D.ecart, D.base, 'D') : '<span class="sy-chip flat">BP ' + Np() + ' ' + (D.n ? 'en préparation' : AARB) + '</span>') + '<div class="sy-ctx">' + (es != null ? 'contre ' + esc(M(D.bp)) + ' au BP ' + Nn() : 'voté ' + Nn() + ' : ' + esc(M(D.vo))) + '</div>' +
         (parts.length ? '<div class="sy-split">' + parts.map((p, i) => '<div style="flex:' + Math.max(1, p[1]) + '" class="' + (i ? 'inv' : 'fon') + '"></div>').join('') + '</div><div class="sy-splitl">' + parts.map(p => '<span>' + esc(p[0]) + ' <b>' + esc(M(p[1])) + '</b> · ' + nf0.format(p[1] / tot * 100) + ' %</span>').join('') + '</div>' : '') + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>' + (es != null ? 'BP ' + Np() + ' proposé · trait : BP ' + Nn() : 'BP ' + Nn()) + '</small></h2>' +
         syBarres(T8.map(o => ({ l: o.x.t.lab, v: o.a.n ? o.a.es : o.a.bp, ref: o.a.bp, note: o.a.ecart != null ? syChip(o.a.ecart, o.a.base, 'D') : '<span class="sy-chip flat">' + AARB + '</span>' })), maxT) +
@@ -6734,7 +6750,7 @@ window.CB_TUTO = function (APP) {
     const recto = '<div class="pg sy">' + syEntete(sySurCom() + ' · budget ' + Nn(), syTitreCom(), '<span>Dépenses</span><span>' + (o ? 'ouverture du budget' : 'exécution au ' + jour(EX.dateArrete)) + '</span>') +
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">Voté ' + Nn() + '</div><div class="sy-num">' + esc(M(D.vo)) + '</div>' + (D.dm ? syChip(D.dm, D.vo, 'D').replace('</span>', ' de DM</span>') : '') +
         '<div class="sy-ctx">BP ' + Nn() + ' ' + esc(M(D.bp)) + ' · ' + esc(libR1()) + ' ' + esc(M(o ? D.vo1 : D.r1)) + '</div>' + jauge + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>barre : voté ' + Nn() + (o ? '' : ' · partie foncée : consommé') + '</small></h2>' +
         syBarres(T8.map(x => ({ l: x.x.t.lab, v: x.a.vo, fill: o ? null : x.a.re, note: o ? (x.a.dm ? syChip(x.a.dm, x.a.vo, 'D') : '') : '<span class="sy-chip flat">' + (x.a.vo ? nf0.format(x.a.re / x.a.vo * 100) + ' %' : '—') + '</span>' + (x.a.dm ? syChip(x.a.dm, 0, 'D') : '') })), maxT) +
@@ -6895,6 +6911,7 @@ window.CB_TUTO = function (APP) {
         (EX ? '<hr><button type="button" id="b-ctrl">Contrôler le fichier' + (alerte ? ' : à voir' : '') + '</button><button type="button" id="b-vers">Versions gardées</button>' : '') + '<button type="button" id="b-verif">Vérifier l’outil</button>' + (OFF && window.CB_PAQUETS && window.CB_PAQUETS[OFF.dep] && window.CB_SOURCE ? '<button type="button" id="b-copie">Garder une copie hors ligne</button>' : '') + '</div></details></div>' +
       (EX ? '<nav class="questions tabs" aria-label="Écrans">' + NAV().filter(x => x[0] !== 'reperes' || OFF).map(([v, t, dans]) => nv(v, t, dans.includes(S.vue), v === 'dm' ? 'onglet-preparer' : null)).join('') + '</nav>' : '') +
       (EX && NAV().find(x => x[0] === 'dm')[2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
+    document.querySelectorAll('.head nav').forEach(n => { const a = n.querySelector('[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 24; });   // téléphone : l'onglet ouvert reste visible
     const cl = (id, f) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = b.closest('details'); if (d) d.open = false; f(); }); };
     document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
     cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
@@ -7012,7 +7029,7 @@ window.CB_TUTO = function (APP) {
     const maint = new Date().toISOString().slice(0, 10), D = K.dates(Np(), {}).filter(d => d.date >= maint).slice(0, 3);
     let h = '<main class="page point" data-novocab><section class="rep"><h2>' + titre + '</h2><p class="grande">' + suite + '</p>' + (EX.dateDevinee ? '<p class="date-c"><b>De quand datent ces chiffres ?</b> Le fichier ne le dit pas. L’outil suppose ' + jour(EX.dateArrete) + ' : une autre date change l’estimation. <button type="button" class="lien" id="p-date">Indiquer la date</button></p>' : '') + '</section>';
     if (P.reponse === 'vide' || P.reponse === 'sans-execution') return h + '<p><button type="button" class="btn pri" id="p-ouvrir">Ouvrir un fichier</button> <button type="button" class="btn" data-va="bp">Préparer le budget ' + Np() + '</button></p></main>';
-    h += '<section class="bassin" data-tuto="vases"><h3>Ce qui reste dans chaque chapitre de fonctionnement</h3><p class="lg">L’eau, c’est ce qui n’est ni payé ni commandé. ' + (av < .995 ? 'Le trait, c’est la part de l’année qui reste : ' + nf0.format((1 - av) * 100) + ' %. ' : '') + 'Entre deux chapitres, la vanne est fermée : seul le conseil peut l’ouvrir.' + (echelle(Fo, av) < 1 ? ' Le haut des vases vaut ' + nf0.format(echelle(Fo, av) * 100) + ' % du voté.' : '') + '</p>' + vasesHTML('v-f', Fo, av, 'fonctionnement') +
+    h += '<section class="bassin" data-tuto="vases"><h3>Ce qui reste dans chaque chapitre de fonctionnement</h3><p class="lg">L’eau, c’est ce qui n’est ni payé ni commandé. ' + (av < .995 ? 'Le trait, c’est la part de l’année qui reste : ' + nf0.format((1 - av) * 100) + ' %. ' : '') + 'Entre deux chapitres, la vanne est fermée : seul le conseil peut l’ouvrir.' + (P.chapF.length > Fo.length ? ' ' + (P.chapF.length - Fo.length > 1 ? 'Les ' + (P.chapF.length - Fo.length) + ' plus petits chapitres sont' : 'Le plus petit chapitre est') + ' seulement dans le tableau, en bas.' : '') + (echelle(Fo, av) < 1 ? ' Le haut des vases vaut ' + nf0.format(echelle(Fo, av) * 100) + ' % du voté.' : '') + '</p>' + vasesHTML('v-f', Fo, av, 'fonctionnement') +
       '<p class="methode">Utilisé : ' + Mc(P.F.u) + ' sur ' + Mc(P.F.vo) + ' votés (' + nf0.format(P.F.u / (P.F.vo || 1) * 100) + ' %). <button type="button" class="lien" id="p-methode">Comment la fin d’année est estimée</button></p></section>';
     h += '<div class="deux"><section data-tuto="attention"><h3>' + (A.length ? 'À regarder' : 'Rien à signaler') + '</h3>' + (A.length ? '<ul class="alertes">' + A.slice(0, 5).map((a, i) => { const [t, s, b] = ALERTE[a.type](a); return '<li class="g' + a.g + '"><b>' + t + '</b><p>' + s + '</p><p>' + b.map(([v, l, , sens]) => '<button type="button" class="btn" data-al="' + i + '" data-va="' + v + '"' + (sens ? ' data-s="' + sens + '"' : '') + '>' + l + '</button>').join(' ') + '</p></li>'; }).join('') + '</ul>' : '<p>Aucun chapitre dépassé, aucune recette en retard.</p>') +
         (!OFF && !EX.demo ? '<div class="rattache"><b>Ajouter les comptes officiels</b><p class="lg">Le réalisé de l’année d’avant, les dotations notifiées et la comparaison avec les communes de même taille.</p>' + champColl('c-ratt', 'Nom ou code postal') + '</div>' : '') +
@@ -7486,7 +7503,7 @@ window.CB_TUTO = function (APP) {
   function phraseFl(B, B0) {
     const aj = Object.keys(etatFl().aj).filter(k => etatFl().aj[k]);
     if (aj.length) { const d = B.epargne - B0.epargne, dI = (B.disponible - B.tID) - (B0.disponible - B0.tID); return ['Et si…', (B.epargne > 0 ? 'Il resterait <b>' + Mf(B.epargne) + '</b> pour investir' : 'Il ne resterait rien pour investir') + (d ? ', ' + Mf(Math.abs(d)) + ' de ' + (d < 0 ? 'moins' : 'plus') : ', autant qu’avant') + '.' + (dI < 0 ? ' Pour garder les mêmes projets, il faudrait trouver <b>' + Mf(-dI) + '</b>.' : '')]; }
-    if (!B.recettes) return ['Le fleuve du budget', 'Ce fichier ne contient que des dépenses : la source manque.'];
+    if (!B.recettes) return ['Le fleuve du budget', B.mes === 'vo' || B.mes === 'es' ? 'Il manque les recettes : ce fichier ne contient que des dépenses. Avec elles, le fleuve montre ce qui reste pour investir.' : 'Il manque les recettes de cette colonne.'];
     return ['Le fleuve du budget', B.epargne > 0 ? (e => 'Sur 100 € reçus, ' + nfU.format(100 - e) + ' € font vivre les services. Il en reste <b>' + nfU.format(e) + ' €</b> pour investir.')(B.epargne / B.tFR < .1 ? Math.round(B.epargne / B.tFR * 1000) / 10 : Math.round(B.epargne / B.tFR * 100)) : 'Les recettes courantes ne couvrent pas les dépenses courantes : il manque <b>' + Mf(-B.epargne) + '</b>.'];
   }
   function vueFleuve() {
@@ -7516,7 +7533,7 @@ window.CB_TUTO = function (APP) {
   function dessinerFl(tout) {
     const X = etatFl(), z = $('#fl-dessin'); if (!z) return; const B0 = donneesFl(X.mes), B = donneesFl(X.mes, X.aj), W = Math.max(340, Math.round(z.clientWidth)); if (X.sel && !trouverFl(B, X.sel)) X.sel = null;
     const [t, p] = phraseFl(B, B0), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
-    $('#fl-rep').innerHTML = '<h2>' + t + '</h2><p class="grande">' + insecables(p) + '</p>'; z.innerHTML = B.recettes || B.tFD ? svgFl(B, W, { sel: X.sel }).svg : ''; $('#fl-note').textContent = insecables(noteFl(B));   // nosec : esc()
+    $('#fl-rep').innerHTML = '<h2>' + t + '</h2><p class="grande">' + insecables(p) + '</p>'; z.innerHTML = B.recettes ? svgFl(B, W, { sel: X.sel }).svg : ''; const sansR = !B.recettes; ['#fl-conseil', '#fl-impr', '#fl-img', '.fl-corps', '#fl-note'].forEach(s => { $(s).hidden = sansR; }); $('#fl-note').textContent = insecables(noteFl(B));   // nosec : esc()
     $('#fl-table div').innerHTML = tableFl(B);
     const dit = () => { const d = $('#fl-dit'); if (d) d.innerHTML = Object.keys(X.aj).length ? insecables(p) : ''; };   // nosec : esc()
     if (tout !== false) { $('#fl-cote').innerHTML = coteFl(B).replace(/>[^<]+/g, insecables); brancherCote(() => dessinerFl(false)); } dit();                    // nosec : esc()
@@ -7574,6 +7591,7 @@ window.CB_TUTO = function (APP) {
     return R;
   }
   function conseil() {
+    if (!donneesFl(etatFl().mes).recettes) { toast('La présentation a besoin des recettes : ouvrir un fichier qui les contient.'); return; }
     const X = etatFl(), retour = document.activeElement, unite = X.unite; X.unite = 'euros'; let B = donneesFl(X.mes, X.aj = {}), R = scenesConseil(B), i = 0, vb = null, anim = 0, P = null; const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
     const z = document.createElement('div'); z.id = 'conseil'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'Présentation au conseil'); z.dataset.novocab = '';
     z.innerHTML = '<div class="cs-t"><p class="cs-q"></p><h2 aria-live="polite"></h2><p class="cs-p"></p></div><div class="cs-s"><div class="cs-f"></div><div class="cs-x"></div></div><nav class="cs-n" aria-label="Scènes"><button type="button" class="cs-b" id="cs-av">Précédent</button><ol>' + R.map((r, k) => '<li><button type="button" data-sc="' + k + '">' + esc(r.t) + '</button></li>').join('') + '</ol><button type="button" class="cs-b" id="cs-ap">Suivant</button><button type="button" class="cs-b" id="cs-fin">Quitter</button></nav>';   // nosec : esc()

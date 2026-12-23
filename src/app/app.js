@@ -541,7 +541,7 @@
       h += '<p><b>' + r.nAlertes + ' ligne' + (r.nAlertes > 1 ? 's' : '') + ' à surveiller</b> sur ' + r.n + ' (dépassement du voté, ou consommation en retard de plus de ' + S.seuil + ' points sur l\'année écoulée).</p>' +
         liste('Les plus importantes', v => esc(v.al) + ' · ' + M(v.re) + ' / ' + M(v.vo));
     } else if (r.type === 'dispo') {
-      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), 'voté − engagé') + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
+      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), DIT_DISPO) + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
     } else if (r.type === 'conso') {
       h += '<div class="asst-kvs">' + kv('Réalisé ' + r.N, M(t.re), t.vo ? nf0.format(t.re / t.vo * 100) + ' % du voté' : '') + kv('Engagé ' + r.N, M(t.en), t.vo ? nf0.format(t.en / t.vo * 100) + ' % du voté' : '') + kv('Voté ' + r.N, M(t.vo)) + '</div>' +
         liste('Plus gros réalisés', v => M(v.re) + (v.vo ? ' · ' + nf0.format(v.re / v.vo * 100) + ' %' : ''));
@@ -645,8 +645,8 @@
   // outil de l'année : du réalisé N−1 au voté N, puis au voté après les DM saisies ; évolution du BP N au BP N−1
   const points = a => ANNEE_SUIVIE() ? (EX.ouverture && a.lref
       ? [{ lab: 'BP ' + N1(), v: a.bp1 }, { lab: 'Voté ' + N1(), v: a.vo1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }]
-      : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
-    : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
+      : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
+    : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
   const evol = (a, sens) => ANNEE_SUIVIE() ? (a.lref && a.bp1 ? '<span class="' + cls(a.bp - a.bp1, sens) + '"><b>' + fleche(a.bp - a.bp1) + ' ' + Ms(a.bp - a.bp1) + '</b> ' + pct(a.bp - a.bp1, a.bp1) + ' <small>/ BP ' + N1() + '</small></span>' : '<span class="flat">BP ' + Nn() + '</span>') : a.ecart == null ? '<span class="flat">BP ' + Np() + ' à renseigner</span>' : '<span class="' + cls(a.ecart, sens) + '"><b>' + fleche(a.ecart) + ' ' + Ms(a.ecart) + '</b> ' + pct(a.ecart, a.base) + '</span>';
   function vueGraph() {
     const L = lignesCom(), sens = S.sens, A = C.agreger(L, entries)[sens];
@@ -695,7 +695,7 @@
     h += '<section class="hero" data-tuto="chiffres"><div class="hero-main">' +
       '<div class="hero-l"' + (EX.auditions && EX.auditions.applique ? ' title="' + esc('Chiffres des auditions figés dans l\'outil : ' + EX.auditions.source + (VALID() ? ' — ' + VALID().texte : '')) + '"' : '') + '>' + libBP() + '</div>' +
       '<div class="hero-v">' + (t.n ? M(t.es) : '—') + '</div>' + chip(t.ecart, t.base, sens) +
-      '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b></div>' +
+      '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + (SANS_R1() ? '' : ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b>') + '</div>' +
       (t.ns ? '<div class="hero-n">✎ ' + t.ns + ' montant' + (t.ns > 1 ? 's' : '') + ' corrigé' + (t.ns > 1 ? 's' : '') + ' dans l\'outil par rapport ' + (PJ() ? (ARB() ? 'à l\'arbitrage' : 'aux auditions') : 'au BP') + '</div>' : '') +
       (t.n && manque ? '<div class="hero-n"><b>Budget incomplet :</b> ' + manque + ' ligne' + (manque > 1 ? 's n’ont' : ' n’a') + ' pas encore de montant ' + Np() + '. L’évolution porte sur les lignes remplies.</div>' : '') +
       (!t.n ? '<div class="hero-n">Aucun montant ' + Np() + ' : saisissez-le dans le tableau ou utilisez « Initialiser ».</div>' : '') +
@@ -703,7 +703,7 @@
       '<div class="hsec hcons"><span class="hsec-l">Réalisé ' + Nn() + ' au ' + jour(EX.dateArrete) + '</span><span class="hsec-v">' + M(t.re) + '</span>' +
       '<span class="cbar" style="position:relative;height:8px;margin:8px 0 4px"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i>' + (av != null ? '<b class="repere" style="left:' + (av * 100).toFixed(1) + '%" title="part de l\'année écoulée"></b>' : '') + '</span>' +
       '<span class="hsec-s">' + nf0.format(p * 100) + ' % du voté ' + Nn() + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '') + '</span>' +
-      '<span class="hsec-s">engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
+      '<span class="hsec-s">' + (SANS_EN() ? '' : 'engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · ') + 'disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
     // d'où vient l'évolution
     const TH = parTheme(L.filter(l => actif(l, sens))).map(x => ({ x, a: C.agreger(x.L, entries)[sens] })).filter(o => o.a.bp || o.a.es || o.a.r1).sort((p, q) => (q.a.n ? q.a.es : q.a.bp) - (p.a.n ? p.a.es : p.a.bp));
     const mxd = Math.max(1, ...TH.map(o => Math.abs(o.a.ecart || 0)));
@@ -788,7 +788,7 @@
     if (!aRef && GEN) { if (!LIG.some(l => l.m.D.r1 || l.m.R.r1)) h += '<div class="note-ref" role="note"><b>Pour comparer avec ' + N1() + '</b>, ajoutez le réalisé ' + N1() + ' : déposez la balance comptable DGFiP de ' + N1() + ' (bouton « Importer un fichier »).</div>'; }
     else if (!aRef) h += '<div class="note-ref" role="note"><b>BP et voté ' + N1() + ' absents.</b> Déposez aussi l\'extraction ' + N1() + ' (bouton « Nouvelle extraction ») : elle sera gardée comme référence, sans remplacer celle de ' + Nn() + '. Le réalisé ' + N1() + ' est déjà là.</div>';
     h += '<div class="kpis" data-tuto="chiffres">' +
-      kpi(libR1(), M(t.r1) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
+      kpi(libR1(), (SANS_R1() ? '—' : M(t.r1)) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
       kpi('Voté ' + Nn(), M(t.vo), 'BP ' + M(t.bp) + ' + DM ' + Ms(t.vo - t.bp), 'var(--bleu)') +
       kpiEng(t) +
       kpiConso(t) +
@@ -837,8 +837,8 @@
     const TH = parTheme(Lq);
     TH.sort((p, q) => C.agreger(q.L, entries)[sens].bp - C.agreger(p.L, entries)[sens].bp);
     const col = mode === 'bp' ? ['Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'BP ' + Np() + (PJ() ? ' <small>' + (ARB() ? 'arbitré' : LIBPJ) + '</small>' : ' <small>à saisir</small>'), 'Écart', 'Commentaire']
-      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>voté − engagé</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
-        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>voté − engagé</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
+      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>' + DIT_DISPO + '</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
+        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>' + DIT_DISPO + '</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
     const grp = mode === 'suivi' ? '<tr><th class="l"></th><th colspan="3" style="text-align:center;border-right:2px solid var(--line-2)">' + N1() + '</th><th colspan="7" style="text-align:center">' + Nn() + '</th></tr>' : '';
     const aENG = 'Engagements pris sur l\'année ' + Nn() + ' (bons de commande, marchés, arrêtés…), réalisé compris ; la barre compare au voté', aDISPO = 'Voté moins engagé : les crédits encore libres, comme la colonne « Disponible » de la requête ; en rouge si l\'engagé dépasse le voté';
     const aide = mode === 'bp' ? ['Compte administratif ' + N1() + ' : ce qui a été réellement dépensé ou encaissé', 'Budget primitif ' + Nn() + ', voté en début d\'année', 'BP ' + Nn() + ' + décisions modificatives : les crédits ouverts aujourd\'hui', aENG, 'Mandats ou titres émis depuis le 1er janvier ; la barre compare au voté', PJ() ? 'Montant ' + (ARB() ? 'arbitré' : 'proposé à l\'issue des auditions budgétaires') + ', repris de l\'extraction ; tapez un montant pour le corriger' : 'Montant à saisir', 'Du BP ' + Nn() + ' au BP ' + Np(), 'Arbitrage demandé, remarque, point de vigilance']
@@ -914,19 +914,21 @@
   }
   /* RG-24 : crédits engagés (colonne « Engagé N » de la requête) et disponible = voté − engagé ; sans objet tant que
      l'année N n'a pas sa propre requête (RG-23 : engagé N à zéro) */
-  const ENG = () => !EX.ouverture;
+  const ENG = () => !EX.ouverture, DIT_DISPO = GEN ? 'voté moins engagé ou payé' : 'voté − engagé';
+  const SANS_EN = () => GEN && !LIG.some(l => l.m.D.en || l.m.R.en), SANS_R1 = () => GEN && !LIG.some(l => l.m.D.r1 || l.m.R.r1);   // colonne absente du fichier : un tiret, jamais un zéro
   function engage(m) {
-    if (!ENG()) return '—';
+    if (!ENG() || SANS_EN()) return '—';
     const p = m.vo ? m.en / m.vo : null;
     return E(m.en) + (p != null ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" title="' + esc(M(m.en) + ' engagés sur ' + M(m.vo) + ' votés') + '"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span><span class="cell-small">' + nf0.format(p * 100) + ' % du voté</span>' : '');
   }
-  const engC = m => ENG() ? E(m.en) : '—';
+  const engC = m => ENG() && !SANS_EN() ? E(m.en) : '—';
   function dispo(m) {
     if (!ENG()) return '—';
     const d = C.disponible(m);
     return d < -50 ? '<span class="neg" title="Engagé supérieur au voté">' + E(d) + '</span>' : E(d);
   }
   function kpiEng(t) {
+    if (ENG() && SANS_EN()) return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">—</div><div class="s">absent du fichier · disponible <b>' + M(C.disponible(t)) + '</b></div></div>';
     const p = t.vo ? t.en / t.vo : 0;
     return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">' + (ENG() ? M(t.en) : '—') + '</div>' +
       (ENG() ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" style="margin:4px 0"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span>' +
@@ -1382,7 +1384,7 @@
 
   function detailExcel(L) {
     const eu = c => c == null ? null : Math.round(c) / 100, tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
-      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
+      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
     const AN = ANNEE_SUIVIE();
     if (AN) tete.push('Besoin DM ' + Nn(), 'Voté après DM', 'Commentaire', 'Justification DM');
     else if (GEN) tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Ajustement ' + Nn(), 'Commentaire', 'Justification de l’ajustement');
@@ -1405,8 +1407,8 @@
     complet = complet === true; const L = complet ? LIG : lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' || complet ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
     const filtres = complet ? '' : [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
     const det = detailExcel(L), tete = det[0], AN = ANNEE_SUIVIE();
-    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
-      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
+    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
+      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
     const gras = [];
     for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
       const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
@@ -1416,7 +1418,7 @@
     }
     const parCle = new Map(EX.lignes.map(x => [x.cle, x]));
     const cles = [['Clé', GEN ? 'Carte' : 'Commission', 'Thématique', 'Ligne de l\'outil', 'Section', 'Sens', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', GEN ? 'Libellé du compte' : 'Libellé de l\'action', 'Nature', 'Libellé de la nature', 'Service', GEN ? 'Fonction' : 'Catégorie',
-      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
+      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
     for (const l of L) for (const k of l.cles) {
       const x = parCle.get(k); if (!x) continue;
       cles.push([k, GEN ? comNom(l.com) : (l.com || ''), l.theme.lab, l.nl, l.sec, x.sens === 'D' ? 'dépense' : 'recette', x.pol, x.ac, x.acL || '', x.nat, x.natL || '', x.svc || '', x.div || '',
@@ -1534,7 +1536,7 @@
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">' + (es != null ? 'BP ' + Np() + ' proposé' : 'BP ' + Nn()) + '</div><div class="sy-num">' + esc(M(es != null ? es : D.bp)) + '</div>' +
         (es != null && D.ecart != null ? syChip(D.ecart, D.base, 'D') : '<span class="sy-chip flat">BP ' + Np() + ' ' + (D.n ? 'en préparation' : AARB) + '</span>') + '<div class="sy-ctx">' + (es != null ? 'contre ' + esc(M(D.bp)) + ' au BP ' + Nn() : 'voté ' + Nn() + ' : ' + esc(M(D.vo))) + '</div>' +
         (parts.length ? '<div class="sy-split">' + parts.map((p, i) => '<div style="flex:' + Math.max(1, p[1]) + '" class="' + (i ? 'inv' : 'fon') + '"></div>').join('') + '</div><div class="sy-splitl">' + parts.map(p => '<span>' + esc(p[0]) + ' <b>' + esc(M(p[1])) + '</b> · ' + nf0.format(p[1] / tot * 100) + ' %</span>').join('') + '</div>' : '') + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>' + (es != null ? 'BP ' + Np() + ' proposé · trait : BP ' + Nn() : 'BP ' + Nn()) + '</small></h2>' +
         syBarres(T8.map(o => ({ l: o.x.t.lab, v: o.a.n ? o.a.es : o.a.bp, ref: o.a.bp, note: o.a.ecart != null ? syChip(o.a.ecart, o.a.base, 'D') : '<span class="sy-chip flat">' + AARB + '</span>' })), maxT) +
@@ -1569,7 +1571,7 @@
     const recto = '<div class="pg sy">' + syEntete(sySurCom() + ' · budget ' + Nn(), syTitreCom(), '<span>Dépenses</span><span>' + (o ? 'ouverture du budget' : 'exécution au ' + jour(EX.dateArrete)) + '</span>') +
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">Voté ' + Nn() + '</div><div class="sy-num">' + esc(M(D.vo)) + '</div>' + (D.dm ? syChip(D.dm, D.vo, 'D').replace('</span>', ' de DM</span>') : '') +
         '<div class="sy-ctx">BP ' + Nn() + ' ' + esc(M(D.bp)) + ' · ' + esc(libR1()) + ' ' + esc(M(o ? D.vo1 : D.r1)) + '</div>' + jauge + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>barre : voté ' + Nn() + (o ? '' : ' · partie foncée : consommé') + '</small></h2>' +
         syBarres(T8.map(x => ({ l: x.x.t.lab, v: x.a.vo, fill: o ? null : x.a.re, note: o ? (x.a.dm ? syChip(x.a.dm, x.a.vo, 'D') : '') : '<span class="sy-chip flat">' + (x.a.vo ? nf0.format(x.a.re / x.a.vo * 100) + ' %' : '—') + '</span>' + (x.a.dm ? syChip(x.a.dm, 0, 'D') : '') })), maxT) +

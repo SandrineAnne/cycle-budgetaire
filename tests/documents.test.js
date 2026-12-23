@@ -22,3 +22,7 @@ test('RG-93 à RG-97 : chaque document s’écrit, pour chaque type de collectiv
 test('un compte qui sert en dépense et en recette garde ses deux libellés', () => {
   const { L } = demo(), l = L.find(x => x.nlR); assert.ok(l); assert.match(K.nom(l, 'R'), /Emprunt pour le toit/); assert.match(K.nom(l), /Remboursement du capital/);
 });
+test('fichier sans colonne « Engagé » : le disponible tient compte de ce qui est payé', () => {
+  const rows = C.lireCSV('Compte;Libellé;BP 2027;Réalisé 2027\n60612;Électricité;12000;13500\n6064;Fournitures;500;100'), ex = C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan: {}, annee: 2027 }), reg = C.reglagesGeneriques(ex, 'aucun', 'x'), L = C.construire(ex, C.migrerReglages(reg, reg)).lignes;
+  assert.equal(C.disponible(L.find(l => l.ac === '60612').m.D), -150000); assert.equal(C.disponible(C.agreger(L, {}).D), -110000);
+});

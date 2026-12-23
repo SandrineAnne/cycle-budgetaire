@@ -300,7 +300,7 @@
   }
 
   /* ---------- RG-05, RG-15 : lignes de lecture ---------- */
-  function vide() { return { r1: 0, r2: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0, npj: 0, nar: 0, pr: 0, npr: 0, ar: 0, bp1: 0, vo1: 0, nref: 0 }; }
+  function vide() { return { ut: 0, r1: 0, r2: 0, bp: 0, vo: 0, en: 0, re: 0, pj: 0, npj: 0, nar: 0, pr: 0, npr: 0, ar: 0, bp1: 0, vo1: 0, nref: 0 }; }
   /* RG-02bis : la colonne « Montant Arbitré » n'est prise en compte que si l'arbitrage a commencé, c'est-à-dire si au moins
      une ligne retenue porte un arbitré non nul ; une colonne entièrement à 0 (export avant arbitrage) vaut « pas encore arbitré ». */
   function arbitrageCommence(ex) { return ex.lignes.some(l => l.ar); }
@@ -360,6 +360,7 @@
       for (const l of src) {
         const t = m[l.sens];
         t.r1 += cts(l.rea[N1]); t.r2 += cts(l.rea[N2]); t.bp += cts(l.bp); t.vo += cts(l.vo); t.en += cts(l.en); t.re += cts(l.re);
+        t.ut += ex.generique ? Math.max(cts(l.en), cts(l.re)) : cts(l.en);        // RG-60 : un fichier sans colonne « Engagé » ne fait pas croire que tout est disponible
         const pj = ACT ? projetDe(l, ARB) : null;                                // RG-02bis, RG-02ter
         if (pj != null) { t.pj += cts(pj); t.npj++; if (ARB && l.ar != null) { t.nar++; t.ar += cts(l.ar); } }
         if (ACT && l.pr != null) { t.pr += cts(l.pr); t.npr++; }
@@ -478,7 +479,7 @@
       const s = saisieLigne(l, entries);
       for (const S of ['D', 'R']) {
         const a = t[S], m = l.m[S];
-        a.r1 += m.r1; a.r2 += m.r2; a.bp += m.bp; a.vo += m.vo; a.en += m.en; a.re += m.re;
+        a.r1 += m.r1; a.r2 += m.r2; a.bp += m.bp; a.vo += m.vo; a.en += m.en; a.re += m.re; a.ut += m.ut != null ? m.ut : m.en;
         a.pj += m.pj; a.npj += m.npj; a.nar += m.nar; a.pr += m.pr; a.npr += m.npr; a.ar += m.ar; a.bp1 += m.bp1; a.vo1 += m.vo1; if (l.ref) a.lref++;
         const e = S === 'D' ? s.ed : s.er, src = S === 'D' ? s.sd : s.sr;
         if (e != null) { a.es += e; a.base += m.bp; a.n++; if (src === 'saisie') a.ns++; else a.np++; }
@@ -666,7 +667,7 @@
   }
   /* RG-24 : crédits engagés. Disponible = voté − engagé (même règle que la colonne « Disponible » de la requête BI) ;
      négatif quand l'engagé dépasse le voté. Une DM qui rend plus que le disponible retire des crédits déjà engagés. */
-  function disponible(m) { return (m.vo || 0) - (m.en || 0); }
+  function disponible(m) { return (m.vo || 0) - ((m.ut != null ? m.ut : m.en) || 0); }
   function dmAuDelaDuDisponible(m, dm) {
     if (dm == null || dm >= 0) return false;
     return -dm > Math.max(0, disponible(m)) + 50;                       // au-delà de 0,50 € (arrondis)
@@ -1604,9 +1605,9 @@
     const res = { type, com, sec, sens, sujet, comptes, elargi, approche, N, Np, n: L.length, filtre: { q: sujet.concat(comptes).join(' '), com, sec, sens, vue: ['alertes', 'dispo', 'conso'].includes(type) ? 'suivi' : 'bp' } };
     if (!L.length) return Object.assign(res, { vide: true });
     const a = agreger(L, entries)[sens];
-    res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: a.vo - a.en, n: a.n };
+    res.total = { es: a.es, base: a.base, vo: a.vo, bp: a.bp, r1: a.r1, en: a.en, re: a.re, dispo: disponible(a), n: a.n };
     const val = l => { const m = l.m[sens], z = saisieLigne(l, entries), e = sens === 'D' ? z.ed : z.er;
-      return { id: l.id, nl: l.nl, com: l.com, es: e, bp: m.bp, vo: m.vo, en: m.en, re: m.re, r1: m.r1, ev: e == null ? null : e - m.bp, dispo: m.vo - m.en, al: alerteSuivi(m, o.av, o.seuil) }; };
+      return { id: l.id, nl: l.nl, com: l.com, es: e, bp: m.bp, vo: m.vo, en: m.en, re: m.re, r1: m.r1, ev: e == null ? null : e - m.bp, dispo: disponible(m), al: alerteSuivi(m, o.av, o.seuil) }; };
     let V = L.map(val).filter(v => v.es || v.bp || v.vo || v.re || v.en || v.r1);
     if (type === 'alertes') { V = V.filter(v => v.al); res.nAlertes = V.length; V.sort((x, y) => (y.re - y.vo) - (x.re - x.vo)); }
     else if (type === 'hausses') V = V.filter(v => v.ev > 0).sort((x, y) => y.ev - x.ev);
