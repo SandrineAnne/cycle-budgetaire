@@ -1,0 +1,24 @@
+Budget;Section;Chapitre;N__Compte;LibellÇ_Compte;Total_dÇpenses;Total_recettes;RÇsultat_total;DÇpenses_d_ordre;CollectivitÇ;DÇpenses_rÇelles
+COM;F;011 - Chapitre 011;60612;ênergie et ÇlectricitÇ;42000;0;-42000;0;Valmorin-sur-Ourse;42000
+COM;F;011 - Chapitre 011;615221;Entretien des bÉtiments;18000;0;-18000;0;Valmorin-sur-Ourse;18000
+COM;F;012 - Chapitre 012;64111;RÇmunÇration principale;96000;0;-96000;0;Valmorin-sur-Ourse;96000
+COM;F;65 - Chapitre 65;65748;Subventions aux associations;9000;0;-9000;0;Valmorin-sur-Ourse;9000
+COM;F;66 - Chapitre 66;66111;IntÇràts des emprunts;3000;0;-3000;0;Valmorin-sur-Ourse;3000
+COM;F;042 - Chapitre 042;6811;Dotations aux amortissements;12000;0;-12000;12000;Valmorin-sur-Ourse;0
+COM;F;023 - Chapitre 023;023;Virement Ö la section d'investissement;30000;0;-30000;30000;Valmorin-sur-Ourse;0
+COM;F;013 - Chapitre 013;6419;Remboursements sur rÇmunÇrations;0;2000;2000;0;Valmorin-sur-Ourse;0
+COM;F;70 - Chapitre 70;7067;Redevances des services pÇriscolaires;0;21000;21000;0;Valmorin-sur-Ourse;0
+COM;F;73 - Chapitre 73;73111;Impìts directs locaux;0;105000;105000;0;Valmorin-sur-Ourse;0
+COM;F;74 - Chapitre 74;741121;Dotation de solidaritÇ rurale;0;62000;62000;0;Valmorin-sur-Ourse;0
+COM;F;002 - Chapitre 002;002;RÇsultat de fonctionnement reportÇ;0;20000;20000;0;Valmorin-sur-Ourse;0
+COM;I;16 - Chapitre 16;1641;Emprunts en euros;14000;0;-14000;0;Valmorin-sur-Ourse;14000
+COM;I;21 - Chapitre 21;2188;Autres immobilisations corporelles;15000;0;-15000;0;Valmorin-sur-Ourse;15000
+COM;I;23 - Chapitre 23;2313;Constructions en cours;60000;0;-60000;0;Valmorin-sur-Ourse;60000
+COM;I;45 - Chapitre 45;458101;OpÇrations sous mandat, dÇpenses;5000;0;-5000;0;Valmorin-sur-Ourse;5000
+COM;I;001 - Chapitre 001;001;Solde d'exÇcution reportÇ;6000;0;-6000;0;Valmorin-sur-Ourse;6000
+COM;I;10 - Chapitre 10;10222;FCTVA;0;9000;9000;0;Valmorin-sur-Ourse;0
+COM;I;13 - Chapitre 13;1321;Subventions de l'êtat;0;24000;24000;0;Valmorin-sur-Ourse;0
+COM;I;16 - Chapitre 16;1641;Emprunts en euros;0;20000;20000;0;Valmorin-sur-Ourse;0
+COM;I;45 - Chapitre 45;458201;OpÇrations sous mandat, recettes;0;5000;5000;0;Valmorin-sur-Ourse;0
+COM;I;040 - Chapitre 040;28188;Amortissement des immobilisations;0;12000;12000;0;Valmorin-sur-Ourse;0
+COM;I;021 - Chapitre 021;021;Virement de la section de fonctionnement;0;30000;30000;0;Valmorin-sur-Ourse;0

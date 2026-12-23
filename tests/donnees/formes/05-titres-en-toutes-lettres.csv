@@ -1,0 +1,24 @@
+Etape budgétaire;Année exercice;Code SIRET;Nom de la collectivité;Numéro du compte budgétaire;Libellé du compte budgétaire;Nature;Libellé de la nature;Fonction;Libellé de la fonction;Opération budgétaire votée;Section budgétaire;Type opération budgétaire;Code;Montant signé des réalisations budgétaires;Montant du budget précédent;Montant restant à réaliser N-1;"Montant ""Propositions nouvelles""";Montant budget voté;Crédits ouverts à l'article;Montant reste à réaliser exercice;Article spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;60612;Énergie et électricité;011;Chapitre 011;020;;;fonctionnement;réel;dépense;;;;;42000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;615221;Entretien des bâtiments;011;Chapitre 011;212;;;fonctionnement;réel;dépense;;;;;18000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;64111;Rémunération principale;012;Chapitre 012;020;;;fonctionnement;réel;dépense;;;;;96000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;65748;Subventions aux associations;65;Chapitre 65;40;;;fonctionnement;réel;dépense;;;;;9000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;66111;Intérêts des emprunts;66;Chapitre 66;01;;;fonctionnement;réel;dépense;;;;;3000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;6811;Dotations aux amortissements;042;Chapitre 042;01;;;fonctionnement;ordre;dépense;;;;;12000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;023;Virement à la section d’investissement;023;Chapitre 023;01;;;fonctionnement;ordre;dépense;;;;;30000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;6419;Remboursements sur rémunérations;013;Chapitre 013;020;;;fonctionnement;réel;recette;;;;;2000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;7067;Redevances des services périscolaires;70;Chapitre 70;212;;;fonctionnement;réel;recette;;;;;21000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;73111;Impôts directs locaux;73;Chapitre 73;01;;;fonctionnement;réel;recette;;;;;105000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;741121;Dotation de solidarité rurale;74;Chapitre 74;01;;;fonctionnement;réel;recette;;;;;62000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;002;Résultat de fonctionnement reporté;002;Chapitre 002;01;;;fonctionnement;réel;recette;;;;;20000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;1641;Emprunts en euros;16;Chapitre 16;01;;;investissement;réel;dépense;;;;;14000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;2188;Autres immobilisations corporelles;21;Chapitre 21;212;;;investissement;réel;dépense;;;;;15000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;2313;Constructions en cours;23;Chapitre 23;212;;;investissement;réel;dépense;;;;;60000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;458101;Opérations sous mandat, dépenses;45;Chapitre 45;01;;;investissement;réel;dépense;;;;;5000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;001;Solde d’exécution reporté;001;Chapitre 001;01;;;investissement;réel;dépense;;;;;6000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;10222;FCTVA;10;Chapitre 10;01;;;investissement;réel;recette;;;;;9000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;1321;Subventions de l’État;13;Chapitre 13;212;;;investissement;réel;recette;;;;;24000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;1641;Emprunts en euros;16;Chapitre 16;01;;;investissement;réel;recette;;;;;20000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;458201;Opérations sous mandat, recettes;45;Chapitre 45;01;;;investissement;réel;recette;;;;;5000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;28188;Amortissement des immobilisations;040;Chapitre 040;01;;;investissement;ordre;recette;;;;;12000;;;non spécialisé
+budget primitif;2027;21999000100017;Valmorin-sur-Ourse;021;Virement de la section de fonctionnement;021;Chapitre 021;01;;;investissement;ordre;recette;;;;;30000;;;non spécialisé

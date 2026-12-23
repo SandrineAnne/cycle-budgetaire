@@ -1,0 +1,215 @@
+{
+ "01-schema-national.csv": {
+  "desc": "schéma national, budget primitif : le réalisé d’une autre année n’est pas repris",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "annee": 2027,
+  "nom": "Valmorin-sur-Ourse"
+ },
+ "02-codes-inverses.csv": {
+  "desc": "chapitre et compte inversés, codes précédés d’une lettre",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "03-montant-dans-realise.csv": {
+  "desc": "budget voté rangé dans la colonne du réalisé, montants écrits « 1 100.00 € »",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "04-annees-et-budgets.csv": {
+  "desc": "deux années et deux budgets : le principal de la dernière année",
+  "mesure": "re",
+  "sommes": {
+   "DF": 214200.0,
+   "DI": 102000.0,
+   "RF": 214200.0,
+   "RI": 102000.0
+  },
+  "annee": 2026,
+  "choix": {
+   "an": 2,
+   "budget": 2
+  }
+ },
+ "05-titres-en-toutes-lettres.csv": {
+  "desc": "schéma national, titres écrits en toutes lettres",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "06-restes-a-realiser.csv": {
+  "desc": "restes à réaliser repris : ils s’ajoutent au voté",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "07-total-depenses-recettes-dos.csv": {
+  "desc": "une colonne par sens, titres soulignés, vieux codage du DOS",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "08-echange-departement.csv": {
+  "desc": "format d’échange des départements, colonne « Budget » vide",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "annee": 2027
+ },
+ "09-numero-de-budget.csv": {
+  "desc": "le numéro du budget n’est pas un montant ; un compte financier est du réalisé",
+  "mesure": "re",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "choix": {
+   "budget": 2
+  }
+ },
+ "10-edition-a-lire.xlsx": {
+  "desc": "édition faite pour être lue : section et sens écrits au-dessus de chaque tableau",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "11-tableau-croise.csv": {
+  "desc": "section et sens écrits une seule fois, espaces des milliers perdus (« 12?000,00 »)",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "12-trois-niveaux.xlsx": {
+  "desc": "chapitre écrit deux fois, puis le détail : compté une seule fois",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "annee": null
+ },
+ "13-chapitre-puis-detail.xlsx": {
+  "desc": "une ligne par chapitre, puis son détail, sens et section d’une lettre",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "annee": 2027
+ },
+ "14-prefixe-commun.csv": {
+  "desc": "titres au préfixe commun, reports écrits 0021 et 0012",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "15-archive.zip": {
+  "desc": "archive avec sa notice et sa licence",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "annee": 2027
+ },
+ "16-decision-modificative.xml": {
+  "desc": "décision modificative : budget d’avant plus ce qu’elle change",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  },
+  "dm": {
+   "D": 2000,
+   "R": 2000
+  },
+  "nom": "COMMUNE DE VALMORIN-SUR-OURSE, BUDGET PRINCIPAL"
+ },
+ "17-cfu-lignes-calculees.xml": {
+  "desc": "compte financier unique : les totaux calculés par TotEM ne sont pas comptés",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "18-fausses-coincidences.csv": {
+  "desc": "un compte égal à son sous-compte, un service « ST », un tiers nommé « Total » : trois vraies lignes",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "19-grand-total-muet.csv": {
+  "desc": "grand total sans aucun mot pour le dire, zéros de tête perdus",
+  "mesure": "vo",
+  "sommes": {
+   "DF": 210000.0,
+   "DI": 100000.0,
+   "RF": 210000.0,
+   "RI": 100000.0
+  }
+ },
+ "20-page-web.csv": {
+  "desc": "une page web enregistrée sous le nom d’un tableau",
+  "erreur": "page web"
+ }
+}

@@ -174,13 +174,31 @@
   }
 
   /* ---------- RG-81 : le format se lit dans le contenu ---------- */
+  const CP850 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0';
   function decoder(u) {
     if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u);
     if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(u);
     let z = 0; const n = Math.min(u.length, 400); for (let i = 1; i < n; i += 2) if (!u[i]) z++; if (n > 20 && z > n * .35) return new TextDecoder('utf-16le').decode(u);
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(u); } catch (e) { return new TextDecoder('windows-1252').decode(u); }   // les logiciels Windows écrivent encore en ANSI
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(u); } catch (e) {
+      let dos = 0, win = 0; for (let i = 1; i < Math.min(u.length, 200000); i++) { const c = u[i], a = u[i - 1] | 32; if (a < 97 || a > 122) continue; if (c === 0x82 || c === 0x8A || c === 0x85 || c === 0x88 || c === 0x87) dos++; else if (c === 0xE9 || c === 0xE8 || c === 0xE0 || c === 0xEA || c === 0xE7) win++; }
+      if (dos > 2 && dos > win) { let s = ''; for (let i = 0; i < u.length; i++) s += u[i] < 128 ? String.fromCharCode(u[i]) : CP850[u[i] - 128] || ' '; return s; }   // vieux logiciels : codage du DOS
+      return new TextDecoder('windows-1252').decode(u); }   // les logiciels Windows écrivent encore en ANSI
   }
-  async function lireClasseur(buf, nom, C) {
+  /* le budget transmis à la préfecture (TotEM) : mis dans les colonnes du schéma national, puis lu comme un tableau (RG-101) */
+  const NATDEC = { '01': 'budget primitif', '02': 'décision modificative', '03': 'budget supplémentaire', '09': 'compte administratif', '10': 'compte financier unique' };
+  function lireBudgetXML(x) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(x)) throw new Error('Fichier XML refusé (déclarations interdites).');
+    if (/<\w+:(?:LigneBudget|BlocBudget)\b/.test(x)) x = x.replace(/<(\/?)\w+:(?=[A-Z])/g, '<$1');
+    const v = (b, n) => { const m = new RegExp('<' + n + '\\b[^>]*?\\bV\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')').exec(b); return m ? texteXml(m[1] != null ? m[1] : m[2]).trim() : ''; }, nb = s => s === '' ? '' : Number(s.replace(',', '.'));
+    const T = ['BGT_NATDEC', 'BGT_ANNEE', 'BGT_NOM', 'BGT_CONTNAT', 'BGT_NATURE', 'BGT_FONCTION', 'BGT_OPERATION', 'BGT_SECTION', 'BGT_OPBUDG', 'BGT_CODRD', 'BGT_MTREAL', 'BGT_MTBUDGPREC', 'BGT_MTRARPREC', 'BGT_MTPROPNOUV', 'BGT_MTPREV', 'BGT_CREDOUV', 'BGT_MTRAR3112'], L = [T];
+    const coll = v(x, 'LibelleColl'), blocs = x.match(/<Budget\b(?![\w-])[^>]*>[\s\S]*?<\/Budget>/g) || [x]; let nomen = '';
+    blocs.forEach(B => { const tete = B.slice(0, Math.max(0, B.search(/<LigneBudget\b/))) || B, an = v(tete, 'Exer') || v(x.slice(0, 20000), 'Exer'), doc = v(tete, 'NatDec'), num = v(tete, 'NumDec'), nom = v(tete, 'LibelleEtab') || coll; nomen = nomen || v(tete, 'Nomenclature');
+      B.replace(/<LigneBudget\b([^>]*)>([\s\S]*?)<\/LigneBudget>/g, (m, at, b) => { const nat = v(b, 'Nature'); if (!nat || /\bcalculated\s*=\s*["']true/.test(at)) return m;   // TotEM ajoute ses propres totaux dans un CFU : des lignes « calculées », à ne pas compter deux fois
+        const ch = v(b, 'ContNat'), sup = c => { const q = new RegExp('<MtSup\\b[^>]*Code="' + c + '"[^>]*\\bV="([^"]*)"').exec(b); return q ? q[1] : ''; };
+        L.push([(NATDEC[doc.padStart(2, '0')] || doc) + (num && +num ? ' n° ' + num : ''), an, nom, ch, nat, v(b, 'Fonction'), v(b, 'Operation'), /^[1-7]\d{2}/.test(nat) ? '' : nat || ch ? { 1: 'investissement' }[+/^(?:001|02[014]|04[01]|1\d|2\d|45\w*|481)$/.test(nat || ch)] || 'fonctionnement' : '', v(b, 'OpBudg') === '1' || v(b, 'OpBudg') === 'true' ? 'ordre' : 'réel', v(b, 'CodRD') === 'R' ? 'recette' : 'dépense', nb(v(b, 'MtReal')), nb(v(b, 'MtBudgPrec')), nb(v(b, 'MtRARPrec') || sup('RARPrec')), nb(v(b, 'MtPropNouv')), nb(v(b, 'MtPrev')), nb(v(b, 'CredOuv')), nb(v(b, 'MtRAR3112'))]); return m; }); });
+    return [{ nom: '', lignes: L, xml: { nomenclature: nomen, collectivite: coll } }];
+  }
+  async function lireClasseur(buf, nom, C, dedans) {
     const u = new Uint8Array(buf); if (!u.length) throw new Error('Le fichier est vide.');
     let R;
     if (u[0] === 0x50 && u[1] === 0x4B) {
@@ -189,7 +207,11 @@
       else if (z.noms.includes('xl/workbook.bin')) throw new Error('Classeur binaire (.xlsb) : l’ouvrir dans Excel, puis « Enregistrer sous », « Classeur Excel (.xlsx) ».');
       else if (z.noms.includes('content.xml')) { const x = await z.lire('content.xml'); if (!/<office:spreadsheet\b/.test(x)) throw new Error('Ce fichier LibreOffice n’est pas un tableur.'); R = lireOds(x); }
       else if (z.noms.includes('word/document.xml')) throw new Error('C’est un document Word. Copier le tableau dans Excel, l’enregistrer, puis recommencer.');
-      else throw new Error('Cette archive ne contient pas de tableur. L’extraire d’abord, puis ouvrir le fichier qu’elle contient.');
+      else {                                                               // une archive de l'open data : le tableau est dedans, souvent avec une notice
+        R = []; const F = z.noms.filter(n => /\.(?:csv|txt|tsv|xls|xlsx|xlsm|ods|xml)$/i.test(n) && !/(?:^|\/)(?:__MACOSX|\.)/.test(n)).slice(0, 30); let raison = null;
+        if (!dedans) for (const n of F) { try { const x = await z.lire(n, true), f = await lireClasseur(x.buffer.slice(x.byteOffset, x.byteOffset + x.length), n, C, true); f.forEach(g => R.push(Object.assign(g, { nom: [n.replace(/^.*\//, '').replace(/\.\w+$/, ''), g.nom].filter(Boolean).join(', ') }))); } catch (e) { if (!/\.xml$/i.test(n)) raison = raison || e; } }
+        if (!R.length) throw raison || new Error('Cette archive ne contient pas de tableur.');
+      }
     } else if (u[0] === 0xD0 && u[1] === 0xCF && u[2] === 0x11 && u[3] === 0xE0) {
       const debut = new TextDecoder('latin1').decode(u.subarray(0, Math.min(u.length, 4e6))).replace(/\0/g, '');
       if (/EncryptedPackage/.test(debut)) throw new Error('Ce classeur est protégé par un mot de passe. L’ouvrir dans Excel, retirer le mot de passe, l’enregistrer, puis recommencer.');
@@ -198,8 +220,9 @@
     else {
       const t = decoder(u).replace(/^\ufeff/, ''), tete = t.slice(0, 5000);
       if (/urn:schemas-microsoft-com:office:spreadsheet/.test(tete)) R = lireXml2003(t);
-      else if (/<(?:html|table|!doctype html)\b/i.test(tete)) R = lireHtml(t);
-      else if (/^\s*<\?xml/.test(tete)) throw new Error('Ce fichier XML n’est pas un tableur.');
+      else if (/<(?:html|table|!doctype html)\b/i.test(tete)) { R = lireHtml(t); if (!R.some(f => f.lignes.length)) throw new Error('C’est une page web, pas un tableau : le lien de téléchargement a sans doute changé. Télécharger le fichier depuis son site, puis recommencer.'); }
+      else if (/<(?:\w+:)?LigneBudget\b/.test(t)) R = lireBudgetXML(t);
+      else if (/^\s*<\?xml/.test(tete)) throw new Error('Ce fichier XML n’est ni un budget ni un tableur.');
       else R = [{ nom: '', lignes: C.lireCSV(t) }];
     }
     R = R.filter(f => f.lignes.length); if (!R.length) throw new Error('Le fichier est vide.');
@@ -217,7 +240,7 @@
   /* rend un nombre, null (case vide) ou NaN (illisible) */
   function montant(v, style) {
     if (v == null || v === '') return null; if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
-    let t = String(v).replace(/[\s\u00a0\u202f\u2007]/g, '').replace(/[−–—]/g, '-').replace(/^[‘’']/, ''), k = 1; if (t === '') return null;
+    let t = String(v).replace(/[\s\u00a0\u202f\u2007]/g, '').replace(/[−–—]/g, '-').replace(/^[‘’']/, ''), k = 1; if (t === '') return null; if (/^-?\d{1,3}(?:[?\ufffd]\d{3})+(?:[.,]\d+)?$/.test(t)) t = t.replace(/[?\ufffd]/g, '');   // espace fine perdue à l’enregistrement : « 12?537,75 »
     if (/^k€$|k€$|keur$/i.test(t)) { k = 1e3; t = t.replace(/k(?:€|eur)$/i, ''); } else if (/m€$/i.test(t)) { k = 1e6; t = t.replace(/m€$/i, ''); }
     t = t.replace(/€|eur(?:os?)?$/ig, ''); if (/^-*$/.test(t) || t === '//' || t === '/') return 0;
     let neg = false; if (/^\(.+\)$/.test(t)) { neg = true; t = t.slice(1, -1); } if (/^\d.*-$/.test(t)) { neg = !neg; t = t.slice(0, -1); } if (/^[+-]/.test(t)) { if (t[0] === '-') neg = !neg; t = t.slice(1); }
@@ -230,8 +253,20 @@
   }
 
   /* ---------- RG-83 : titres de colonnes ---------- */
-  const PIEGE = /%|\b(?:taux|pourcentage|pct|reste|restes|rar|solde|disponibles?|dispo|ecarts?|evolution|variation|ratio|part|par habitant|cumul precedent|tva|date|annule|annulation)\b/;
-  const AMOUNTS = ['bp', 'dm', 'vo', 'en', 're', 'pr', 'r1'];
+  const PIEGE = /%|\b(?:taux|pourcentage|pct|reste|restes|rar|solde|disponibles?|dispo|ecarts?|evolution|variation|ratio|part|par habitant|cumul precedent|tva|date|annule|annulation|ap|ae|autorisations?|niveau|siret|insee|objectid|code postal|rattachee?s?)\b/;
+  const AMOUNTS = ['bp', 'dm', 'vo', 'en', 're', 'pr', 'r1', 'rp'];
+  /* un titre débarrassé de son habillage : « MONTANT_BUDGET », « Chapitre (Code) », « Mt voté BP (en €) », « BGT_CODRD » */
+  const SCDL = { 'bgt codrd': 'sens', 'bgt section': 'section', 'bgt opbudg': 'reel ou ordre', 'bgt ordrepbudg': 'reel ou ordre', 'bgt nature': 'compte', 'bgt contnat': 'chapitre', 'bgt nature label': 'libelle du compte', 'bgt contnat label': 'libelle du chapitre', 'bgt fonction': 'fonction', 'bgt fonction label': 'libelle de la fonction', 'bgt operation': 'operation', 'bgt nom': 'nom du budget', 'bgt annee': 'exercice', 'bgt natdec': 'nature du document', 'bgt siret': 'siret', 'bgt artspe': 'article specialise' };
+  const MT_SCDL = { 'bgt mtreal': 'real', 'bgt mtbudgprec': 'prec', 'bgt mtrarprec': 'rarp', 'bgt mtpropnouv': 'prop', 'bgt mtprev': 'prev', 'bgt credouv': 'cred', 'bgt mtrar3112': 'rar' };
+  const propre = h => { const s = String(h == null ? '' : h), k = cle(s); if (/^bgt /.test(k)) return SCDL[k] || (MT_SCDL[k] ? '' : k.slice(4)); return s.replace(/_/g, ' ').replace(/^(total[^()]*)\([^)]*\)/i, '$1').replace(/^\s*mnt(?=[a-z])/i, 'montant ').replace(/^\s*cchap/i, 'code chap').replace(/^\s*cd(?=art|nat|chap|fonc)/i, 'code ').replace(/^\s*(libelle|intitule|indicateur|indic|montant|code|lib)(?=(?:budg|fonct|chap|nature|art|type|operation|depense|recette|compte|exerc|prev|vot|real|credit))/i, '$1 ').replace(/^\s*estime\w*/i, 'budget ').replace(/\bbudg(?![\w.À-ÿ])/gi, 'budget').replace(/\b(ca|cfu|bp|bs|dm)\s?([12]\d)(?!\d)/gi, '$1 20$2').replace(/\((?:avec|hors|y compris|sans)[^)]*\)/gi, ' ').replace(/\(\s*(?:statistiques?|codes?|somme|moyenne|cle|(?:en\s+)?(?:€|eur|euros?))\s*\)/gi, ' ').replace(/^\s*mt\.?\s/i, 'montant ').replace(/\b(b|d|c)\.\s?(p|m|s|a)\.(?=\s|$|\+)/gi, '$1$2').replace(/\bbudg\.\s*/gi, 'budget ').replace(/\bimp\.?\s*bud\.?/gi, ' ').replace(/\s+/g, ' ').trim(); };
+  const LONGS = [[/^montant signe/, 'MTREAL'], [/^montant du budget precedent/, 'MTBUDGPREC'], [/^montant restant a realiser/, 'MTRARPREC'], [/^montant propositions? nouvelles/, 'MTPROPNOUV'], [/^montant budget vote/, 'MTPREV'], [/^credits? ouverts?/, 'CREDOUV'], [/^montant reste a realiser/, 'MTRAR3112'], [/^numero du compte/, 'CONTNAT'], [/^libelle du compte/, 'CONTNAT_LABEL'], [/^nature/, 'NATURE'], [/^libelle de la nature/, 'NATURE_LABEL'], [/^fonction/, 'FONCTION'], [/^libelle de la fonction/, 'FONCTION_LABEL'], [/operation budgetaire votee/, 'OPERATION'], [/^section/, 'SECTION'], [/^type operation/, 'OPBUDG'], [/^code(?: recette.*)?$/, 'CODRD'], [/^etape/, 'NATDEC'], [/^annee/, 'ANNEE'], [/^code siret/, 'SIRET'], [/^nom de la collectivite/, 'NOM']];
+  /* le même schéma national, titres écrits en toutes lettres ; et les titres d'un logiciel qui commencent tous pareil (« bud_section ») */
+  function titresNets(L) {
+    const K = L.map(cle), T = K.filter(Boolean); if (T.some(k => /^montant signe/.test(k)) && T.some(k => /^etape budgetaire/.test(k))) return L.map((h, j) => { const x = LONGS.find(l => l[0].test(K[j])); return x ? 'BGT_' + x[1] : h; });
+    if (T.some(k => /^montant signe/.test(k)) && T.some(k => /^montant budget vote/.test(k))) { L = L.map((h, j) => { const x = LONGS.slice(0, 7).find(l => l[0].test(K[j])); return x ? 'BGT_' + x[1] : h; }); return L; }
+    const pre = L.map(h => (/^([a-z]{2,6})_[a-z]/i.exec(String(h == null ? '' : h).trim()) || [])[1]).filter(Boolean), q = pre[0]; if (T.length >= 5 && q && q.toLowerCase() !== 'bgt' && pre.filter(x => x === q).length >= .8 * T.length) return L.map(h => String(h == null ? '' : h).trim().startsWith(q + '_') ? String(h).trim().slice(q.length + 1) : h);
+    return L;
+  }
   const relatif = h => String(h == null ? '' : h).replace(/\bN\s*\+\s*1\b/gi, 'n plus 1').replace(/\bN\s*[-–]\s*([1-4])\b/gi, 'n moins $1');
   /* la correspondance du cœur, appliquée à des titres débarrassés de leurs pièges */
   const DE_CA = /\b(?:ca|cfu|compte administratif|compte financier|realise|mandate|execute|paye)\b/, an1 = h => { const m = /\b(20\d\d)\b/.exec(h); return m ? +m[1] : null; };
@@ -243,8 +278,8 @@
   function correspondance(titres, C, texte, dessus) {
     const N = exercice(titres, dessus);
     // une liste de factures ou de mandats : son montant est du payé, pas du voté
-    const pieces = titres.some(h => /^(?:date|fournisseurs?|tiers|facture|n facture|no facture|mandat|n mandat|no mandat|numero de mandat|beneficiaire)\b/.test(cle(h))) && !titres.some(h => /\b(?:bp|budget|vote|prevu|credits?|realise|mandate)\b/.test(cle(h)));
-    const brut = titres.map(h => String(h == null ? '' : h).replace(/\s+/g, ' ').trim());
+    titres = titres.map(propre); const pieces = titres.some(h => /^(?:date|fournisseurs?|tiers|facture|n facture|no facture|mandat|n mandat|no mandat|numero de mandat|beneficiaire)\b/.test(cle(h))) && !titres.some(h => /\b(?:bp|budget|vote|prevu|credits?|realise|mandate)\b/.test(cle(h)));
+    const brut = titres.map(propre);
     const net = brut.map(h => { const s = sa(relatif(h)); if (PIEGE.test(s)) return ''; return s; });
     const vus = {}, noms = net.map(h => h.replace(/\bn moins 1\b/, 'n 1').replace(/\b(?:au|le)\s+\d{1,2}[/.\- ]\d{1,2}[/.\- ](20)?\d\d\b/, ' ').replace(/\b(?:somme|total|montant|cumul)\s+(?:des?|du|d)\s+/, '').replace(/\b(?:votes|votees|votee)\b/, 'vote').replace(/\b(?:realisees|realisee|realises)\b/, 'realise').replace(/\b(?:engagees|engagee|engages)\b/, 'engage').replace(/\b(?:payees?|payes|depense a ce jour|deja depense)\b/, 'paye').replace(/\bmandatees?\b|\bmandates\b/, 'mandate').replace(/\btitrees?\b|\btitres?\b|\bencaissees?\b|\bencaisses?\b|\brecouvre\b/, 'titre'));
     const m = C.proposerCorrespondance(noms.map((h, j) => {
@@ -253,7 +288,10 @@
       if (/^(cpt|cptes?|n|no|num|numero|art|imput|code|etiquettes de lignes)$/.test(cle(h))) return cle(h) === 'code' || cle(h) === 'n' ? (Object.keys(vus).length ? '' : (vus.c = 1, 'compte')) : 'compte';
       if (/^(quoi|poste|postes|depenses?|recettes?|type de depense|nom|lignes?|ligne budgetaire|rubriques?)$/.test(cle(h)) && j < 3) return 'libelle';
       if (/\bcredits? (?:consommes?|utilises?|depenses?|mandates?)\b/.test(cle(h))) return 'realise'; if (/^total(?: 20\d\d)?$/.test(cle(h))) return h.replace(/total/i, 'total vote');
-      if (/^(cumul|a ce jour|depense|consommation|facture|factures)$/.test(cle(h))) return 'realise'; if (/^(credits?|montant|enveloppe|alloue|autorise|ouvert|inscrit|inscriptions?)\b/.test(cle(h)) && !/\d|engage|realise|mandate|titre|paye|consomme|liquide|depense|propos|demand/.test(cle(h))) return 'budget';
+      if (/\bannee suivante\b/.test(s)) return 'proposition'; if (/^(?:montant |total )?reports?(?: de credits?| sur| budgetaires?| rar)?$/.test(cle(h))) return ''; if (/\bbudget(?:e|es)?$/.test(cle(h)) && /^(?:total|montant|budget)?\s*budgetee?s?$/.test(cle(h))) return 'total vote'; if (/^budget (?:modifie|total|actuel|en cours)$/.test(cle(h))) return 'total vote'; if (/^(?:montant )?realisations?$/.test(cle(h))) return 'realise'; if (/^credits? emis$/.test(cle(h))) return 'realise'; if (/^prevus?$/.test(cle(h)) && titres.some(x => /^(?:bp|budget primitif)\b/.test(cle(x))) && titres.some(x => /^(?:dm|bs|decisions? modif|reports?)\b/.test(cle(x)))) return 'total vote'; if (/^montant (?:de )?(?:la )?(?:depense|recette)s?$/.test(cle(h)) && titres.some(x => /\bbudget (?:primitif|modifie)\b/.test(cle(x)))) return 'realise';
+      if (/\bannee precedente\b/.test(s) && !/\b(?:ca|realise|mandate|cfu|compte)\b/.test(h)) return ''; if (/^credouv\b/.test(cle(h))) return 'credits ouverts'; if (/^montants? reels?$/.test(cle(h)) || /\bordonnances?\b/.test(cle(h))) return 'realise';
+      if (/^(?:montant )?(?:du |des |de l[ae ] ?)?(?:bp|budget primitif)$/.test(cle(h))) return 'bp';
+      if (/^(cumul|a ce jour|depense|consommation|facture|factures)$/.test(cle(h))) return 'realise'; if (/^(credits?|montant|enveloppe|alloue|autorise|ouvert|inscrit|inscriptions?)\b/.test(cle(h)) && !/\d|engage|realise|mandate|titre|paye|emis|consomme|liquide|depense|propos|demand/.test(cle(h))) return 'budget';
       return h;
     }));
     AMOUNTS.forEach(k => { if (m[k] != null && !net[m[k]]) delete m[k]; }); if (N) m.$annee = N; else delete m.$annee;
@@ -273,18 +311,104 @@
     let best = null;
     for (let i = 0; i < Math.min(rows.length, 80); i++) {
       if (!ressembleTitre(rows[i])) continue; const haut = anneeDessus(rows.slice(Math.max(0, i - 15), i).map(r => r.map(v => sa(v)).join(' ')).join(' ') + ' ' + sa(nom));
-      const essais = [{ h: rows[i], fin: i }]; if (rows[i + 1] && ressembleTitre(rows[i + 1])) { const d = reunir(rows[i], rows[i + 1]); essais.push({ h: d, fin: i + 1, deux: true }); if (rows[i + 2] && ressembleTitre(rows[i + 2])) essais.push({ h: reunir(d, rows[i + 2]), fin: i + 2, deux: true }); }
-      for (const e of essais) { const map = correspondance(e.h, C, colonnesTexte(rows, e.fin + 1), haut); if (!aMontant(map)) continue; const s = nbChamps(map) + (map.compte != null ? 1.5 : 0) - (e.deux ? .6 : 0) - i / 1000; if (!best || s > best.s) best = { s, i, fin: e.fin, titres: e.h.map(v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim()), map }; }
+      const L0 = titresNets(rows[i]), essais = [{ h: L0, fin: i }]; if (rows[i + 1] && ressembleTitre(rows[i + 1])) { const d = reunir(rows[i], rows[i + 1]); essais.push({ h: d, fin: i + 1, deux: true }); if (rows[i + 2] && ressembleTitre(rows[i + 2])) essais.push({ h: reunir(d, rows[i + 2]), fin: i + 2, deux: true }); }
+      for (const e of essais) { const map = correspondance(e.h, C, colonnesTexte(rows, e.fin + 1), haut); const k = e.h.map(h => cle(propre(h))); if (!aMontant(map) && !e.h.some(h => MT_SCDL[cle(h)]) && !(k.some(h => /\bdepenses?\b/.test(h) && !/\brecettes?\b/.test(h)) && k.some(h => /\brecettes?\b/.test(h) && !/\bdepenses?\b/.test(h)))) continue; const s = nbChamps(map) + (map.compte != null ? 1.5 : 0) - (e.deux ? .6 : 0) - i / 1000; if (!best || s > best.s) best = { s, i, fin: e.fin, titres: e.h.map(v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim()), map }; }
     }
     return best;
   }
   const estCompte = v => /^\s*'?[1267]\d{2,7}(?:\.0)?\s*$/.test(String(v == null ? '' : v));
   /* sans titre pour le compte ou le libellé : on regarde ce que contiennent les colonnes */
-  function parContenu(rows, d, map, larg) {
-    const prises = new Set(AMOUNTS.concat('compte', 'libelle', 'chapitre', 'fonction', 'section', 'sens', 'service').map(k => map[k]).filter(j => j != null)), E = rows.slice(d, d + 400); const note = [];
+  const LIBCOMPTE = /^\s*\d{3,8}\s*[-–:]?\s+[^\d\s]/, HORS = /\bfonctions?\b|\brubriques?\b|\boperations?\b|\bprogrammes?\b|\bactions?\b|\bid\b|\bcode postal\b|\bsecteurs?\b|\bservices?\b|\bcontrat\b|\baxe\b/;
+  function parContenu(rows, d, map, larg, sauf, K, C) {
+    const prises = new Set(AMOUNTS.concat('compte', 'libelle', 'chapitre', 'fonction', 'section', 'sens', 'service').map(k => map[k]).filter(j => j != null).concat([...(sauf || [])])), E = rows.slice(d, d + 400); const note = [];
     for (let j = 0; j < larg; j++) { if (prises.has(j)) continue; const V = E.map(r => r[j]).filter(v => !vide(v)); if (V.length < 3) continue; note.push({ j, c: V.filter(v => estCompte(v) || /^\s*\d{3,7}\s*[-–:]\s*\D/.test(String(v))).length / V.length, t: V.filter(v => typeof v === 'string' && /[a-zà-ÿ]{3}/i.test(v)).length / V.length, n: V.length }); }
-    if (map.compte == null) { const c = note.filter(x => x.c >= .6).sort((a, b) => b.c - a.c || a.j - b.j)[0]; if (c) { map.compte = c.j; note.splice(note.indexOf(c), 1); } }
+    const ensemble = () => { if (map.compte != null || map.libelle == null) return; const V = rows.slice(d, d + 600).map(r => r[map.libelle]).filter(v => !vide(v)); if (V.length > 5 && V.filter(v => LIBCOMPTE.test(String(v))).length >= .3 * V.length && V.filter(v => /^\s*\d{1,8}\s*[-–:]?\s+[^\d\s]/.test(String(v))).length >= .75 * V.length) { map.compte = map.libelle; } };
+    ensemble(); if (map.compte == null) { const c = note.filter(x => x.c >= .6 && !(K && HORS.test(K[x.j] || '')) && (!C || E.map(r => r[x.j]).filter(v => estCompte(v) && C.compteConnu(String(v).replace(/\D/g, ''))).length >= .6 * x.c * x.n)).sort((a, b) => b.c - a.c || a.j - b.j)[0]; if (c) { map.compte = c.j; note.splice(note.indexOf(c), 1); } }
     if (map.libelle == null) { const c = note.filter(x => x.t >= .7).sort((a, b) => b.n * b.t - a.n * a.t || a.j - b.j)[0]; if (c) map.libelle = c.j; }
+    ensemble(); return map;
+  }
+
+  /* ---------- RG-99 : ce que contiennent les colonnes, quel que soit leur titre ---------- */
+  const VSENS = /^(?:d|r|dep|rec|depenses?|recettes?|df|rf|di|ri|dr|[dr] [fi])$/, VSEC = /^(?:f|i|fonc|fonct|fct|fonctionnement|exploitation|expl|inv|invest|investissement|section (?:de |d )?(?:fonctionnement|exploitation|investissement)|df|rf|di|ri|[dr] [fi])$/, VORDRE = /^(?:reel(?:le)?s?|ordre|o|n|r|oui|non|os|oi|oe|or|mixtes?|operations? (?:reelles?|d ordre))$/;
+  const VDOC = /^(?:bp|bs|dm\d*|ca|cfu|cg|budgets? (?:primiti?fs?|supplementaires?)|decisions? modificatives?(?: n? ?\d+)?|comptes? (?:administratifs?|financiers?(?: uniques?)?|de gestion))\b/;
+  const estCode = v => typeof v === 'string' && /^\s*0\d/.test(v) && !/[.,]\d/.test(v), numCompte = v => { const m = /^\s*'?[A-Za-z]?([1267]\d{2,7})(?:\.\d*)?\s*(?:[-–:]\s*\D.*)?$/.exec(String(v == null ? '' : v)); return m ? m[1] : ''; };
+  const numChap = v => { const m = /^\s*'?[A-Za-z]?(\d{1,3})(?:\.0*)?\s*(?:[-–:]?\s*[^\d\s].*)?$/.exec(String(v == null ? '' : v)); return m ? m[1] : ''; };
+  function profil(rows, d, larg, C) {
+    const P = Array.from({ length: larg }, () => ({ n: 0, num: 0, sens: 0, sec: 0, ordre: 0, doc: 0, an: 0, cpt: 0, long: 0, chap: 0, zero: 0, code: 0, vals: new Map() })), pas = Math.max(1, Math.floor((rows.length - d) / 4000));
+    for (let i = d; i < rows.length; i += pas) {
+      const r = rows[i]; if (r.filter(v => !vide(v)).length < 2) continue;
+      for (let j = 0; j < larg; j++) {
+        const v = r[j]; if (vide(v)) continue; const p = P[j], k = typeof v === 'string' && v.length < 40 ? cle(v) : ''; p.n++;
+        if (k && VSENS.test(k)) p.sens++; if (k && VSEC.test(k)) p.sec++; if (k && VORDRE.test(k)) p.ordre++; if (k && VDOC.test(k)) p.doc++; if (/^\s*(?:19|20)\d\d(?:\.0)?\s*$/.test(String(v))) p.an++;
+        const c = numCompte(v); if (c && C.compteConnu(c)) { p.cpt++; if (c.length > 3) p.long++; } if (numChap(v)) p.chap++; if (estCode(v)) p.code++; if (estNombre(v)) { p.num++; if (!montant(v, 'fr')) p.zero++; }
+        if (p.vals.size < 200) { const x = String(v).replace(/\s+/g, ' ').trim(); p.vals.set(x, (p.vals.get(x) || 0) + 1); }
+      }
+    }
+    return P;
+  }
+  const cles = p => [...p.vals.keys()].map(cle);
+  /* qui dit la dépense ou la recette, la section, le réel ou l'ordre, l'année, le budget, le type de document */
+  function roles(H, P) {
+    const R = {}, K = H.map(h => cle(propre(h))), pris = new Set(), mieux = (nom, ok, note) => { let b = null; P.forEach((p, j) => { if (pris.has(j) || p.n < 2 || !ok(p, j, K[j] || '')) return; const s = note(p, j, K[j] || ''); if (!b || s > b.s) b = { j, s }; }); if (b) { R[nom] = b.j; pris.add(b.j); } };
+    const TS = /\bsens\b|\bd r\b|\bdepenses? (?:ou |et )?recettes?\b|\bdep rec\b/, TE = /\bsection\b|^sect|\bi f\b|\bf i\b|\binvestiss?\w* fonct|\bfonct\w* invest|\bdestination\b/, TO = /\bordre\b|\breel\b|\bmouvements?\b|\bmvt\b|\boi or\b/;
+    const deux = (p, a, b) => { const c = cles(p); return c.some(x => a.test(x)) && c.some(x => b.test(x)); };
+    mieux('sens', (p, j, k) => p.sens >= .9 * p.n && (!/\bordre\b|\breel\b/.test(k) || deux(p, /^d/, /^r/)) && (deux(p, /^d/, /^r/) || TS.test(k)), (p, j, k) => p.n + (TS.test(k) ? p.n : 0) + (deux(p, /^d/, /^r/) ? 2 * p.n : 0));
+    mieux('section', (p, j, k) => p.sec >= .85 * p.n && (deux(p, /^f|fonct|exploit|^[dr] ?f/, /^i|invest|^[dr] ?i/) || TE.test(k)), (p, j, k) => p.n + (TE.test(k) ? p.n : 0) + (deux(p, /^f|fonct|exploit/, /^i|invest/) ? 2 * p.n : 0));
+    if (R.sens != null && cles(P[R.sens]).every(x => /^[dr] ?[fi]$/.test(x))) R.section = R.sens;
+    mieux('ordre', (p, j, k) => TO.test(k) && p.ordre >= .95 * p.n, (p, j, k) => p.n + (/ordre/.test(k) ? 1 : 0));
+    mieux('an', (p, j, k) => (/^(?:exer|an|millesime)$/.test(k) || /\bexercice\b|\bannee\b/.test(k) && !/\bprecedent|\bsuivant|\bmontant|\bvote\b|\bmandat/.test(k)) && p.an >= .8 * p.n, p => p.n);
+    mieux('doc', (p, j, k) => p.doc >= .8 * p.n && p.vals.size < 40, p => p.n);
+    const TB = /^(?:(?:code|libelle|nom|intitule|type) (?:du |de |de la )?)?(?:budgets?|entite (?:financiere|juridique)(?: programme)?|perimetre(?: financier)?|collectivite)(?: (?:libelle|nom|code))?$|^(?:filename|(?:nom (?:du )?)?fichier)$/, parle = p => { const v = [...p.vals.keys()]; return p.n >= 10 && p.vals.size <= p.n / 4 && (v.filter(x => /\bbudgets?\b|^annexe\b|^r[ée]gie\b|\bprincipal$/i.test(x)).length >= .5 * v.length || v.length < 40 && v.some(x => /\bbudget principal\b/i.test(x))); };
+    mieux('budget', (p, j, k) => p.vals.size < 150 && p.vals.size <= Math.max(2, p.n / 3) && p.an < p.n && (TB.test(k) && (p.num < p.n || p.code > 0 || p.vals.size > 1 && /code/.test(k) || p.vals.size === 1) || p.vals.size > 1 && p.num < .1 * p.n && parle(p)), (p, j, k) => (p.vals.size > 1 ? 1000 : 0) + (parle(p) ? 400 : 0) + (/budget/.test(k) ? 200 : 0) + Math.min(100, p.vals.size) - (/^(?:type|cat)/.test(k) ? 300 : 0));
+    return R;
+  }
+  /* une colonne de codes n'est pas une colonne de montants : « Budget 01 », numéro de budget répété partout, identifiant */
+  const codesDe = (H, P) => { const S = new Set(); P.forEach((p, j) => { const k = cle(propre(H[j])); if (!p.n) { S.add(j); return; } if (p.n < 3) return; if (/^(?:code |numero )?budgets?$/.test(k) && p.n > 20 && p.vals.size <= Math.max(3, p.n / 20) && [...p.vals.keys()].every(v => /^\d{1,4}(?:\.0)?$/.test(v))) { S.add(j); return; } if (p.code > .5 * p.n || p.vals.size === 1 && p.n >= 8 && p.num === p.n && !p.zero && !/\bmontant|\bcredit|\brealise|\bvote\b/.test(k) || /^(?:code|numero|n|no|id|type)\b/.test(k) && p.num > .5 * p.n || p.an >= .95 * p.n && p.n > 5 && p.vals.size <= 12) S.add(j); }); return S; };
+  /* le compte, le chapitre, la fonction et le libellé : le titre propose, le contenu tranche */
+  function affiner(map, H, P, R, rows, d, C) {
+    const K = H.map(h => cle(propre(h))), role = new Set(Object.values(R)), mt = new Set(AMOUNTS.map(k => map[k]).filter(j => j != null)), part = (j, x) => P[j] && P[j].n ? P[j][x] / P[j].n : 0, libre = j => K[j] && !PIEGE.test(K[j]) && !role.has(j) && !mt.has(j) && P[j] && P[j].n > 1;
+    ['compte', 'chapitre', 'fonction', 'libelle', 'service', 'section', 'sens'].forEach(k => { if (map[k] != null && role.has(map[k])) delete map[k]; });
+    ['sens', 'section', 'ordre'].forEach(k => { if (R[k] != null) map[k] = R[k]; });
+    const coherent = j => { if (R.section == null) return true; let n = 0, faux = 0; for (let i = d; i < rows.length && n < 1500; i++) { const c = numCompte(rows[i][j]), s = cle(rows[i][R.section]); if (!c || !s || !VSEC.test(s)) continue; n++; if (/^[67]/.test(c) !== /^f|fonct|exploit|^[dr]f$/.test(s)) faux++; } return faux <= .15 * n; };
+    const c0 = map.compte, bon = j => part(j, 'cpt') >= .3 || part(j, 'cpt') + part(j, 'chap') >= .8;
+    if (c0 == null || !bon(c0) || !coherent(c0) || part(c0, 'long') < .3) {
+      const T = K.map((k, j) => j).filter(j => libre(j) && !HORS.test(K[j]) && !PIEGE.test(K[j]) && /\b(?:comptes?|natures?|articles?|imputations?|chap\w*|c?pte|art|code|poste|contnat)\b/.test(K[j]) && part(j, 'cpt') >= .6 && part(j, 'long') >= .4 && coherent(j)).sort((a, b) => part(b, 'cpt') * P[b].n - part(a, 'cpt') * P[a].n);
+      if (T.length && (c0 == null || part(T[0], 'long') * P[T[0]].n > part(c0, 'long') * P[c0].n)) { map.compte = T[0]; if (map.chapitre === T[0]) delete map.chapitre; if (c0 != null && map.chapitre == null && part(c0, 'chap') >= .8) map.chapitre = c0; } else if (c0 != null && !coherent(c0)) delete map.compte;
+    }
+    const chap = K.map((k, j) => j).filter(j => libre(j) && j !== map.compte && /\bchap(?:itre)?s?\b/.test(K[j]) && part(j, 'chap') >= .6).sort((a, b) => /nature/.test(K[b]) - /nature/.test(K[a]) || P[b].n - P[a].n || a - b)[0]; if (chap != null) map.chapitre = chap;
+    if (map.chapitre == null && map.compte == null) { const j = K.map((k, j) => j).filter(j => K[j] && !role.has(j) && !mt.has(j) && !HORS.test(K[j]) && part(j, 'chap') >= .8 && P[j].vals.size > 3 && [...P[j].vals.keys()].filter(v => C.CHAPITRES_M57[numChap(v).padStart(numChap(v).length < 2 ? 3 : 2, '0')] || C.CHAPITRES_M57['0' + numChap(v)]).length >= .7 * P[j].vals.size)[0]; if (j != null) map.chapitre = j; }
+    if (map.chapitre != null && map.chapitre === map.compte) delete map.chapitre; if (map.chapitre != null && !P[map.chapitre].n) delete map.chapitre;
+    const LF = /\b(?:fonctions?|rubriques?)\b/; if (map.fonction == null || !P[map.fonction] || !P[map.fonction].n || !LF.test(K[map.fonction]) || /\blib|\bnom\b/.test(K[map.fonction])) { const f = K.map((k, j) => j).filter(j => libre(j) && j !== map.compte && j !== map.chapitre && LF.test(K[j]) && !/\blib|\bnom\b/.test(K[j]) && P[j].num + P[j].code >= .6 * P[j].n)[0]; if (f != null) map.fonction = f; else if (map.fonction != null && !(P[map.fonction] && P[map.fonction].n)) delete map.fonction; }
+    const L = K.map((k, j) => j).filter(j => libre(j) && /\blib(?:elle)?s?\b|\bdesignation\b|\bintitule\b|\bobjet\b/.test(K[j]) && P[j].num < .5 * P[j].n && ![map.compte, map.chapitre, map.fonction].includes(j)), ailleurs = j => /\bchap|\bfonction|\brubrique|\bsecteur|\bprogramme|\baxe\b|\bbudget|\bcollectivite|\bservice/.test(K[j]);
+    const l = L.filter(j => /\bnature\b|\barticle\b|\bcompte\b/.test(K[j]))[0], l2 = l != null ? l : L.filter(j => !ailleurs(j))[0]; if (l2 != null) map.libelle = l2; else if (map.libelle != null && map.compte != null && ailleurs(map.libelle)) delete map.libelle; else if (map.compte == null && L.length) { const c = L.find(j => /\bchap/.test(K[j])); if (c != null) map.libelle = c; }
+    ['service', 'libelle'].forEach(k => { if (map[k] != null && (role.has(map[k]) || !P[map[k]] || !P[map[k]].n)) delete map[k]; });
+    return map;
+  }
+  /* plusieurs années, plusieurs budgets ou plusieurs documents dans la même feuille : un seul à la fois, au choix */
+  const PRINCIPAL = /\bprincipal\b|\bgeneral\b|\bville\b|\bcommune\b|\bdepartement\b|\bregion\b/;
+  const nature = t => { const k = ' ' + cle(t) + ' '; return / (?:(?:dm|bs)\d*|bs(?= 20\d\d)|decisions? modificatives?|budgets? supplementaires?|supplementaire) /.test(k) ? 'dm' : / (?:(?:ca|cfu|cg)(?:20\d\d)?|comptes? administratifs?|comptes? financiers?(?: uniques?)?|compte de gestion) /.test(k) ? 'ca' : / (?:bp(?:20\d\d)?|budgets? primit\w*|primitif) /.test(k) ? 'bp' : ''; };
+  function filtres(rows, d, R, J) {
+    const D = [['an', R.an], ['budget', R.budget], ['doc', R.doc]].filter(x => x[1] != null); if (!D.length) return null;
+    const lu = (r, id, j) => { const v = vide(r[j]) ? '' : String(r[j]).replace(/\s+/g, ' ').trim(); return id === 'an' ? (/\b(20\d\d|19\d\d)\b/.exec(v) || [''])[0] : v; }, G = new Map();
+    for (let i = d; i < rows.length; i++) { const r = rows[i]; if (r.filter(v => !vide(v)).length < 3 || J.length && J.every(j => vide(r[j]))) continue; const k = JSON.stringify(D.map(([id, j]) => lu(r, id, j))); G.set(k, (G.get(k) || 0) + 1); }
+    const T = [...G].map(([k, n]) => ({ v: JSON.parse(k), n })), F = { cols: D, groupes: T, lu };
+    F.options = (id, choix) => { const q = D.findIndex(x => x[0] === id), M = new Map(); if (q < 0) return []; T.forEach(g => { if (!g.v[q] || !D.every(([i2], k) => k >= q || !choix[i2] || !g.v[k] || g.v[k] === choix[i2])) return; M.set(g.v[q], (M.get(g.v[q]) || 0) + g.n); }); return [...M].map(([v, n]) => ({ v, n })); };
+    F.completer = choix => { const c = {}; for (const [id] of D) { const O = F.options(id, c); if (!O.length) continue; const voulu = O.find(o => choix && o.v === choix[id]);
+      c[id] = (voulu || O.sort((a, b) => id === 'an' ? b.v - a.v : id === 'budget' ? PRINCIPAL.test(cle(b.v)) - PRINCIPAL.test(cle(a.v)) || b.n - a.n : ['bp', 'ca', 'dm', ''].indexOf(nature(a.v)) - ['bp', 'ca', 'dm', ''].indexOf(nature(b.v)) || b.n - a.n)[0]).v; } return c; };
+    F.garder = (r, choix) => D.every(([id, j]) => { const v = lu(r, id, j); return !v || !choix[id] || v === choix[id]; });
+    F.vide = r => D.some(([id, j]) => !lu(r, id, j));
+    return F;
+  }
+  /* les colonnes du schéma national « budget » (BGT_…) : ce qu'elles veulent dire dépend du document (RG-100) */
+  function montantsSCDL(b, map) {
+    const J = {}; b.titres.forEach((h, j) => { const k = MT_SCDL[cle(h)]; if (k) J[k] = j; }); if (!Object.keys(J).length) return map; if (AMOUNTS.some(k => map[k] != null) && !Object.values(J).some(j => b.profil[j].n > b.profil[j].zero)) return map;
+    const S = {}, X = {}; for (const k in J) { S[k] = 0; X[k] = { d: 0, r: 0 }; } const style = styleNombres([].concat(...b.lignes.slice(b.entete + 1, b.entete + 400).map(r => Object.values(J).map(j => r[j]).filter(v => typeof v === 'string'))));
+    for (let i = b.entete + 1; i < b.lignes.length; i++) { const r = b.lignes[i]; if (b.filtres && !b.filtres.garder(r, b.choix)) continue; for (const k in J) { const v = montant(r[J[k]], style); if (v) { S[k]++; if (map.sens != null) X[k][/^r/.test(sa(r[map.sens]).trim()) ? 'r' : 'd'] += v; } } }
+    AMOUNTS.forEach(k => delete map[k]); const max = Math.max(...Object.values(S), 1), a = k => S[k] > (b.nature === 'dm' ? 0 : .02 * max), met = (ch, k) => { if (J[k] != null && k && a(k)) { map[ch] = J[k]; return true; } return false; }, nat = b.nature;
+    if (nat === 'ca') { met('re', 'real') || met('re', 'cred'); if (map.re !== J.cred) met('vo', 'cred') || met('bp', 'prev') || met('bp', 'prec'); }
+    else if (nat === 'dm') { met('dm', 'prev') || met('dm', 'prop'); if (map.dm != null) { met('bp', 'prec'); met('rp', 'rarp'); } else met('vo', 'cred'); }
+    else if (met('bp', 'prev') || met('bp', 'prop')) { met('rp', 'rarp'); if (a('real')) b.dit = 'La colonne BGT_MTREAL de ce budget primitif n’est pas reprise : elle ne dit pas de quelle année est ce réalisé'; }
+    else if (!met('vo', 'cred') && a('real')) { const e = Math.abs(X.real.d - X.real.r) <= Math.max(1, 1e-6 * X.real.d); map[e || nature(b.fichier) !== 'ca' && nat === 'bp' && !/\bca\b/.test(cle(b.fichier)) ? 'bp' : 're'] = J.real; if (map.re != null && nat === 'bp') b.dit = 'Le fichier se dit « budget primitif », mais son nom parle de compte administratif et les dépenses n’égalent pas les recettes : montants lus comme du réalisé'; }
     return map;
   }
 
@@ -301,33 +425,46 @@
     const rows = F.lignes, larg = Math.min(60, Math.max(0, ...rows.slice(0, 200).map(r => r.length))), ex = j => { const v = rows.slice(0, 30).map(r => r[j]).find(x => !vide(x)); return v == null ? '' : ' (ex. ' + String(v).slice(0, 18) + ')'; };
     return { feuille: F.nom, lignes: rows, titres: Array.from({ length: larg }, (x, j) => 'Colonne ' + lettre(j) + ex(j)), entete: -1, facteur: 1, annee: anneeDessus(sa(F.nom)), date: null, ctx: contexte(F.nom), map: parContenu(rows, 0, {}, larg), secours: true };
   }
-  function analyserFeuille(F, C) {
-    const rows = F.lignes, T = trouverTitres(rows, C, F.nom); if (!T) return { nom: F.nom, lignes: rows, blocs: [], cachee: F.cachee };
-    const larg = Math.max(...rows.slice(T.i, T.i + 60).map(r => r.length), T.titres.length), dessus = rows.slice(0, T.i), H = T.titres, K = H.map(cle), debut = T.fin + 1;
+  function analyserFeuille(F, C, o) {
+    const fichier = (o && o.fichier) || '', rows = F.lignes, T = trouverTitres(rows, C, F.nom); if (!T) return { nom: F.nom, lignes: rows, blocs: [], cachee: F.cachee };
+    const larg = Math.min(COL_MAX, Math.max(...rows.slice(T.i, T.i + 60).map(r => r.length), T.titres.length)), dessus = rows.slice(0, T.i), H = T.titres, K = H.map(h => cle(propre(h))), debut = T.fin + 1; while (H.length < larg) { H.push(''); K.push(''); }
     const txt = dessus.map(r => r.filter(v => typeof v === 'string').join(' ')).concat(H, [F.nom]).join(' \n '), s = sa(txt);
     const facteur = /\ben (?:millions|m€)|\bmillions d euros/.test(s) ? 1e6 : /\ben (?:milliers|k€|keuros?|k euros?)|\bmilliers d euros|\(k€\)|\bk€/.test(s) ? 1e3 : 1;
-    const annee = T.map.$annee || null;
-    const base = { feuille: F.nom, lignes: rows, titres: H, entete: T.fin, facteur, annee, date: dateDans(txt), ctx: contexte(F.nom) }; let blocs = [];
-    // colonne « Exercice » avec plusieurs années : la dernière ; colonne « Budget » avec plusieurs noms : à signaler
-    const valeurs = j => { const M = new Map(); rows.slice(debut).forEach(r => { if (!vide(r[j])) { const v = String(r[j]).trim(); M.set(v, (M.get(v) || 0) + 1); } }); return M; };
-    const jAn = K.findIndex(k => /^(?:exercice|annee|exer|an)$/.test(k)); if (jAn >= 0) { const Y = [...valeurs(jAn).keys()].map(v => +(/\b(20\d\d)\b/.exec(v) || [])[1]).filter(Boolean), y = [...new Set(Y)].sort(); if (y.length) { base.annee = y[y.length - 1]; if (y.length > 1) { base.colAn = jAn; base.alerte = 'Plusieurs années dans la même feuille : seule ' + base.annee + ' est gardée'; } } }
-    const jB = K.findIndex(k => /^(?:budget|code budget|libelle budget|nom du budget|collectivite)$/.test(k)); if (jB >= 0) { const V = valeurs(jB), n = [...V.keys()].filter(v => /[a-z]/i.test(v) && !TOTAL.test(sa(v))); if (n.length > 1 && n.length < 12) base.alerte = 'Plusieurs budgets dans la même feuille : ' + n.slice(0, 4).join(', ') + '. Les séparer avant de les ouvrir'; }
-    // dépenses et recettes côte à côte : le titre du compte (ou du libellé) revient plus loin
+    const annee = T.map.$annee || null, titreHaut = dessus.map(r => r.filter(v => typeof v === 'string').join(' ')).join(' ');
+    const base = { feuille: F.nom, lignes: rows, titres: H, entete: T.fin, facteur, annee, date: dateDans(txt), ctx: Object.assign({}, contexte(fichier), contexte(F.nom)), fichier, xml: F.xml }; for (const l of rows.slice(Math.max(0, T.i - 4), T.i)) { const q = l.filter(v => !vide(v)).map(String); if (q.length && q.length < 3 && CTX_SEUL.test(cle(q.join(' ')))) Object.assign(base.ctx, contexte(q.join(' '))); }
+    { const c = H.filter(h => h && String(h).length < 60).map(contexte).find(c => c.sens && c.sec); if (c) base.ctx = Object.assign({}, base.ctx, c); } let blocs = [];
     const pivot = T.map.compte != null ? T.map.compte : T.map.libelle, suivants = pivot == null ? [] : K.map((h, j) => j).filter(j => j > pivot && K[j] && K[j] === K[pivot]);
-    if (suivants.length) {
+    if (suivants.length) {                                                 // dépenses et recettes côte à côte : le titre du compte (ou du libellé) revient plus loin
       const avant = pivot - K.findIndex(h => h), dep = [pivot].concat(suivants).map(j => Math.max(0, j - avant));
       dep.forEach((a, q) => { const b = dep[q + 1] || larg, h = H.map((x, j) => j >= a && j < b ? x : ''), map = correspondance(h, C, null, T.map.$annee); if (!aMontant(map)) return; const t = dessus.concat([rows[T.i]]).map(r => r.slice(a, b).filter(v => typeof v === 'string').join(' ')).join(' '); blocs.push(Object.assign({}, base, { map: parContenu(rows.map(r => r.map((v, j) => j >= a && j < b ? v : '')), debut, map, b), ctx: Object.assign({}, base.ctx, contexte(t)), titres: h, part: contexte(t).sens === 'R' ? 'recettes' : contexte(t).sens === 'D' ? 'dépenses' : 'partie ' + (q + 1), morceau: [a, b] })); });
     } else {
+      const P = base.profil = profil(rows, debut, larg, C), R = roles(H, P), role = new Set(Object.values(R)), sans = new Set([...colonnesTexte(rows, debut), ...codesDe(H, P)]), jm = K.map((h, j) => j).filter(j => P[j].n && (MT_SCDL[cle(H[j])] || /\bmontant|\bcredits?\b|\bbp\b|\bvote|\bmandate|\brealise|\bprevu|\bcfu\b/.test(K[j]) && P[j].num > .5 * P[j].n && !role.has(j))), F0 = filtres(rows, debut, R, jm);
+      if (F0) { base.filtres = F0; base.choix = F0.completer({}); if (base.choix.an) base.annee = +base.choix.an; }
+      const carte = titres => {
+        const map = affiner(correspondance(titres.map((h, j) => role.has(j) ? '' : h), C, sans, base.annee || T.map.$annee), H, P, R, rows, debut, C), k = j => K[j] || '';
+        if (map.vo != null && /^(?:enveloppe|budget|credits?)$/.test(K[map.vo])) { const m = K.findIndex((h, j) => /^montants?\b/.test(h) && !PIEGE.test(h) && !sans.has(j) && !role.has(j) && !AMOUNTS.some(q => map[q] === j) && P[j].num > .8 * P[j].n && titres[j]); if (m >= 0) map.vo = m; }
+        if (map.r1 != null && !AMOUNTS.some(q => q !== 'r1' && map[q] != null)) { map.re = map.r1; delete map.r1; const y = an1(k(map.re)); if (y && !(base.choix && base.choix.an)) base.annee = y; }
+        if (map.bp != null && map.vo == null) { const pv = K.findIndex((h, j) => j !== map.bp && /^(?:prevu|total prevu|total budget)$/.test(h) && !sans.has(j)); if (pv >= 0 && K.some(h => /^dm\b|^decision|^report/.test(h))) map.vo = pv; }
+        if (map.vo == null && map.bp != null) { const rp = K.findIndex((h, j) => /^(?:montant |total )?reports?(?: de credits?| budgetaires?)?(?: (?:sur |de |en )?20\d\d)?$/.test(h) && (!an1(h) || !base.annee || an1(h) === base.annee) && P[j].num > .5 * P[j].n && titres[j]); if (rp >= 0) map.rp = rp; }
+        return map; };
+      // les colonnes « montant » sans plus de précision, et celles du schéma national, dépendent du document choisi
+      base.refaire = function () {
+        const v = this.choix || {}; if (v.an) this.annee = +v.an; this.nature = nature(v.doc) || nature(titreHaut) || nature(F.nom) || nature(fichier); this.dit = ''; const map = Object.assign({}, this.carte);
+        const vague = /^(?:montants?(?: totals?| budget cp| cp)?|totals?|valeur|somme)$/; if (this.nature === 'dm' && map.dm == null && map.vo != null && /\bvote\b/.test(this.noms[map.vo])) { map.dm = map.vo; delete map.vo; } if (map.vo != null && (vague.test(this.noms[map.vo]) || this.force && this.noms[map.vo] === 'budget') && map.re == null) { if (this.nature === 'ca') { map.re = map.vo; delete map.vo; } else if (this.nature === 'dm' && map.dm == null) { map.dm = map.vo; delete map.vo; } }
+        this.map = montantsSCDL(this, map); this.lu = null; return this;
+      };
       // une colonne pour les dépenses, une autre pour les recettes
-      const cD = H.map(h => /\bdepenses?\b/.test(sa(h)) && !PIEGE.test(sa(h))), cR = H.map(h => /\brecettes?\b/.test(sa(h)) && !PIEGE.test(sa(h)));
-      const colonnesDR = cD.some(Boolean) && cR.some(Boolean) && T.map.sens == null && H.some((h, j) => (cR[j] || cD[j]) && rows.slice(debut, debut + 60).some(r => estNombre(r[j])));
-      if (colonnesDR) for (const [sens, garde, autre, mot] of [['D', cD, cR, 'dépenses'], ['R', cR, cD, 'recettes']]) {
-        const h = H.map((x, j) => autre[j] ? '' : garde[j] ? (cle(x).replace(/\b(?:depenses?|recettes?)\b/g, ' ').replace(/\b(?:de|des|en|prevues?|previsionnel(?:le)?s?)\b/g, m => /^prev/.test(m) ? 'prevu' : ' ').trim() || 'budget') : x), map = correspondance(h, C, null, T.map.$annee);
-        blocs.push(Object.assign({}, base, { map: parContenu(rows, debut, map, larg), force: sens, titres: H.map((x, j) => autre[j] ? '' : x), part: mot, siMontant: true }));
+      const mot = m => { const c = K.map((h, j) => m.test(h) && !PIEGE.test(h) && !role.has(j) && !/\bordre\b/.test(h)), tot = c.some((x, j) => x && /\btotal\b/.test(K[j])); return c.map((x, j) => x && (!tot || /\btotal\b/.test(K[j]))); };
+      const cD = mot(/\bdepenses?\b/), cR = mot(/\brecettes?\b/), autres = K.map((h, j) => /\bdepenses?\b|\brecettes?\b/.test(h) && !cD[j] && !cR[j] && !role.has(j));
+      if (R.sens != null && cD.some(Boolean) && cR.some(Boolean)) { cD.forEach((x, j) => { if (x || cR[j]) sans.add(j); }); }   // la colonne qui les réunit suffit
+      const colonnesDR = cD.some(Boolean) && cR.some(Boolean) && R.sens == null && T.map.sens == null && H.some((h, j) => (cR[j] || cD[j]) && rows.slice(debut, debut + 60).some(r => estNombre(r[j])));
+      if (colonnesDR) for (const [sens, garde, autre, nom] of [['D', cD, cR, 'dépenses'], ['R', cR, cD, 'recettes']]) {
+        const h = H.map((x, j) => autre[j] || autres[j] ? '' : garde[j] ? (K[j].replace(/\b(?:depenses?|recettes?)\b/g, ' ').replace(/\b(?:de|des|en|prevues?|previsionnel(?:le)?s?)\b/g, m => /^prev/.test(m) ? 'prevu' : ' ').replace(/\s+/g, ' ').trim() || 'budget') : x), K0 = K.slice(); h.forEach((x, j) => { K[j] = garde[j] || autre[j] || autres[j] ? cle(propre(x)) : K0[j]; });
+        blocs.push(Object.assign({}, base, { carte: parContenu(rows, debut, carte(h), larg, role, K, C), noms: K.slice(), force: sens, titres: H.map((x, j) => autre[j] ? '' : x), part: nom, siMontant: true }).refaire()); K.splice(0, K.length, ...K0);
       }
-      else blocs.push(Object.assign({}, base, { map: parContenu(rows, debut, T.map, larg) }));
+      else blocs.push(Object.assign({}, base, { carte: parContenu(rows, debut, carte(H), larg, role, K, C), noms: K }).refaire());
     }
-    blocs = blocs.filter(b => b.map.compte != null || b.map.libelle != null || b.map.chapitre != null);
+    blocs = blocs.filter(b => (aMontant(b.map) || b.titres.some(h => MT_SCDL[cle(h)])) && (b.map.compte != null || b.map.libelle != null || b.map.chapitre != null));
     return { nom: F.nom, lignes: rows, blocs, cachee: F.cachee };
   }
   const sig = b => b.titres.map(cle).join('|') + (b.part ? '#' + b.part : '');
@@ -338,53 +475,77 @@
   function lignesDuBloc(b, C) {
     const { map, lignes: rows } = b, g = (r, k) => map[k] == null ? '' : r[map[k]] == null ? '' : r[map[k]], [a, z] = b.morceau || [0, COL_MAX];
     const textes = []; for (let i = b.entete + 1; i < rows.length && textes.length < 4000; i++) for (const k of AMOUNTS) { const v = g(rows[i], k); if (typeof v === 'string' && v) textes.push(v); }
+    const lireSec = v => { const k = cle(v); return !k ? '' : /^i|invest|^[dr] ?i$/.test(k) ? 'investissement' : /^f|fonct|exploit|^[dr] ?f$/.test(k) ? 'fonctionnement' : ''; }, brutF = v => String(v == null ? '' : v).replace(/\s/g, '').replace(/\.0+$/, '').replace(/^[A-Za-z](?=\d)/, ''), plusieurs = b.filtres && b.filtres.groupes.length > 1;
+    const sansZero = map.chapitre != null && !b.lignes.slice(b.entete + 1).some(r => /^\s*'?0\d/.test(String(r[map.chapitre] == null ? '' : r[map.chapitre])));   // Excel perd les zéros de tête : « 11 » pour 011
+    const zeros = (c, sec, lib) => { if (!sansZero || !/^\d{1,2}$/.test(c)) return c; const n = +c, k = sa(lib); if (n === 1 || n === 2) return '00' + n; if (sec === 'fonctionnement' && (n >= 11 && n <= 14 || n === 22 || n === 23 || n === 42 || n === 43) || sec === 'investissement' && (n === 40 || n === 41 || n === 21 && /virement/.test(k) || n === 20 && /imprevu/.test(k))) return '0' + n; return c; };
     const style = styleNombres(textes), S = []; let ctx = Object.assign({}, b.ctx), chapCtx = '';
+    const aRemplir = !b.morceau && ['sens', 'section'].filter(k => { if (map[k] == null || b.xml) return false; let n = 0, v = 0, t = 0; for (let i = b.entete + 1; i < rows.length; i++) { const c = map.chapitre != null ? map.chapitre : map.compte; if (c == null) continue; if (vide(rows[i][c])) { if (!vide(rows[i][map[k]])) t++; continue; } n++; if (vide(rows[i][map[k]])) v++; } return n > 3 && t > 1 && v > .95 * n; }), dernier = {};
     for (let i = b.entete + 1; i < rows.length; i++) {
+      if (aRemplir && aRemplir.length) { const l = rows[i], c = map.chapitre != null ? map.chapitre : map.compte; aRemplir.forEach(k => { if (!vide(l[map[k]])) { if (TOTAL.test(sa(l[map[k]]))) return; dernier[k] = l[map[k]]; if (k === 'section') delete dernier.sens; } }); if (vide(l[c]) && aRemplir.some(k => !vide(l[map[k]]))) continue; if (!vide(l[c])) { rows[i] = l.slice(); aRemplir.forEach(k => { if (vide(l[map[k]]) && dernier[k]) rows[i][map[k]] = dernier[k]; }); } }
       const r = rows[i].slice(0, z).map((v, j) => j < a ? '' : v), pleins = r.filter(v => !vide(v)); if (!pleins.length) continue;
-      if (b.titres.filter(Boolean).length > 2 && b.titres.every((t, j) => !t || cle(r[j]) === cle(t))) continue;     // titres répétés à chaque page
+      const nt = b.titres.filter(Boolean).length; if (nt > 2) { const d = []; b.titres.forEach((t, j) => { if (t && cle(r[j]) !== cle(t)) d.push(j); }); if (!d.length) continue;     // titres répétés à chaque page
+        if (d.length === 1 && nt > 3 && !estNombre(r[d[0]])) { const c = contexte(r[d[0]]); if (c.sens || c.sec) { ctx = Object.assign({}, b.ctx, c); chapCtx = ''; } continue; } }
       const lus = AMOUNTS.map(k => montant(g(r, k), style)), illis = AMOUNTS.filter((k, q) => Number.isNaN(lus[q])), nums = lus.map(v => Number.isNaN(v) ? null : v == null ? null : v * b.facteur);
       if (map.$enPlus && nums[3] != null) nums[3] += nums[4] || 0;
-      if (b.colAn != null && !vide(r[b.colAn]) && !String(r[b.colAn]).includes(String(b.annee))) continue;      // export de plusieurs exercices : une seule année
+      if (b.filtres && !b.filtres.garder(r, b.choix)) continue;      // un seul exercice, un seul budget, un seul document
       const textesLigne = r.filter((v, j) => !vide(v) && !AMOUNTS.some(k => map[k] === j)).map(String), joint = textesLigne.join(' ');
-      const imp = C.decouperImputation(g(r, 'compte')), chapBrut = String(g(r, 'chapitre')).replace(/\.0$/, ''), chapNum = (/\d{2,4}/.exec(chapBrut) || [''])[0];
+      const imp = C.decouperImputation(String(g(r, 'compte')).replace(/^\s*'?[A-Za-z]?(\d{3,8})(?:\.\d{1,3})?\s*$/, '$1')), chapBrut = String(g(r, 'chapitre')).replace(/\.0*$/, ''), secLu = lireSec(g(r, 'section')), chapNum = zeros((/\d{2,4}/.exec(chapBrut) || /^\s*[12]\s*$/.exec(sansZero ? chapBrut : '') || [''])[0].trim(), secLu || b.ctx.sec || (/^[67]/.test(imp.compte || '') ? 'fonctionnement' : imp.compte ? 'investissement' : ''), String(g(r, 'libelle')));
       let compte = imp.compte || (estCompte(g(r, 'compte')) && !C.CHAPITRES_M57[String(g(r, 'compte')).trim()] ? String(g(r, 'compte')).replace(/\D/g, '') : ''), chapitre = chapNum || imp.chapitre || '';
+      { const q = /^\s*'?0{0,2}([12])\d?\s*$/.exec(String(g(r, 'compte')) || chapBrut), l = sa(String(g(r, 'libelle')) + ' ' + textesLigne.join(' ')); if (q && !compte && !/^0?[1-9]\d$/.test(String(g(r, 'compte')).trim()) && /\b(?:report\w*|solde d execution|resultat de fonctionnement|excedent d\w*|deficit d\w*)\b/.test(l)) chapitre = '00' + q[1]; }
+      { const q = /^\s*'?(00[12]|02[0-4])(?:\.\d+)?(?:\s*[-–:].*|\s+[^\d\s].*)?\s*$/.exec(String(g(r, 'compte'))); if (q && !compte) chapitre = q[1]; }   // « 023.01 » dans la colonne du compte
       if (!compte && !chapitre && typeof g(r, 'compte') !== 'undefined') { const q = /^\s*(?:chap(?:itre)?\.?\s*)?(\d{2,3})\b/i.exec(String(g(r, 'compte')) || String(g(r, 'libelle'))); if (q && C.CHAPITRES_M57[q[1]]) chapitre = q[1]; }
-      const o = { i, r, nums, illis, compte, chapitre, fonction: String(g(r, 'fonction') || imp.fonction || '').replace(/\s/g, ''), lib: String(g(r, 'libelle') || imp.libelle || '').trim(), code: String(g(r, 'compte')), joint, sensLu: sa(g(r, 'sens')), secLu: sa(g(r, 'section')) };
+      const o = { i, r, nums, illis, compte, chapitre, chapEcrit: cle(chapBrut), fonction: brutF(g(r, 'fonction') || imp.fonction || ''), lib: String(map.compte != null && map.compte === map.libelle ? String(g(r, 'libelle')).replace(/^\s*\d{2,8}\s*[-–:]?\s*/, '') : g(r, 'libelle') || imp.libelle || '').trim(), code: String(g(r, 'compte')), joint, sensLu: sa(g(r, 'sens')).trim(), secLu, ordre: map.ordre == null || vide(g(r, 'ordre')) ? '' : /^(?:ordre|o|oui|os|oi|oe|operations? d ordre)$/.test(cle(g(r, 'ordre'))) ? 'O' : 'R' };
       const titre = nums.every(v => v == null) && !compte && pleins.length <= 4 && pleins.every(v => typeof v === 'string'); if (titre) { o.joint = pleins.join(' '); if (!chapitre) { const q = /\bchap(?:itre)?\.?\s*(\d{2,3})\b/i.exec(o.joint); if (q) chapitre = q[1]; } }
       if (nums.every(v => v == null) && (!illis.length || titre)) { if (!compte && pleins.length <= 4) { const joint = o.joint; const c = contexte(joint); if (c.sens || c.sec) { ctx = Object.assign({}, b.ctx, c.sec && !c.sens ? { sens: undefined } : {}, ctx.sec && !c.sec ? { sec: ctx.sec } : {}, c); chapCtx = ''; } if (!compte && chapitre) chapCtx = chapitre; } else if (compte) { S.push(Object.assign(o, { ctx, sorte: 'vide' })); } continue; }
       if (nums.every(v => v == null) && !compte && !o.lib) continue;
-      const total = textesLigne.some(t => TOTAL.test(sa(t)) || !compte && !chapitre && REPORT.test(sa(t))), seul = !compte && CTX_SEUL.test(cle(joint) || 'x');
+      if (map.section != null && /^hors\b/.test(cle(g(r, 'section')))) { S.push(Object.assign(o, { ctx, sorte: 'hors' })); continue; }
+      const donnee = map.sens != null && !!cle(g(r, 'sens')), mots = donnee || compte ? [g(r, 'libelle'), g(r, 'compte'), g(r, 'chapitre')].filter(v => typeof v === 'string') : textesLigne;
+      const total = !textesLigne.length && !illis.length || mots.some(t => donnee && compte ? /^\s*(?:sous[- ]?)?tota(?:l|ux)\s*(?:$|general|du|des?|chap|compte|art|section|\d)/.test(sa(t)) : TOTAL.test(sa(t)) || !donnee && !compte && !chapitre && REPORT.test(sa(t))), seul = !compte && CTX_SEUL.test(cle(joint) || 'x');
       if (seul && !total) { const c = contexte(joint); ctx = Object.assign({}, b.ctx, c.sec && !c.sens && ctx.sens ? { sens: ctx.sens } : {}, c); }
       if (b.siMontant && nums.every(v => !v)) continue;
+      if (total && plusieurs && b.filtres.vide(r)) o.hors = true;
       S.push(Object.assign(o, { ctx: b.force ? Object.assign({}, ctx, { sens: b.force }) : ctx, sorte: total || seul ? 'total' : compte ? 'compte' : chapitre ? 'chapitre' : 'libelle', chapCtx: compte ? chapCtx : '' }));
     }
     // un chapitre, ou un compte plus court, dont le détail est présent ailleurs dans le bloc est un sous-total
-    const ref = o => { const v = o.nums[2] != null ? o.nums[2] : (o.nums[0] || 0) + (o.nums[1] || 0) || o.nums[4]; return v == null ? 0 : v; };
+    const ref = o => { const v = o.nums[2] != null ? o.nums[2] : (o.nums[0] || 0) + (o.nums[1] || 0) + (o.nums[7] || 0) || o.nums[4]; return v == null ? 0 : v; };
     const D = S.filter(o => o.sorte === 'compte'), parChap = new Map();
     for (const o of D) { const c = o.chapitre || o.chapCtx || C.chapitreDuCompte(o.compte, sensDe(o)); parChap.set(c, (parChap.get(c) || 0) + 1); }
-    for (const o of S) if (o.sorte === 'chapitre' && (parChap.has(o.chapitre) || D.some(x => x.compte.startsWith(o.chapitre)))) o.sorte = 'total';
-    // une ligne sans compte dont tous les montants sont la somme des lignes qui suivent, ou qui précèdent : un sous-total sans le mot « total »
-    if (D.length >= 3) S.forEach((o, q) => {
-      if (o.sorte !== 'chapitre' && o.sorte !== 'libelle' || o.compte || !ref(o)) return;
-      for (const pas of [1, -1]) { const t = AMOUNTS.map(() => 0); let n = 0; for (let k = q + pas; k >= 0 && k < S.length; k += pas) { if (S[k].sorte === 'vide' || S[k].sorte === 'total') continue; if (S[k].sorte !== 'compte') break; S[k].nums.forEach((v, j) => { t[j] += v || 0; }); n++; if (o.nums.every((v, j) => v == null || Math.abs(v - t[j]) < .05 * b.facteur + .001) && n) { o.sorte = 'total'; return; } } }
-    });
-    const tri = D.slice().sort((x, y) => x.compte < y.compte ? -1 : 1), M = new Map(); tri.forEach((o, k) => { if (!M.has(o.compte)) M.set(o.compte, k); });
+    // tableau de données (une colonne dit la dépense ou la recette à chaque ligne) : une ligne de chapitre n'est un sous-total que si elle en a le montant
+    const seul1 = o => /^(?:00[12]|02[0-4])$/.test(o.chapitre) && /report|virement|imprevu|solde|resultat|exced|deficit|cession/.test(sa(o.joint)), net = map.sens != null && D.length > 20, egal = (o, F) => F.length && o.nums.some(Boolean) && o.nums.every((v, k) => v == null || Math.abs(v - F.reduce((t, x) => t + (x.nums[k] || 0), 0)) < .05 * b.facteur + .001);
+    for (const o of S) if (o.sorte === 'chapitre') {
+      const code1 = /^(?:00[12]|02[0-4])$/.test(o.chapitre); if (code1 && !cle(o.code) && S.some(x => x !== o && x.sorte !== 'total' && x.chapitre === o.chapitre && !x.compte && cle(x.code) && memeSens(x, o) && x.nums.every((v, k) => (v || 0) === (o.nums[k] || 0)))) { o.sorte = 'total'; o.deduit = true; continue; } if (seul1(o)) continue;
+      const ok = x => memeSens(x, o) && (!o.secLu || !x.secLu || o.secLu === x.secLu), E = [D.filter(x => ok(x) && (x.chapitre || x.chapCtx || C.chapitreDuCompte(x.compte, sensDe(x))) === o.chapitre), D.filter(x => ok(x) && x.compte.startsWith(o.chapitre)), o.chapEcrit ? D.filter(x => ok(x) && x.chapEcrit === o.chapEcrit) : []];
+      if (net ? E.some(F => F.length && !ref(o) || [null, 'D', 'R'].some(s => egal(o, s ? F.filter(x => sensDe(x) === s) : F))) : parChap.has(o.chapitre) || D.some(x => x.compte.startsWith(o.chapitre))) { o.sorte = 'total'; o.deduit = net; }
+    }
+    // « 022 » écrit à chaque niveau (chapitre, article, ligne) : une seule fois suffit
+    S.forEach((o, q) => { const s = S[q + 1]; if (s && o.sorte === 'chapitre' && s.sorte === 'chapitre' && /^(?:00[12]|02[0-4])$/.test(o.chapitre) && s.chapitre === o.chapitre && memeSens(s, o) && ref(o) && s.i - o.i <= 2 && o.nums.every((v, k) => (v || 0) === (s.nums[k] || 0)) && (/^\s*\d+/.exec(o.code) || [''])[0].trim() === (/^\s*\d+/.exec(s.code) || [''])[0].trim()) o.sorte = 'total'; });
+    let peres = 0, memes = 0; const tri = D.slice().sort((x, y) => x.compte < y.compte ? -1 : 1), M = new Map(); tri.forEach((o, k) => { if (!M.has(o.compte)) M.set(o.compte, k); });
     for (const o of D) {
       const fils = []; for (let k = M.get(o.compte); k < tri.length && tri[k].compte.startsWith(o.compte); k++) if (tri[k].compte.length > o.compte.length && tri[k].sorte === 'compte' && memeSens(tri[k], o) && (!tri[k].chapitre || !o.chapitre || tri[k].chapitre === o.chapitre)) fils.push(tri[k]);
-      if (!fils.length) continue; const bouts = fils.filter(x => !fils.some(y => y !== x && y.compte.length > x.compte.length && y.compte.startsWith(x.compte)));
-      const t = bouts.reduce((s, x) => s + ref(x), 0); if (Math.abs(t - ref(o)) <= .05 * b.facteur && ref(o)) o.regroupe = true;
+      if (!fils.length || !ref(o)) continue; peres++; const bouts = fils.filter(x => !fils.some(y => y !== x && y.compte.length > x.compte.length && y.compte.startsWith(x.compte)));
+      const t = bouts.reduce((s, x) => s + ref(x), 0); if (Math.abs(t - ref(o)) <= .05 * b.facteur) { memes++; o.regroupe = true; }
     }
-    D.forEach(o => { if (o.regroupe) o.sorte = 'total'; });
+    // des comptes de regroupement, ou une coïncidence ? Il en faut plusieurs, et la plupart doivent tomber juste
+    if (net ? memes > 2 && memes >= peres * .8 : memes > peres * .5) D.forEach(o => { if (o.regroupe) { o.sorte = 'total'; o.deduit = net; } });
+    // une ligne sans compte dont tous les montants sont la somme des lignes qui suivent, ou qui précèdent : un sous-total sans le mot « total »
+    if (D.length >= 3) for (const sensLecture of [-1, 1]) for (let q0 = 0; q0 < S.length; q0++) (q => {                 // du plus petit niveau au plus grand
+      const o = S[q];
+      if (o.sorte !== 'chapitre' && o.sorte !== 'libelle' || o.compte || !ref(o) || seul1(o) || net && (o.chapitre || o.sensLu)) return;
+      for (const pas of [1, -1]) { const t = AMOUNTS.map(() => 0); let n = 0; for (let k = q + pas; k >= 0 && k < S.length; k += pas) { if (S[k].sorte === 'vide' || S[k].sorte === 'total') continue; if (S[k].sorte !== 'compte') break; S[k].nums.forEach((v, j) => { t[j] += v || 0; }); n++; if (o.nums.every((v, j) => v == null || Math.abs(v - t[j]) < .05 * b.facteur + .001) && n) { o.sorte = 'total'; return; } } }
+    })(sensLecture < 0 ? S.length - 1 - q0 : q0);
     // « 60 Achats », « 62 Autres services » : un numéro court qui vaut la somme de ses comptes
-    S.forEach(o => { if (o.sorte !== 'chapitre' && o.sorte !== 'libelle' || !ref(o)) return; const code = /^\s*(\d{1,3})\b/.exec(o.code) || /^\s*(\d{2,3})\b/.exec(o.joint); if (!code) return;
+    S.forEach(o => { if (o.sorte !== 'chapitre' && o.sorte !== 'libelle' || !ref(o) || seul1(o)) return; const code = /^\s*(\d{1,3})\b/.exec(o.code) || /^\s*(\d{2,3})\b/.exec(o.joint); if (!code) return;
       const F = D.filter(x => x.sorte === 'compte' && x.compte.startsWith(code[1]) && memeSens(x, o)); if (F.length && Math.abs(F.reduce((t, x) => t + ref(x), 0) - ref(o)) < .05 * b.facteur + .001) o.sorte = 'total'; });
+    S.forEach(o => { if (o.sorte !== 'libelle' || o.lib || o.compte || o.chapitre || o.sensLu || cle(o.code)) return; const X = S.filter(x => x !== o && x.sorte !== 'total' && x.sorte !== 'vide' && x.sorte !== 'hors'), k = o.nums.findIndex(Boolean); if (k < 0 || X.length < 3) return;
+      const s = c => X.reduce((t, x) => t + (!c || sensDe(x) === c ? x.nums[k] || 0 : 0), 0), v = o.nums[k]; if ([s(), s('D'), s('R'), s('R') - s('D')].some(y => Math.abs(y - v) < .05 * b.facteur + .001)) o.sorte = 'total'; });
     return { S, style };
   }
+  const chapSens = c => /^(?:013|7\d*|021|10|13|024)$/.test(c) ? 'R' : 'D';
   const sensDe = o => /^r|recette|titre/.test(o.sensLu) ? 'R' : /^d|depense|mandat/.test(o.sensLu) ? 'D' : o.ctx.sens || null, memeSens = (x, y) => { const a = sensDe(x), b = sensDe(y); return !a || !b || a === b; };
 
   /* choix proposés : quelles feuilles prendre, avec quelles colonnes ; tout reste modifiable à l'écran */
-  function preparer(feuilles, C) {
-    const A = feuilles.map(F => analyserFeuille(F, C));
+  function preparer(feuilles, C, o) {
+    const A = feuilles.map(F => analyserFeuille(F, C, o));
     A.forEach(a => { a.lus = a.blocs.map(b => lignesDuBloc(b, C)); a.detail = a.lus.reduce((s, x) => s + x.S.filter(o => o.sorte === 'compte').length, 0); a.nb = a.lus.reduce((s, x) => s + x.S.filter(o => o.sorte !== 'total').length, 0); a.prendre = a.nb > 0 && !a.cachee; a.raison = a.cachee ? 'feuille masquée' : !a.blocs.length ? 'aucune colonne de montant reconnue' : !a.nb ? 'aucune ligne' : ''; });
     // une feuille au seul chapitre est un récapitulatif quand ses chapitres sont détaillés ailleurs
     const chaps = (a, det) => new Set([].concat(...a.lus.map(x => x.S.filter(o => (o.sorte === 'compte') === det && o.sorte !== 'total').map(o => o.chapitre || o.chapCtx || (o.compte ? C.chapitreDuCompte(o.compte, sensDe(o)) : '')))));
@@ -407,58 +568,83 @@
     return A;
   }
 
+  /* le nom de la collectivité et du budget, quand le fichier les donne */
+  function nommer(A) {
+    const b = [].concat(...A.filter(a => a.prendre).map(a => a.blocs))[0]; if (!b) return ''; const N = [b.xml && b.xml.collectivite];
+    if (b.profil) b.titres.forEach((h, j) => { const k = cle(propre(h)), p = b.profil[j]; if (p && p.vals.size === 1 && p.num < p.n && /^(?:nom |coll |entite juridique|collectivite)/.test(k + ' ') && !/\bcode\b/.test(k)) N.push([...p.vals.keys()][0]); });
+    N.push(b.choix && b.choix.budget); const vus = new Set(); return N.filter(x => x && /[a-z]{3}/i.test(x) && !vus.has(cle(x)) && vus.add(cle(x))).map(x => x.length > 60 ? x.slice(0, 60) : x).slice(0, 3).join(', ');
+  }
+  /* les choix possibles (année, budget, document) d'un classeur, et leur changement */
+  const choixDe = A => { const b = [].concat(...A.filter(a => a.prendre).map(a => a.blocs)).find(b => b.filtres && b.filtres.groupes.length > 1); if (!b) return null; const R = b.filtres.cols.map(([id]) => ({ id, options: b.filtres.options(id, b.choix), choisi: b.choix[id] || '' })).filter(x => x.options.length > 1); return R.length ? R : null; };
+  const choisir = (A, id, v) => A.forEach(a => a.blocs.forEach(b => { if (!b.filtres) return; const c = Object.assign({}, b.choix); c[id] = v; b.choix = b.filtres.completer(c); if (b.manuel) { b.lu = null; if (b.choix.an) b.annee = +b.choix.an; } else b.refaire(); }));
+
   /* ---------- RG-86 : importer et prouver ---------- */
   const eu = v => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€';
   function importer(A, C, o) {
     o = o || {}; const blocs = [].concat(...A.filter(a => a.prendre).map(a => a.blocs)); if (!blocs.length) throw new Error('Aucune colonne de montant reconnue. Vérifier que la feuille a une ligne de titres : compte, libellé, voté, réalisé.');
-    if (!blocs.some(b => aMontant(b.map))) throw new Error('Choisir au moins une colonne de montant : prévu, voté ou réalisé.'); if (!blocs.some(b => b.map.compte != null || b.map.libelle != null || b.map.chapitre != null)) throw new Error('Choisir la colonne du compte, ou celle du libellé.');
-    const f = {}; blocs.forEach(b => { if (b.annee) f[b.annee] = (f[b.annee] || 0) + b.lignes.length; }); const deNom = /\b(20\d\d)\b/.exec((o.fichier || '').replace(/[_-]/g, ' '));
-    const N = +(o.annee || Object.keys(f).sort((x, y) => f[y] - f[x])[0] || (deNom && deNom[1])) || new Date().getFullYear(), avert = [], notes = [], tout = [], totaux = [], illis = [];
+    if (!blocs.some(b => aMontant(b.map))) throw new Error('Aucune colonne de montant voté ou réalisé reconnue. S’il y en a une, la choisir dans « Colonnes reconnues ».'); if (!blocs.some(b => b.map.compte != null || b.map.libelle != null || b.map.chapitre != null)) throw new Error('Ni compte, ni chapitre, ni libellé dans ce tableau. Choisir la colonne, ou ouvrir l’export « par nature ».');
+    const f = {}; blocs.forEach(b => { if (b.annee) f[b.annee] = (f[b.annee] || 0) + b.lignes.length; }); const nomAns = [...new Set(((o.fichier || '') + ' ' + blocs.map(b => b.feuille).join(' ')).match(/(?<!\d)20[0-4]\d(?!\d)/g) || [])], deNom = nomAns.length ? [0, nomAns[0]] : null;
+    const N = +(o.annee || Object.keys(f).sort((x, y) => f[y] - f[x])[0] || (nomAns.length === 1 && nomAns[0])) || new Date().getFullYear(), avert = [], notes = [], tout = [], totaux = [], illis = [], horsB = [];
     for (const b of blocs) {
       const { S } = b.lu && b.lu.map === JSON.stringify(b.map) ? b.lu : (b.lu = Object.assign(lignesDuBloc(b, C), { map: JSON.stringify(b.map) }));
       const F = { nom: b.feuille, entete: -1, lignes: [], normal: [] };
       for (const x of S) {
         x.illis.forEach(k => illis.push({ f: b.feuille, i: x.i, v: String(x.r[b.map[k]]) }));
-        if (x.sorte === 'total') { totaux.push({ x, b, rang: tout.length + F.normal.length }); continue; } if (x.sorte === 'vide') continue;
+        if (x.sorte === 'total') { totaux.push({ x, b, rang: tout.length + F.normal.length }); continue; } if (x.sorte === 'vide') continue; if (x.sorte === 'hors') { horsB.push({ x, b }); continue; }
         F.normal.push(x);
       }
       F.normal.forEach(x => tout.push({ x, b }));
       if (b.alerte) avert.push(b.alerte);
+      if (b.dit) notes.push(b.dit); if (b.xml && !/^M57/i.test(b.xml.nomenclature || 'M57')) notes.push('Budget en ' + b.xml.nomenclature.replace(/-.*$/, '') + ' : les comptes propres à cette nomenclature sont rangés selon la M57');
       if (b.facteur > 1) notes.push('Montants en ' + (b.facteur === 1e3 ? 'milliers' : 'millions') + ' d’euros, convertis en euros');
     }
-    const H = { sec: 0, sens: 1, chapitre: 2, compte: 3, fonction: 4, service: 5, libelle: 6, bp: 7, dm: 8, vo: 9, en: 10, re: 11, pr: 12, r1: 13 };
-    const rows = tout.map(({ x, b }) => { const sens = sensDe(x), sec = /^[67]\d/.test(x.compte) ? 'fonctionnement' : /^[12]\d/.test(x.compte) ? 'investissement' : x.secLu || (x.ctx.sec || ''); /* la classe du compte prime sur un titre */ return [sec, sens || '', x.chapitre || x.chapCtx || '', x.compte, x.fonction, b.map.service == null ? '' : String(x.r[b.map.service] || ''), x.lib || (x.compte ? '' : x.joint), ...[0, 1, 2, 3, 4, 5, 6].map(k => x.nums[k])]; });
+    const H = { ordre: 14, rp: 15, sec: 0, sens: 1, chapitre: 2, compte: 3, fonction: 4, service: 5, libelle: 6, bp: 7, dm: 8, vo: 9, en: 10, re: 11, pr: 12, r1: 13 };
+    const rows = tout.map(({ x, b }) => { const sens = sensDe(x) || (!x.compte && x.chapitre ? chapSens(x.chapitre) : null), sec = /^[67]\d/.test(x.compte) ? 'fonctionnement' : /^[12]\d/.test(x.compte) ? 'investissement' : x.secLu || (x.ctx.sec || ''); /* la classe du compte prime sur un titre */ return [sec, sens || '', x.chapitre || x.chapCtx || '', x.compte, x.fonction, b.map.service == null ? '' : String(x.r[b.map.service] || ''), x.lib || (x.compte ? '' : x.joint), ...[0, 1, 2, 3, 4, 5, 6].map(k => x.nums[k]), x.ordre, x.nums[7]]; });
     const date = o.date || blocs.map(b => b.date).filter(Boolean).filter(d => +d.slice(0, 4) === N).sort().pop();
-    const ex = C.importerTableau([{ nom: '', lignes: rows, entete: -1 }], { section: 0, sens: 1, chapitre: 2, compte: 3, fonction: 4, service: 5, libelle: 6, bp: 7, dm: 8, vo: 9, en: 10, re: 11, ...(blocs.some(b => b.map.pr != null) ? { pr: 12 } : {}), r1: 13 }, Object.assign({}, o, { annee: N, date, decoupe: true }));
+    const ex = C.importerTableau([{ nom: '', lignes: rows, entete: -1 }], { section: 0, sens: 1, chapitre: 2, compte: 3, fonction: 4, service: 5, libelle: 6, bp: 7, dm: 8, vo: 9, en: 10, re: 11, ...(blocs.some(b => b.map.pr != null) ? { pr: 12 } : {}), r1: 13, ordre: 14, rp: 15 }, Object.assign({}, o, { annee: N, date, decoupe: true }));
+    // schéma national : une ligne par opération ou par service non nommé ; même compte, même fonction, même sens : une seule ligne
+    if (blocs.every(b => b.xml || b.titres.some(h => MT_SCDL[cle(h)]))) { const M = new Map(); ex.lignes = ex.lignes.filter(l => { const k = l.cle.replace(/\|\d+$/, m => l.cle.split('|').length > 7 ? '' : m), v = M.get(k); if (!v) { l.cle = k; M.set(k, l); return true; } for (const c of ['bp', 'vo', 'en', 're']) v[c] = Math.round((v[c] + l[c]) * 100) / 100; if (l.pr != null) v.pr = (v.pr || 0) + l.pr; for (const y in l.rea) if (l.rea[y] != null) v.rea[y] = (v.rea[y] || 0) + l.rea[y]; return false; }); }
+    // opérations d'ordre et résultats reportés : hors des écrans, gardés pour le fichier de la préfecture
+    ex.ordre = ex.ecartees.filter(e => e.hors).map(e => { const h = e.hors, n = h.nums; return { sens: h.sens, sec: h.sec, chapitre: h.chapitre, compte: h.compte, fonction: h.fonction, bp: n[0] != null ? n[0] : n[2] || 0, vo: n[2] != null ? n[2] : (n[0] || 0) + (n[1] || 0) + (n[7] || 0), re: n[4] || 0 }; }).filter(l => l.bp || l.vo || l.re);
     // chaque ligne écartée reste consultable : feuille, numéro de ligne, texte, montant
-    ex.ecartees = ex.ecartees.map(e => { const t = tout[e.rang - 1]; return t ? { motif: e.motif, rang: t.x.i + 1, feuille: t.b.feuille, texte: t.x.lib || t.x.joint, v: t.x.nums } : e; }).concat(totaux.map(t => ({ motif: 'totaux et sous-totaux', rang: t.x.i + 1, feuille: t.b.feuille, texte: t.x.joint, v: t.x.nums })));
+    ex.ecartees = ex.ecartees.map(e => { const t = tout[e.rang - 1]; return t ? { motif: e.motif, rang: t.x.i + 1, feuille: t.b.feuille, texte: t.x.lib || t.x.joint, v: t.x.nums, hors: e.hors } : e; }).concat(horsB.map(t => ({ motif: 'hors budget, selon le fichier', rang: t.x.i + 1, feuille: t.b.feuille, texte: t.x.lib || t.x.joint, v: t.x.nums })), totaux.map(t => ({ motif: 'totaux et sous-totaux', rang: t.x.i + 1, feuille: t.b.feuille, texte: t.x.joint, v: t.x.nums })));
     // preuve : chaque total du fichier doit être retrouvé dans les lignes gardées
-    const mes = blocs.some(b => b.map.vo != null || b.map.bp != null) ? 'vo' : 're', val = n => mes === 'vo' ? (n[2] != null ? n[2] : n[0] != null || n[1] != null ? (n[0] || 0) + (n[1] || 0) : null) : n[4];
-    const V = tout.map(({ x, b }) => ({ v: val(x.nums) || 0, s: sensDe(x) || C.sensDuCompte(x.compte, null), c: x.chapitre || x.chapCtx || C.chapitreDuCompte(x.compte, sensDe(x)), e: x.secLu ? (/^i|invest/.test(x.secLu) ? 'I' : 'F') : x.ctx.sec ? (x.ctx.sec[0] === 'i' ? 'I' : 'F') : x.compte ? C.sectionDuCompte(x.compte)[0].toUpperCase() : '', b, k: x.compte }));
-    const reel = x => !/^(?:00[12]|02[123]|04[0-3])$/.test(x.c) && !/^(?:00[12]|02[123])$/.test(x.k), som = p => V.reduce((s, x) => s + (p(x) ? x.v : 0), 0);
+    const mes = blocs.some(b => b.map.vo != null || b.map.bp != null || b.map.dm != null) ? 'vo' : 're', val = n => mes === 'vo' ? (n[2] != null ? n[2] : n[0] != null || n[1] != null || n[7] != null ? (n[0] || 0) + (n[1] || 0) + (n[7] || 0) : null) : n[4];
+    const V = tout.map(({ x, b }) => ({ v: val(x.nums) || 0, s: sensDe(x) || (!x.compte && x.chapitre ? chapSens(x.chapitre) : C.sensDuCompte(x.compte, null)), c: x.chapitre || x.chapCtx || C.chapitreDuCompte(x.compte, sensDe(x)), e: /^[67]\d/.test(x.compte) ? 'F' : /^[12]\d/.test(x.compte) ? 'I' : x.secLu ? x.secLu[0].toUpperCase() : x.ctx.sec ? x.ctx.sec[0].toUpperCase() : x.compte ? C.sectionDuCompte(x.compte)[0].toUpperCase() : C.sectionDuChapitre(x.chapitre).slice(0, 1).toUpperCase(), b, k: x.compte, o: x.ordre }));
+    const reel = x => x.o !== 'O' && !/^(?:00[12]|02[123]|04[0-3])$/.test(x.c) && !/^(?:00[12]|02[123])$/.test(x.k), som = p => V.reduce((s, x) => s + (p(x) ? x.v : 0), 0);
     const base = [() => true, x => x.s === 'D', x => x.s === 'R', x => x.e === 'F', x => x.e === 'I'].concat(...['D', 'R'].map(s => ['F', 'I'].map(e => x => x.s === s && x.e === e))).concat(blocs.map(b => x => x.b === b));
     // les totaux d'un logiciel comptent tantôt toutes les opérations, tantôt les seules opérations réelles
     const cribles = V.every(reel) ? base : base.concat(base.map(p => x => reel(x) && p(x)));
     const ecart = t => t.x.sorte === 'total' && REPORT.test(sa(t.x.joint)) && !TOTAL.test(sa(t.x.joint)), couverts = new Set();
     let bons = 0; const rates = [];
     for (const t of totaux) {
-      const v = val(t.x.nums); if (v == null || !v || ecart(t)) continue; const pres = a => Math.abs(a - v) <= Math.max(1, .0001 * Math.abs(v)); let ok = false;
+      const v = val(t.x.nums); if (v == null || !v || ecart(t) || t.x.hors || t.x.deduit) continue; const pres = a => Math.abs(a - v) <= Math.max(1, .0001 * Math.abs(v)); let ok = false;
       const P = cribles.concat(t.x.chapitre ? [null, 'D', 'R'].map(s => x => x.c === t.x.chapitre && (!s || x.s === s)) : [], t.x.compte ? [x => x.k !== t.x.compte && x.k.startsWith(t.x.compte)] : []);
       for (const p of P) if (pres(som(p))) { ok = true; V.forEach((x, k) => { if (p(x)) couverts.add(k); }); }
+      if (!ok && !t.x.compte && [[() => true], [x => x.e === 'F'], [x => x.e === 'I']].some(([p]) => pres(Math.abs(som(x => x.s === 'R' && p(x)) - som(x => x.s === 'D' && p(x)))))) ok = true;   // « total général » qui est un résultat : recettes moins dépenses
       if (!ok) for (const pas of [-1, 1]) { let s = 0; const vus = []; for (let k = pas < 0 ? t.rang - 1 : t.rang; k >= 0 && k < V.length && !ok; k += pas) { s += V[k].v; vus.push(k); if (pres(s)) { ok = true; vus.forEach(q => couverts.add(q)); } } if (ok) break; }
       if (ok) bons++; else rates.push(t);
     }
+    // RG-102 : un budget se vote en équilibre. Dépenses = recettes, section par section : la preuve que tout est lu, une seule fois
+    const T4 = {}; for (const s of ['D', 'R']) for (const e of ['F', 'I']) T4[s + e] = Math.round(som(x => x.s === s && x.e === e) * 100) / 100; const ronds = V.every(x => Number.isInteger(x.v)), tol = x => Math.max(1, 2e-7 * x, ronds ? Math.min(V.length * .25, 1e-5 * x) : 0), proche = e => Math.abs(T4['D' + e] - T4['R' + e]) <= tol(T4['D' + e]), eD = T4.DF + T4.DI, eR = T4.RF + T4.RI;
+    ex.sommes = T4; if (mes === 'vo') { if (T4.DF > 0 && proche('F') && proche('I')) { ex.equilibre = [T4.DF, T4.DI]; ex.equilibreEcart = Math.max(Math.abs(T4.DF - T4.RF), Math.abs(T4.DI - T4.RI)); } else if (eD > 0 && T4.DF && T4.RF && Math.abs(eD - eR) <= tol(eD)) { ex.equilibre = [eD]; ex.equilibreEcart = Math.abs(eD - eR); }
+      else if (T4.DF + T4.DI && T4.RF + T4.RI && (!V.every(reel) || V.length > 200 && blocs.some(b => b.nature === 'bp' && b.map.sens != null))) avert.push('Le voté ne s’équilibre pas : ' + [['F', 'en fonctionnement'], ['I', 'en investissement']].filter(([e]) => !proche(e)).map(([e, m]) => eu(T4['D' + e]) + ' de dépenses et ' + eu(T4['R' + e]) + ' de recettes ' + m).join(' ; ') + '. Vérifier qu’aucune ligne ne manque au fichier (restes à réaliser, résultat reporté)'); }
+    // un budget n'a qu'un virement entre ses sections : plusieurs, et le fichier mélange des budgets ou des années
+    const vir = [['023', 'D'], ['021', 'R']].map(([c, s]) => V.filter(x => (x.c === c || x.k === c) && x.s === s && x.v).length), fois = Math.max(...vir); if (fois > 1) avert.push('Le virement entre les sections (023 ou 021) est écrit ' + fois + ' fois : ce fichier mélange peut-être plusieurs budgets ou plusieurs années');
+    const nD = V.filter(x => x.s === 'D' && x.v).length, nR = V.filter(x => x.s === 'R' && x.v).length; if (nD + nR >= 10 && !(nD && nR)) avert.push(nD ? 'Aucune recette dans ce fichier : seules les dépenses sont lues' : 'Aucune dépense dans ce fichier : seules les recettes sont lues');
+    if (tout.length > 50 && tout.every(({ x }) => !x.compte && !x.chapitre)) avert.push('Ni compte ni chapitre dans ce tableau : les lignes sont reprises sur leur seul libellé. Est-ce bien un budget ?');
+    if (nomAns.length === 1 && blocs.some(b => b.annee) && +nomAns[0] !== N) avert.push('Le nom du fichier ou de la feuille dit ' + nomAns[0] + ', son contenu dit ' + N + ' : vérifier l’année'); ex.anneeSupposee = !o.annee && !blocs.some(b => b.annee) && nomAns.length !== 1;
     // aucune ligne chiffrée ne disparaît sans être nommée
-    const perdues = ex.ecartees.filter(e => !/ordre|totaux/.test(e.motif)); if (perdues.length) avert.push(perdues.length + ' ligne(s) chiffrée(s) sans compte ni libellé : non reprises, par exemple la ligne ' + perdues[0].rang);
+    const perdues = ex.ecartees.filter(e => !/ordre|totaux|hors budget/.test(e.motif)); if (perdues.length) avert.push(perdues.length + ' ligne(s) chiffrée(s) sans compte ni libellé : non reprises, par exemple la ligne ' + perdues[0].rang);
     if (rates.length) avert.push((rates.length > 1 ? rates.length + ' totaux du fichier ne sont pas retrouvés' : 'Un total du fichier n’est pas retrouvé') + ' : « ' + (rates[0].x.joint.slice(0, 50) || 'ligne ' + (rates[0].x.i + 1)) + ' », ' + eu(val(rates[0].x.nums)));
     if (illis.length) { const c = illis.filter(x => x.v === ILLISIBLE).length; if (c) avert.push(c + ' formule(s) sans résultat : ouvrir le fichier dans Excel, l’enregistrer, puis recommencer'); if (illis.length > c) { const x = illis.find(q => q.v !== ILLISIBLE); avert.push((illis.length - c) + ' montant(s) illisible(s), compté(s) à zéro : ligne ' + (x.i + 1) + (x.f ? ' de « ' + x.f + ' »' : '') + ', « ' + x.v.slice(0, 30) + ' »'); } }
-    const sansS = tout.filter(({ x }) => !sensDe(x) && !C.sensDuCompte(x.compte, null) || !x.compte && !x.chapitre && !sensDe(x)).length; if (sansS) avert.push(sansS + ' ligne(s) sans indication de dépense ou de recette : comptées en dépenses');
+    const sansS = tout.filter(({ x, b }) => !sensDe(x) && x.nums.some(Boolean) && (!x.compte && !/^(?:0(?:1[1-4]|2[1-4])|6\d|7\d+)$/.test(x.chapitre) || b.map.sens != null && !x.sensLu)).length; if (sansS) avert.push(sansS + ' ligne(s) sans indication de dépense ou de recette : sens déduit du compte, sinon comptées en dépenses');
     const amb = tout.filter(({ x }) => !sensDe(x) && /^(?:16|26|27|45)/.test(x.compte) && x.nums.some(Boolean)); if (amb.length) avert.push(amb.length + ' ligne(s) d’emprunt ou d’opération de tiers sans indication de sens, comptée(s) en dépenses : ' + amb.slice(0, 3).map(({ x }) => x.compte).join(', '));
-    const plan = o.plan || {}, cles = Object.keys(plan); if (cles.length) { const inc = [...new Set(tout.map(({ x }) => x.compte).filter(Boolean))].filter(c => !plan[c] && !cles.some(k => k.startsWith(c)) && !plan[c.slice(0, -1)] && !plan[c.slice(0, -2)]); if (inc.length) avert.push(inc.length + ' compte(s) absent(s) du plan M57 : ' + inc.slice(0, 4).join(', ') + (inc.length > 4 ? '…' : '')); }
+    const plan = o.plan || {}, cles = Object.keys(plan); if (cles.length) { const inc = [...new Set(tout.map(({ x }) => x.compte).filter(Boolean))].filter(c => !plan[c] && !cles.some(k => k.startsWith(c)) && !plan[c.slice(0, -1)] && !plan[c.slice(0, -2)]); const inc2 = inc.filter(c => !/^45/.test(c)); if (inc2.length > 2 || inc2.length > .05 * tout.length) avert.push(inc.length + ' compte(s) absent(s) du plan M57 : ' + inc.slice(0, 4).join(', ') + (inc.length > 4 ? '…' : '')); else if (inc.length) notes.push(inc.length + ' compte(s) absent(s) du plan M57 : ' + inc.slice(0, 4).join(', ') + (inc.length > 4 ? '…' : '')); }
     if (N > 2100 || N < 2000) avert.push('Année du budget à préciser');
     ex.avertissements = (ex.avertissements || []).concat(avert); ex.notes = [...new Set(notes)]; ex.controle = bons && !rates.length ? (bons > 1 ? bons + ' totaux du fichier sont retrouvés' : 'Le total du fichier est retrouvé') : ''; ex.totauxVus = bons + rates.length; ex.complet = bons > 0 && !rates.length && V.every((x, k) => !x.v || couverts.has(k));
     if (date) ex.dateArrete = date;
     return ex;
   }
-  return { lireClasseur, decoder, montant, styleNombres, correspondance, trouverTitres, preparer, importer, sig, lettre, ILLISIBLE, AMOUNTS };
+  return { lireClasseur, decoder, montant, styleNombres, correspondance, trouverTitres, preparer, importer, nommer, choixDe, choisir, lireBudgetXML, sig, lettre, ILLISIBLE, AMOUNTS };
 });

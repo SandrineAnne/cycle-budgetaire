@@ -69,7 +69,7 @@
         '<button type="button" class="mer-b" id="b-charg-acc"><b>Reprendre un travail</b><span>Le fichier enregistré la dernière fois</span></button>' +
         '<button type="button" class="mer-b" id="b-si"><b>Que faire si… ?</b><span>' + SIT.length + ' situations, avec le texte officiel</span></button></div>' +
       '<div id="import-msg" aria-live="polite"></div></section>' +
-      '<input type="file" id="f-csv" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
+      '<input type="file" id="f-csv" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.zip,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
       '<section class="rive" data-novocab><div class="rive-g">' +
         (C.avisPlan(new Date().getFullYear()) ? '<p class="rive-avis" role="note">' + esc(C.avisPlan(new Date().getFullYear())) + '</p>' : '') +
         '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. <button class="lien" type="button" id="b-donnees-acc">Où sont les données ?</button></p>' +
@@ -127,7 +127,7 @@
     document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
     cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
     cl('#b-sauv', sauvegarder); cl('#b-charg', choisirSauvegarde); cl('#b-ctrl', tiroirControle); cl('#b-vers', tiroirVersions); cl('#b-verif', tiroirVerifier); cl('#b-copie', copieHorsLigne);
-    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.zip,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     cl('#b-demo-raz', () => { if (!confirm('Quitter l’exemple ? Les essais seront effacés.')) return; quitterBudget(); }); cl('#b-changer', tiroirBudgets); cl('#b-budgets', tiroirBudgets); cl('#b-donnees', tiroirDonnees);
     const d = $('#i-date'); if (d) d.addEventListener('change', e => { const v = e.target.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; EX.dateArrete = v; EX.dateDevinee = false; EX.dateSource = 'saisie'; const st = lire('extraction', null); if (st) { st.dateArrete = v; st.dateDevinee = false; st.dateSource = 'saisie'; ecrire('extraction', st); } marquerModifie(); rendre(); toast('Chiffres au ' + jour(v) + '.'); });
     majEtatSauvegarde();
@@ -186,7 +186,7 @@
   }
   function brancherReperes() {
     const f = $('#r-fichier'), p = $('#r-preparer');
-    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.zip,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     const preparer = N => { const ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
       ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an, () => { S.vue = 'bp'; prefs(); rendre(); }); };
     if (p) { p.addEventListener('click', () => preparer(anneeSuivante() - 1)); $('#r-preparer2').addEventListener('click', () => preparer(anneeSuivante())); }

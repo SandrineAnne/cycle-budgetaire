@@ -161,12 +161,12 @@
     let total = 0;
     return {
       noms: Object.keys(E),
-      async lire(nom) {
+      async lire(nom, brut) {
         const e = E[nom]; if (!e) return null;
         total += e.us; if (e.us > XLSX_MAX || total > XLSX_MAX) throw new Error('Classeur trop volumineux une fois décompressé.');
         const nl = dv.getUint16(e.lh + 26, true), el = dv.getUint16(e.lh + 28, true);
         const data = new Uint8Array(buf, e.lh + 30 + nl + el, e.cs);
-        let txt;
+        let txt; if (brut) { if (e.m === 0) return data.slice(); if (e.m === 8) return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
         if (e.m === 0) txt = dec.decode(data);
         else if (e.m === 8) txt = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
         else throw new Error('Classeur Excel compressé d\'une façon non prise en charge.');
@@ -1661,9 +1661,12 @@
   const chapOfficiel = c => CHAP_OFFICIELS.get(String(c || '').trim());
   // compte sans chapitre réel dans la nomenclature (amortissements, cessions, virements…) ; repli sur la règle d'avant pour un compte inconnu
   const estOrdreCompte = c => { const o = chapOfficiel(c); if (o) return !o[0] && !o[1];
-    return /^(28|29|39|49|59|139|192|675|676|6811|6812|6815|6816|6817|6871|6872|6875|6876|7761|7768|7811|7815|7816|7817|7871|7872|7875|7876|777|021|023|040|041|042)/.test(c); };
+    return /^(28|29|3\d|48|49|59|139|192|675|676|6811|6812|6815|6816|6817|6871|6872|6875|6876|7761|7768|7811|7815|7816|7817|7871|7872|7875|7876|777|021|023|040|041|042)/.test(c); };
   function sectionDuCompte(c) { const o = chapOfficiel(c); if (o && (o[0] || o[1])) return CHAP_SECTION_INV.has(o[0] || o[1]) ? 'investissement' : 'fonctionnement';
-    return /^[12]/.test(c) || /^45/.test(c) || /^(020|024|040|041|001|021)$/.test(c) ? 'investissement' : 'fonctionnement'; }
+    return /^[123]/.test(c) || /^4[58]/.test(c) || /^(020|024|040|041|001|021)$/.test(c) ? 'investissement' : 'fonctionnement'; }
+  /* la section d'un chapitre, y compris les chapitres par fonction des départements et des régions (900 à 954) */
+  const sectionDuChapitre = c => { c = String(c || ''); return !c ? '' : /^(?:002|01[1-4]|02[23]|04[23]|[67]\d*|9[34]\d|95[23])$/.test(c) ? 'fonctionnement' : 'investissement'; };
+  const PREFIXES = new Set([...CHAP_OFFICIELS.keys()].map(c => c.slice(0, 3))), compteConnu = c => PREFIXES.has(String(c).slice(0, 3));
   function sensDuCompte(c, ctx) {
     if (ctx === 'D' || ctx === 'R') return ctx;
     const o = chapOfficiel(c); if (o && !!o[0] !== !!o[1]) return o[0] ? 'D' : 'R';   // un seul sens possible dans la nomenclature
@@ -1771,6 +1774,7 @@
     const nums = (head.match(/\d+/g) || []);
     const compte = nums.filter(n => n.length >= 4 && /^[1267]/.test(n)).sort((a, b) => b.length - a.length)[0] || nums.find(n => n.length === 3 && /^[1267]/.test(n) && !CHAPITRES_M57[n]);
     if (compte) r.compte = compte;
+    else { const m = /^\s*([345]\d{2,7})(?:\s*[-–:]\s*\D.*|\s+[^\d\s].*)?\s*$/.exec(t); if (m && !CHAPITRES_M57[m[1]]) { r.compte = m[1]; return r; } }   // stocks, opérations pour le compte de tiers, charges à étaler
     const chap = nums.find(n => n !== compte && CHAPITRES_M57[n]) || (nums.length === 1 && CHAP_ORDRE.has(nums[0]) ? nums[0] : null); if (chap) r.chapitre = chap;
     const fct = nums.find(n => n !== compte && n !== chap && n.length <= 3 && n.length >= 1 && /^\d/.test(n)); if (fct && compte) r.fonction = fct;
     return r;
@@ -1806,16 +1810,17 @@
         const brut = String(g('chapitre') || g('compte') || '').trim(), li = sansAcc(libelle);
         if (/^0{0,2}[12]$/.test(brut) && /report/.test(li)) { chapitre = '00' + brut.slice(-1); compte = ''; } else if (/^2[13]$/.test(brut) && /virement.*section/.test(li)) { chapitre = '0' + brut; compte = ''; }
         if (!chapitre) chapitre = chapitreDuCompte(compte, sens);
-        let sec = /^i|invest/.test(sec0) ? 'investissement' : /^f|fonct|exploit/.test(sec0) ? 'fonctionnement' : (ctx.sec || (compte ? sectionDuCompte(compte) : (/^[12]|^02/.test(chapitre) ? 'investissement' : 'fonctionnement')));
-        if (CHAP_ORDRE.has(chapitre) || /^00[12]$/.test(compte) || (compte && estOrdreCompte(compte))) {
+        let sec = /^i|invest/.test(sec0) ? 'investissement' : /^f|fonct|exploit/.test(sec0) ? 'fonctionnement' : (ctx.sec || (compte ? sectionDuCompte(compte) : sectionDuChapitre(chapitre) || 'fonctionnement'));
+        const dit = map.ordre == null ? '' : String(r[map.ordre] || '');   // « O » ou « R » quand le fichier dit lui-même si l’opération est d’ordre
+        if (dit === 'O' || CHAP_ORDRE.has(chapitre) || /^00[12]$/.test(compte) || (compte && dit !== 'R' && estOrdreCompte(compte))) {
           const rep = /^00[12]$/.test(chapitre) ? chapitre : /^00[12]$/.test(compte) ? compte : ''; if (rep) { const k = (rep === '002' ? 'F' : 'I') + (sens || 'R'), v = nums[2] != null ? nums[2] : (nums[0] || 0) + (nums[1] || 0); if (v) reports[k] = Math.round(((reports[k] || 0) + v) * 100) / 100; }   // RG-88 : hors des tableaux, mais dans l'équilibre
-          ecartees.push({ motif: 'opération d’ordre ou résultat reporté', rang: i + 1, compte }); continue; }
+          ecartees.push({ motif: 'opération d’ordre ou résultat reporté', rang: i + 1, compte, hors: { sens: sens || 'D', sec, chapitre, compte, fonction: String(g('fonction') || imp.fonction || '').replace(/\s/g, ''), nums: nums.concat(montant(r[map.rp])) } }); continue; }
         if (!compte && !libelle) { ecartees.push({ motif: 'sans compte ni libellé', rang: i + 1 }); continue; }
         const fonction = String(g('fonction') || imp.fonction || '').replace(/\s/g, '');
         const service = String(g('service') || '').trim();
         if (!libelle) libelle = plan[compte] || (compte ? 'Compte ' + compte : '');
         let [bp, dm, vo, en, re, pr, r1] = nums;
-        if (vo == null && (bp != null || dm != null)) vo = (bp || 0) + (dm || 0);
+        const rp = montant(r[map.rp]); if (vo == null && (bp != null || dm != null || rp != null)) vo = (bp || 0) + (dm || 0) + (rp || 0);   // les restes à réaliser repris s’ajoutent aux crédits votés
         if (bp == null && vo != null && dm == null) bp = vo;
         const cleBase = [sens, sec[0].toUpperCase(), chapitre, compte || sansAcc(libelle).slice(0, 30), fonction, service].join('|');
         const n = (vus.get(cleBase) || 0) + 1; vus.set(cleBase, n);
@@ -1882,36 +1887,6 @@
     if (!ex.annees.includes(ex.N - 1)) ex.annees = [ex.N - 1].concat(ex.annees);
     return n;
   }
-  /* document budgétaire XML (TotEM) : LigneBudget avec Nature, Fonction, CodRD, OpBudg (1 = ordre), MtBudgPrec, MtRARPrec,
-     MtPropNouv, MtPrev, CredOuv, MtReal ; BlocBudget/Exer et NatDec ; EnTeteDocBudgetaire/LibelleColl */
-  function importerBudgetXML(xml, o) {
-    o = o || {};
-    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Fichier XML refusé (déclarations interdites).');
-    if (!/<LigneBudget\b/.test(xml)) throw new Error('Ce fichier XML n’est pas un document budgétaire (aucune balise LigneBudget).');
-    const att = (bloc, tag) => { const m = new RegExp('<' + tag + '\\b[^>]*\\bV="([^"]*)"').exec(bloc); return m ? m[1] : ''; };
-    const N = +att(xml, 'Exer') || new Date().getFullYear(), natDec = att(xml, 'NatDec'), nom = att(xml, 'LibelleColl') || att(xml, 'LibelleEtab');
-    const plan = o.plan || {}, lignes = [], ecartees = [], vus = new Map();
-    const num = t => { const x = parseFloat(String(t).replace(',', '.')); return isNaN(x) ? null : x; };
-    xml.replace(/<LigneBudget\b[^>]*>([\s\S]*?)<\/LigneBudget>/g, (m, b) => {
-      const compte = att(b, 'Nature'), fonction = att(b, 'Fonction'), sens = att(b, 'CodRD') === 'R' ? 'R' : 'D';
-      if (att(b, 'OpBudg') === '1' || estOrdreCompte(compte) || /^00[12]$/.test(compte)) { ecartees.push({ motif: 'opération d’ordre ou résultat reporté', compte }); return m; }
-      const chapitre = chapitreDuCompte(compte, sens), sec = sectionDuCompte(compte);
-      const prev = num(att(b, 'MtPrev')), prop = num(att(b, 'MtPropNouv')), cred = num(att(b, 'CredOuv')), real = num(att(b, 'MtReal')), prec = num(att(b, 'MtBudgPrec'));
-      const cleBase = [sens, sec[0].toUpperCase(), chapitre, compte, fonction].join('|');
-      const L0 = vus.get(cleBase);
-      const vals = { bp: prev != null ? prev : (prop || 0), vo: cred != null ? cred : (prev != null ? prev : 0), re: real || 0 };
-      if (L0) { L0.bp += vals.bp; L0.vo += vals.vo; L0.re += vals.re; return m; }
-      const l = { cle: cleBase, mvt: 'R', sec, sens, pol: chapitre, polL: CHAPITRES_M57[chapitre] || 'Chapitre ' + chapitre, ac: compte, acL: plan[compte] || 'Compte ' + compte,
-        nat: compte, natL: compte + ' - ' + (plan[compte] || ''), svc: '', div: fonction, rea: {}, bp: vals.bp, vo: vals.vo, en: 0, re: vals.re, ar: null, pr: null,
-        comF: o.regroupement === 'fonction' && fonction ? fonction[0] : '', desc: '' };
-      if (prec != null) l.rea[N - 1] = null;                               // MtBudgPrec = budget N−1, pas un réalisé : non repris
-      vus.set(cleBase, l); lignes.push(l);
-      return m;
-    });
-    const ex = extractionGenerique(lignes, ecartees, N, Object.assign({ nom }, o), false);
-    ex.xml = { natureDecision: natDec };
-    return ex;
-  }
   /* réglages d'une collectivité : un « regroupement » (carte) par fonction M57, par service, ou un seul budget */
   function reglagesGeneriques(ex, mode, nom) {
     const codes = [...new Set(ex.lignes.map(l => l.comF).filter(Boolean))].sort();
@@ -1933,7 +1908,7 @@
 
   return { nombre, lireCSV, lireZip, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
     agreger, controler, ecartsCommission, ecrireXlsx, appliquerAuditions, ouvrirAnnee, reference, arbitrageCommence, projetActif, migrerReglages, avancementAnnee, alerteSuivi, disponible, dmAuDelaDuDisponible, importerJournal, commentairesSeuls, regrouperSaisies, saisiesOrphelines, cts, eur, rapportsBudgetaires, affectationPrecedente, enrichirRapports, ecrireDocx, eurosRapport, evolutionRapport, interrogerChiffres,
-    detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, affecterResultat, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, importerBudgetXML, reglagesGeneriques, modeleSaisieCSV,
-    chapitreDuCompte, sensDuCompte, sectionDuCompte, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, PLAN_M57_EXERCICE, avisPlan, COLONNES, IGNOREES, LECTURE, lectureAJour };
+    detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, affecterResultat, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, reglagesGeneriques, modeleSaisieCSV,
+    chapitreDuCompte, sensDuCompte, sectionDuCompte, sectionDuChapitre, compteConnu, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, PLAN_M57_EXERCICE, avisPlan, COLONNES, IGNOREES, LECTURE, lectureAJour };
 });
 /* COEUR-FIN */

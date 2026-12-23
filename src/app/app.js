@@ -270,7 +270,6 @@
       if (/\.json$/i.test(f.name)) { restaurer(await lireFichier(f)); return; }
       if (f.size > 30 * 1024 * 1024) throw new Error('Fichier trop volumineux (plus de 30 Mo).');
       const brut = await f.arrayBuffer();
-      if (/\.xml$/i.test(f.name) && !/office:spreadsheet/.test(TAB.decoder(new Uint8Array(brut)).slice(0, 5000))) { const ex = C.importerBudgetXML(await lireFichier(f), { plan: PLAN, regroupement: 'fonction', fichier: f.name }); finirImport(ex, ex.lignes.some(l => l.comF) ? 'fonction' : 'aucun', ex.collectivite, 'document budgétaire XML'); return; }
       if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour ouvrir un classeur. Utiliser Edge, Chrome ou Firefox à jour, ou un fichier CSV.');
       const feuilles = await TAB.lireClasseur(brut, f.name, C);                                       // RG-81 : le contenu décide du format, pas l'extension
       const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
@@ -429,7 +428,7 @@
     $('#b-sauv').addEventListener('click', sauvegarder);
     $('#b-charg').addEventListener('click', choisirSauvegarde);
     majEtatSauvegarde();
-    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xlsm,.ods,.tsv,.xml,.json' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xlsm,.ods,.tsv,.xml,.zip,.json' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     $('#b-synth').addEventListener('click', imprimerSynthese);
     $('#b-csv').addEventListener('click', exporterCSV);
     $('#b-xlsx').addEventListener('click', exporterXlsx);
