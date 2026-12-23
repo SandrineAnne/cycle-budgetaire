@@ -148,7 +148,7 @@ Pas de note, pas de classement. La comparaison se fait avec la médiane des comm
 | Balance de la DGFiP | La reconnaît, et l'ajoute au budget déjà ouvert |
 | Aucun | Part des comptes officiels, ou d'un modèle à remplir |
 
-**Rien n'entre sans preuve.** Un budget se vote en équilibre : si les dépenses et les recettes lues sont égales, tout a été lu, une seule fois. L'outil compare aussi aux totaux écrits dans le fichier. Un écart s'affiche en toutes lettres, avant d'importer. Les lignes écartées restent consultables.
+**Rien n'entre sans preuve.** Un budget se vote en équilibre : si les dépenses et les recettes lues sont égales, c'est le signe que tout a été lu, une seule fois. L'outil compare aussi aux totaux écrits dans le fichier. Un écart s'affiche en toutes lettres, avant d'importer. Les lignes écartées restent consultables.
 
 Titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en milliers d'euros, sous-totaux, feuilles en double, plusieurs budgets dans un fichier : c'est prévu. Plan de comptes M57 2027 intégré (2 170 comptes) : le chapitre, la section et le sens se déduisent du compte.
 
