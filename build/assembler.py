@@ -2,7 +2,7 @@
 """Assemble la version « Budget et exécution — collectivités » en un seul fichier HTML autonome (dist/), copié en index.html.
 Usage : python3 build/assembler.py [AAAA-MM-JJ]
 Aucune ressource externe : la balise de sécurité (CSP) interdit tout appel réseau."""
-import hashlib, datetime
+import base64, hashlib, datetime
 import json
 import pathlib
 import re
@@ -18,17 +18,19 @@ logo = (R / 'src/app/logo.txt').read_text(encoding='utf-8').strip() if (R / 'src
 assert logo.startswith('data:image/') or not logo, 'le logo doit être une image en data-URI'
 date = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
 PROFILS = [
-    {'id': 'budget-collectivite', 'nom': 'Budget et exécution — collectivités', 'ns': 'cbcol-', 'generique': True, 'fichier': 'Budget_et_execution_collectivites',
+    {'id': 'budget-collectivite', 'nom': 'Cycle budgétaire', 'ns': 'cbcol-', 'generique': True, 'fichier': 'Cycle_budgetaire',
      'organisation': 'Collectivité', 'conseil': 'Conseil', 'departement': '', 'sansLogo': True, 'signataire': '',
-     'description': 'suivi de l\'exécution et préparation du budget pour toute collectivité (commune, intercommunalité, syndicat) : import guidé de tout tableau Excel ou CSV, du document budgétaire XML ou de la balance DGFiP, puis graphiques, suivi, assistant et export Excel.',
+     'description': 'où en est le budget, peut-on encore dépenser, que préparer pour le conseil. Pour les communes, les intercommunalités et les syndicats, avec leurs comptes officiels.',
      'sources': {'reglages': 'src/reglages/reglages-collectivite.json', 'csv': 'demo/collectivite/budget_cc_demonstration_2027-11-30.csv'}},   # RG-34 : démo fictive, chargée seulement sur demande,
 ]
+def police(f, nom):   # polices libres (licence OFL, src/polices), incluses pour fonctionner sans internet
+    return "@font-face{font-family:'%s';src:url(data:font/woff2;base64,%s) format('woff2');font-weight:300 900;font-display:swap}\n" % (nom, base64.b64encode((R / ('src/polices/%s.woff2' % f)).read_bytes()).decode())
 gabarit = lire('src/app/index.html')
 for P in PROFILS:
     html = gabarit
     profil = {k: P[k] for k in ('id', 'nom', 'ns', 'annee', 'demo', 'signataire', 'session', 'organisation', 'conseil', 'departement', 'region', 'generique') if k in P}
     S = P.get('sources', {})
-    if S: assert all((R / f).exists() for f in S.values()), 'données de démonstration absentes : python3 outils_reglages/fabriquer_demo.py'
+    if S: assert all((R / f).exists() for f in S.values()), 'données de démonstration absentes : python3 outils/fabriquer_demo.py'
     regP = json.loads(lire(S['reglages'])) if S else reg
     js = lambda t: t.strip().replace('</', '<\\/')
     def reference():
@@ -55,8 +57,12 @@ for P in PROFILS:
         ('__REFERENCE__', reference() if P.get('generique') else 'null'),
         ('__DEMO__', demo), ('__PLAN__', js(lire('src/reglages/plan-m57.json')) if P.get('generique') else 'null'),
         ('__PROFIL__', json.dumps(profil, ensure_ascii=False)), ('__NOM__', P['nom']), ('__DESCRIPTION__', P['description']),
+        ('__CLAIR_CSS__', police('figtree', 'Figtree') + police('literata', 'Literata') + lire('src/app/clair.css')),
+        ('__CLAIR_COEUR__', js(lire('src/coeur/clair.js'))), ('__OFFICIEL__', js(lire('src/coeur/officiel.js')) + '\n</script>\n<script>\n' + js(lire('src/coeur/dossiers.js'))), ('__SITUATIONS__', js(lire('src/clair/situations.js'))), ('__EAU__', js(lire('src/app/eau.js'))),
+        ('__DEMO_COMMUNE__', json.dumps({'csv': lire('demo/commune/budget_commune_inventee.csv')}, ensure_ascii=False).replace('</', '<\\/')),
+        ('__BILAN__', js(lire('src/officiel/bilan.json'))), ('__TEXTES__', js(lire('src/clair/textes.json'))), ('__INDEX__', lire('src/officiel/index.b64').strip()),
         ('__COEUR__', lire('src/coeur/coeur.js')), ('__PEM_JS__', lire('src/prise-en-main/prise-en-main.js')),
-        ('__APP_JS__', lire('src/app/app.js')), ('__LOGO__', '' if P.get('sansLogo') else logo), ('__ORGANISATION__', P.get('organisation', 'Collectivité')), ('__VERSION__', version),
+        ('__APP_JS__', lire('src/app/app.js').replace('/*__CLAIR__*/', lire('src/app/clair.js') + '\n' + lire('src/app/dossiers.js'))), ('__LOGO__', '' if P.get('sansLogo') else logo), ('__ORGANISATION__', P.get('organisation', 'Collectivité')), ('__VERSION__', version),
         ('__DATE__', date), ('__REGSOURCE__', regP.get('source', ''))]:
         assert cle in html, cle
         html = html.replace(cle, val)

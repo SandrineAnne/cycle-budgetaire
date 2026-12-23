@@ -1,5 +1,40 @@
 # Journal des versions
 
+## [2.0.0] — 2026-12-23
+L'outil répond d'abord à deux questions : le budget tient-il jusqu'en décembre, et peut-on encore dépenser ? **Les calculs existants ne changent pas** : les budgets de référence restent identiques au centime.
+
+**Nouveau**
+- **Comptes officiels embarqués** : 34 875 communes, 1 266 intercommunalités, 8 561 syndicats. Balances 2025, comptes 2018-2025, dotations 2024-2026, impôts des communes 2025. On cherche un nom, tout s'affiche.
+- **« Où en est-on ? »** : une phrase, un vase par chapitre, ce qui demande attention, les prochaines dates.
+- **« Peut-on dépenser ? »** : une dépense écrite avec des mots ordinaires, une réponse, la solution s'il manque des crédits. La dépense peut être notée en attendant le prochain export.
+- **« Avant le vote »** : quart d'investissement, restes à réaliser, dates, avec la délibération et l'état à signer en Word, et un fichier d'agenda.
+- **« Que faire si… ? »** : 14 situations, 17 articles lus sur Légifrance, passage surligné.
+- **« Le point budget »** : une page à imprimer pour le conseil.
+- Comparaison du budget aux comptes officiels : dotation notifiée, compte oublié, écart important.
+- Préparer un budget sans aucun fichier, à partir des comptes 2025. Copie hors ligne avec les comptes du département.
+- Exemple d'une petite commune inventée. La synthèse pour les élus s'imprime aussi pour tout le budget.
+- **Budgets séparés** : plusieurs collectivités, budgets annexes ou années sur le même poste, sans mélange. Un clic sur le nom du budget passe de l'un à l'autre.
+- **« Enregistrer » fait un classeur Excel** qui se lit sans l'outil et se rouvre dedans avec toutes les saisies. Les colonnes jaunes peuvent être complétées dans Excel.
+- Rappel d'enregistrer, et fenêtre « Où sont les données ? ».
+- Sans fichier, l'outil propose le budget de l'année jusqu'à la date limite de vote, puis le suivant.
+- Affichage sur téléphone. Nouvelle identité graphique, animations coupées si le poste le demande.
+
+**Modifié**
+- Nom : « Cycle budgétaire » (auparavant « Budget et exécution — collectivités »). Le fichier autonome s'appelle `Cycle_budgetaire_vX.Y.Z.html`, la sauvegarde `Budget_<collectivité>_<année>_….xlsx`. Les sauvegardes `.json` de la version 1 se rouvrent.
+- Écrans : Exécution devient « Toutes les lignes » ; Ajustements, Budget et Vue d'ensemble sont dans « Préparer la suite » ; les boutons Documents et Outils passent dans l'écran « Documents » et le menu « Plus ».
+- Montants en euros entiers sous un million (plus de « k€ »). Textes neutres, sans « mon » ni « votre ». Assistant et visite guidée réécrits.
+- Dans les tableaux, « Reste à réaliser » (voté moins payé) s'appelle « Pas encore payé » : le premier terme a un sens légal précis.
+
+**Corrigé**
+- **Mélange de budgets** : ouvrir le fichier d'une autre collectivité, ou de l'année suivante, gardait les saisies du budget précédent.
+- **Date des chiffres** : un fichier qui n'indique pas sa date était supposé du jour, sans le dire. L'écran le signale maintenant et demande la date, car l'estimation en dépend.
+- Fenêtre d'import : les titres de colonnes du fichier s'affichent tels quels (« DM » était réécrit « ajustement »).
+- Exemple de la communauté de communes : onze comptes qui n'existaient pas en M57 2026, ou mal choisis, sont remplacés.
+- Modèle à remplir : la dotation forfaitaire est au compte 74111.
+
+**Retiré**
+- L'accueil en trois portes et les « Premiers pas » cochés, remplacés par la recherche et l'exemple.
+
 ## [1.13.3] — 2026-12-22
 - **Plan de comptes daté** : à partir du 1er janvier 2027, l'accueil rappelle que le plan de comptes M57 embarqué est celui de 2026. « Contrôle » le dit aussi quand l'exercice importé est postérieur. Aucun calcul ne change.
 

@@ -179,7 +179,7 @@
         '<div class="asst-sous">Répond à partir du guide et des chiffres chargés, sans connexion : rien ne quitte ce poste. Ce n\'est pas une IA générative.</div></div>' +
         '<div class="asst-fil" id="asst-fil" role="log" aria-live="polite"></div>' +
         '<div class="asst-sugg" id="asst-sugg" role="listbox" aria-label="Questions proches" hidden></div>' +
-        '<form class="asst-saisie" id="asst-form"><label class="sr" for="asst-q">Votre question</label><input id="asst-q" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="asst-sugg" placeholder="Ex. combien pour le tourisme ? · rapports en Word ?"><button type="submit" class="asst-env">Envoyer</button></form>' +
+        '<form class="asst-saisie" id="asst-form"><label class="sr" for="asst-q">Question</label><input id="asst-q" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="asst-sugg" placeholder="Ex. combien pour le tourisme ? · rapports en Word ?"><button type="submit" class="asst-env">Envoyer</button></form>' +
         '<div class="asst-ret" id="asst-ret" hidden><b>0</b> retour(s) gardé(s) sur ce poste · <button type="button" id="asst-ret-x">exporter</button> · <button type="button" id="asst-ret-e">effacer</button></div>';
       document.body.appendChild(P);
       P.querySelector('.asst-x').addEventListener('click', fermer);
@@ -200,7 +200,7 @@
       P.querySelector('#asst-ret-e').addEventListener('click', () => { try { localStorage.removeItem(CLE()); } catch (e) { /* rien */ } majRetours(); });
       majRetours();
       P.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } });
-      dire('Bonjour ! Posez votre question sur l\'outil avec vos mots, ou choisissez un sujet :', (C.suggestions || []).map(id => IDX.fiches.find(f => f.id === id)).filter(Boolean));
+      dire('Écrire une question avec des mots ordinaires, ou choisir un sujet :', (C.suggestions || []).map(id => IDX.fiches.find(f => f.id === id)).filter(Boolean));
     }
     P.hidden = false; ouvert = true;
     document.getElementById('asst-bouton').setAttribute('aria-expanded', 'true');
@@ -223,7 +223,7 @@
   function dire(texte, sugg) { const m = bulle('asst-bot', '<p>' + esc(texte) + '</p>'); puces(m, sugg || []); }
   function poser(question, fiche) {
     bulle('asst-moi', esc(question));
-    if (!fiche && !mots(question).length) { dire('Posez-moi une question sur l\'outil, avec vos mots, ou choisissez un sujet :', (C.suggestions || []).map(id => IDX.fiches.find(f => f.id === id)).filter(Boolean)); return; }
+    if (!fiche && !mots(question).length) { dire('Écrire une question avec des mots ordinaires, ou choisir un sujet :', (C.suggestions || []).map(id => IDX.fiches.find(f => f.id === id)).filter(Boolean)); return; }
     // questions sur les chiffres : calculées par l'application sur les données chargées
     if (!fiche && typeof C.chiffres === 'function') {
       let rc = null; try { rc = C.chiffres(question); } catch (e) { rc = { html: '<p>Je n\'ai pas pu faire ce calcul.</p>' }; }

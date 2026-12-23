@@ -1,0 +1,34 @@
+{
+ "lu": "2026-12-23",
+ "collectivites": {
+  "C": 34875,
+  "G": 1266,
+  "S": 8561
+ },
+ "sansBalance": 166,
+ "balancesIgnorees": 2,
+ "octets": 49754672,
+ "indexOctets": 1253676,
+ "recoupement": {
+  "Frais de personnel": {
+   "compares": 42431,
+   "a20euros": 42431,
+   "a1pourcent": 42431
+  },
+  "Charges financières": {
+   "compares": 42431,
+   "a20euros": 42431,
+   "a1pourcent": 42431
+  },
+  "Dépenses de fonctionnement": {
+   "compares": 42431,
+   "a20euros": 42309,
+   "a1pourcent": 42320
+  },
+  "Recettes de fonctionnement": {
+   "compares": 42431,
+   "a20euros": 42309,
+   "a1pourcent": 42321
+  }
+ }
+}

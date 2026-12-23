@@ -1,0 +1,7 @@
+# L'outil n'appelle aucun site. Adresses présentes dans le code, avec leur raison.
+www.legifrance.gouv.fr   lien vers le texte officiel, ouvert au clic
+sandrineanne.github.io   lien vers la version en ligne et les outils voisins, ouvert au clic
+github.com   lien vers le code, ouvert au clic
+data.economie.gouv.fr   fabrication des données seulement, et lien ouvert au clic
+data.ofgl.fr   fabrication des données seulement
+geo.api.gouv.fr   fabrication des données seulement
