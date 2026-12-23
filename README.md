@@ -8,7 +8,7 @@
 
 Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
-<img alt="Version" src="https://img.shields.io/badge/version-2.0.0-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
+<img alt="Version" src="https://img.shields.io/badge/version-2.1.0-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
 
@@ -21,7 +21,7 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 
 Pour travailler sur le vrai budget, il faut ouvrir un fichier : l'export du logiciel financier, tel qu'il est.
 
-## Les six questions
+## Les sept questions
 
 ### 1. Où en est-on ?
 
@@ -84,6 +84,38 @@ Une ligne dépassée, une facture de décembre en janvier, un budget en déséqu
 
 ![Trois pages Word : rapport au conseil sur le budget, délibération des taux d'imposition, affectation du résultat.](docs/captures/documents-word.jpg)
 
+Les délibérations s'écrivent au centime. Les rapports s'arrondissent à l'euro.
+
+### 7. Est-ce prêt pour la préfecture ?
+
+Depuis 2026, tous les documents budgétaires partent par voie numérique (CGCT, art. [L1612-40](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051731745) et [R1612-62](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053295418)). Un budget mal équilibré ou un compte supprimé, et il faut recommencer.
+
+L'outil regarde **avant** : dans « Documents », « La vérification avant l'envoi ».
+
+![La vérification avant l'envoi : « 1 point à corriger avant l'envoi : l'investissement n'est pas en équilibre, il manque 58 800 € de recettes », puis la liste des vérifications passées.](docs/captures/prefecture.jpg)
+
+| Ce qui est vérifié | Exemple de réponse |
+|---|---|
+| L'équilibre de chaque section | « Il manque 58 800 € de recettes » |
+| Les opérations d'ordre, écrites des deux côtés | « Chapitre 042 en dépense, chapitre 040 en recette » |
+| Chaque compte, dans le plan M57 2027 | « 1316 supprimé en 2027. Comptes possibles : 13162, 13168 » |
+| Les fonctions, à partir de 3 500 habitants | « 3 lignes sans fonction » |
+| Le capital de la dette, couvert sans nouvel emprunt | « À vérifier » |
+
+Un compte se remplace dans la fenêtre, sans toucher au fichier d'origine.
+
+**Puis, si besoin, le fichier.** Le logiciel financier sait souvent le faire : dans ce cas, garder le sien. Sinon, l'outil écrit le document budgétaire en XML. [TotEM](http://odm-budgetaire.org/), le logiciel gratuit de l'État, l'ouvre, complète les annexes et scelle le budget voté. Le tiers de télétransmission l'envoie.
+
+```mermaid
+flowchart LR
+  A[Budget préparé] --> B{Vérification}
+  B -- à corriger --> A
+  B -- rien ne bloque --> C[Fichier XML]
+  C --> D[TotEM : annexes, scellement]
+  D --> E[Tiers de télétransmission]
+  E --> F[Préfecture]
+```
+
 ---
 
 ## Les comptes officiels, déjà dedans
@@ -111,21 +143,23 @@ Pas de note, pas de classement. La comparaison se fait avec la médiane des comm
 | Fichier | Ce que fait l'outil |
 |---|---|
 | Tableau, export du logiciel financier | Le lit tel qu'il est : Excel ancien ou récent, LibreOffice, CSV, texte, page HTML |
-| Budget XML transmis à la préfecture | Le lit sans réglage |
+| Budget publié en données ouvertes, archive .zip | Le lit, et demande quel budget ou quelle année ouvrir |
+| Budget XML transmis à la préfecture | Le lit sans réglage, avec ses codes (SIRET, comptable, budget) |
 | Balance de la DGFiP | La reconnaît, et l'ajoute au budget déjà ouvert |
 | Aucun | Part des comptes officiels, ou d'un modèle à remplir |
 
-**Rien n'entre sans preuve.** L'outil additionne ce qu'il a lu, compare aux totaux écrits dans le fichier, et montre le résultat avant d'importer. Un écart s'affiche en toutes lettres. Les lignes écartées restent consultables.
+**Rien n'entre sans preuve.** Un budget se vote en équilibre : si les dépenses et les recettes lues sont égales, c'est le signe que tout a été lu, une seule fois. L'outil compare aussi aux totaux écrits dans le fichier. Un écart s'affiche en toutes lettres, avant d'importer. Les lignes écartées restent consultables.
 
-Titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en milliers d'euros, sous-totaux, feuilles en double : c'est prévu. Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et le sens se déduisent du compte.
+Titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en milliers d'euros, sous-totaux, feuilles en double, plusieurs budgets dans un fichier : c'est prévu. Plan de comptes M57 2027 intégré (2 170 comptes) : le chapitre, la section et le sens se déduisent du compte.
 
-![La fenêtre « Vérifier avant d'importer » : dépenses et recettes par section, et la phrase « 13 totaux du fichier sont retrouvés ».](docs/captures/import.jpg)
+![La fenêtre « Vérifier avant d'importer » : « Ce fichier contient 2 budgets. Choisir ce qui s'ouvre », puis « Dépenses et recettes votées sont égales ».](docs/captures/import.jpg)
 
 ## Sa place parmi les autres outils
 
 | Type d'outil | Ce qu'il fait bien | Ce que fait celui-ci |
 |---|---|---|
 | Logiciel financier | Tient la comptabilité, mandate, transmet | Ne le remplace pas : lit ce qu'il exporte |
+| TotEM, gratuit, de l'État | Contrôle, complète les annexes, scelle pour la préfecture | Vérifie avant, et prépare le fichier à y ouvrir |
 | Prospective financière | Projette les comptes sur plusieurs années | Regarde l'année en cours, chapitre par chapitre |
 | Simulateur de loi de finances | Dit l'effet d'un texte national | Part du budget réel de la collectivité |
 | Tableau de bord en ligne | Suit les chiffres à plusieurs, avec un compte | S'ouvre sans compte, et rien ne sort du poste |
@@ -134,14 +168,29 @@ Titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en m
 
 ## Des calculs vérifiés
 
-- **L'import est mis à l'épreuve** avec 68 fichiers difficiles et des milliers de tableaux tirés au hasard, dont le résultat est connu d'avance. Aucun montant faux n'est passé sans avertissement.
+**L'import, essayé sur 444 vrais budgets** de 78 collectivités, publiés en données ouvertes. Chacun a été calculé une seconde fois, par un autre programme.
+
+| Résultat | Fichiers |
+|---|---:|
+| Identique au second calcul | 357 |
+| Prouvé par le fichier lui-même : équilibre ou totaux retrouvés | 40 |
+| Contrôlé à la main | 9 |
+| Lu avec un avertissement : fichier incomplet ou sans numéro de compte | 14 |
+| Refusé, avec la raison : page web, tableau de dette, reçu… | 24 |
+
+Ces essais ont fait corriger beaucoup de lectures fausses. La mesure la plus honnête est donc celle-ci : sur les **85 derniers fichiers, jamais vus avant**, 78 étaient exacts du premier coup, 3 refusés, 3 faux mais signalés, et **1 faux sans avertissement**, de 403 € sur 85 millions. Il est corrigé. D'autres formes restent possibles.
+
+- **Des tableaux tirés au hasard**, par dizaines de milliers, avec un résultat connu d'avance : aucun écart sur la version publiée.
+- **Le fichier pour la préfecture** respecte le schéma officiel 118. Les contrôles de comptes de l'outil et ceux de TotEM donnent la même liste sur 10 vrais budgets M57. Le budget 2025 d'une ville de 14 000 habitants, relu puis réécrit, garde 754 lignes sur 760 à l'identique ; les 6 autres, des travaux pour des tiers, ont le bon montant mais perdent leur numéro d'opération.
+- **Les montants des documents Word** ont été recalculés à part, sur trois budgets.
 - **Quatre budgets réels** sont relus à chaque modification et comparés au centime. Le bouton « Vérifier l'outil » refait ce test sur place. [Méthode](tests/reference/README.md).
 - **Les comptes embarqués sont recoupés** avec ceux de l'Observatoire. Sur 42 431 budgets, les frais de personnel concordent tous à 20 € près. Les dépenses et les recettes de fonctionnement concordent pour 42 309 ; les écarts restants semblent tenir au traitement des communes du Grand Paris.
 - **Chaque règle de droit citée** porte son article, lu le 23 décembre 2026. Un test vérifie que le passage surligné existe mot à mot.
 
 ### Ce qu'il faut savoir
 
-- L'import n'a pas encore été essayé avec l'export réel de chaque logiciel financier. **Toujours comparer les totaux affichés** à ceux du logiciel.
+- Les budgets essayés viennent surtout de grandes collectivités : ce sont elles qui publient. L'export de chaque logiciel de petite commune n'a pas pu être essayé. **Toujours comparer les totaux affichés** à ceux du logiciel.
+- Le fichier pour la préfecture **n'a pas encore été ouvert dans TotEM lui-même**. Il ne contient ni les annexes ni les opérations d'équipement, et vaut pour un budget voté par nature. Faire un essai avant la date limite.
 - Les documents sont des modèles. Les opérations d'ordre et les résultats du compte financier unique sont à reprendre avec le comptable public.
 - La fin d'année est une **estimation**. Elle prolonge le rythme des dépenses courantes et ignore les saisons.
 - La ligne proposée pour une dépense vient de mots-clés. **À vérifier** avant d'engager.
@@ -183,7 +232,7 @@ La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règl
 ```
 index.html   l'outil, fabriqué par build/assembler.py
 donnees/     comptes officiels, un fichier par département (48 Mo en tout, un seul lu à la fois)
-src/coeur/   calculs, sans interface : tableurs, documents, « budget en clair », fleuve, comptes officiels, budgets séparés
+src/coeur/   calculs, sans interface : tableurs, documents, « budget en clair », fleuve, comptes officiels, budgets séparés, préfecture
 src/app/     écrans ; src/clair/ situations et textes officiels
 outils/      fabrication des données et des exemples inventés
 tests/       règles, budgets de référence, parcours dans le navigateur
@@ -191,7 +240,7 @@ tests/       règles, budgets de référence, parcours dans le navigateur
 
 ```bash
 python3 build/assembler.py                                                  # fabrique index.html et dist/
-node --test tests/*.test.js                                                 # règles, import, fleuve, documents
+node --test tests/*.test.js                                                 # règles, import, fleuve, documents, préfecture
 node tests/tableurs_au_hasard.js 5000 7                                     # 5 000 tableaux tirés au hasard
 node tests/reference/verifier.js index.html                                 # non-régression au centime
 NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox    # parcours complet

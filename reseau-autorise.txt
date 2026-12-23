@@ -5,3 +5,6 @@ github.com   lien vers le code, ouvert au clic
 data.economie.gouv.fr   fabrication des données seulement, et lien ouvert au clic
 data.ofgl.fr   fabrication des données seulement
 geo.api.gouv.fr   fabrication des données seulement
+www.minefi.gouv.fr   nom du format XML des documents budgétaires, jamais appelé
+www.w3.org   noms des formats SVG et XML, jamais appelés
+odm-budgetaire.org   plans de comptes de la DGCL, fabrication seulement

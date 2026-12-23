@@ -1,0 +1,47 @@
+exercice;budget;type de budget;type nomenclature;étape budgétaire;sens;section;nature mouvement;fonction;libellé fonction;article;libellé article;chapitre;libellé chapitre;montant
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Réel;020;Fonction 020;60612;Énergie et électricité;011;Chapitre 011;42000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Réel;212;Fonction 212;615221;Entretien des bâtiments;011;Chapitre 011;18000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Réel;020;Fonction 020;64111;Rémunération principale;012;Chapitre 012;96000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Réel;40;Fonction 40;65748;Subventions aux associations;65;Chapitre 65;9000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Réel;01;Fonction 01;66111;Intérêts des emprunts;66;Chapitre 66;3000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Ordre;01;Fonction 01;6811;Dotations aux amortissements;042;Chapitre 042;12000
+2026;01;Principal;57;CFU;Dépenses;Fonctionnement;Ordre;01;Fonction 01;023;Virement à la section d’investissement;023;Chapitre 023;30000
+2026;01;Principal;57;CFU;Recettes;Fonctionnement;Réel;020;Fonction 020;6419;Remboursements sur rémunérations;013;Chapitre 013;2000
+2026;01;Principal;57;CFU;Recettes;Fonctionnement;Réel;212;Fonction 212;7067;Redevances des services périscolaires;70;Chapitre 70;21000
+2026;01;Principal;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;73111;Impôts directs locaux;73;Chapitre 73;105000
+2026;01;Principal;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;741121;Dotation de solidarité rurale;74;Chapitre 74;62000
+2026;01;Principal;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;002;Résultat de fonctionnement reporté;002;Chapitre 002;20000
+2026;01;Principal;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;1641;Emprunts en euros;16;Chapitre 16;14000
+2026;01;Principal;57;CFU;Dépenses;Investissement;Réel;212;Fonction 212;2188;Autres immobilisations corporelles;21;Chapitre 21;15000
+2026;01;Principal;57;CFU;Dépenses;Investissement;Réel;212;Fonction 212;2313;Constructions en cours;23;Chapitre 23;60000
+2026;01;Principal;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;458101;Opérations sous mandat, dépenses;45;Chapitre 45;5000
+2026;01;Principal;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;001;Solde d’exécution reporté;001;Chapitre 001;6000
+2026;01;Principal;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;10222;FCTVA;10;Chapitre 10;9000
+2026;01;Principal;57;CFU;Recettes;Investissement;Réel;212;Fonction 212;1321;Subventions de l’État;13;Chapitre 13;24000
+2026;01;Principal;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;1641;Emprunts en euros;16;Chapitre 16;20000
+2026;01;Principal;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;458201;Opérations sous mandat, recettes;45;Chapitre 45;5000
+2026;01;Principal;57;CFU;Recettes;Investissement;Ordre;01;Fonction 01;28188;Amortissement des immobilisations;040;Chapitre 040;12000
+2026;01;Principal;57;CFU;Recettes;Investissement;Ordre;01;Fonction 01;021;Virement de la section de fonctionnement;021;Chapitre 021;30000
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Réel;020;Fonction 020;60612;Énergie et électricité;011;Chapitre 011;4200
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Réel;212;Fonction 212;615221;Entretien des bâtiments;011;Chapitre 011;1800
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Réel;020;Fonction 020;64111;Rémunération principale;012;Chapitre 012;9600
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Réel;40;Fonction 40;65748;Subventions aux associations;65;Chapitre 65;900
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Réel;01;Fonction 01;66111;Intérêts des emprunts;66;Chapitre 66;300
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Ordre;01;Fonction 01;6811;Dotations aux amortissements;042;Chapitre 042;1200
+2026;40;Annexe;57;CFU;Dépenses;Fonctionnement;Ordre;01;Fonction 01;023;Virement à la section d’investissement;023;Chapitre 023;3000
+2026;40;Annexe;57;CFU;Recettes;Fonctionnement;Réel;020;Fonction 020;6419;Remboursements sur rémunérations;013;Chapitre 013;200
+2026;40;Annexe;57;CFU;Recettes;Fonctionnement;Réel;212;Fonction 212;7067;Redevances des services périscolaires;70;Chapitre 70;2100
+2026;40;Annexe;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;73111;Impôts directs locaux;73;Chapitre 73;10500
+2026;40;Annexe;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;741121;Dotation de solidarité rurale;74;Chapitre 74;6200
+2026;40;Annexe;57;CFU;Recettes;Fonctionnement;Réel;01;Fonction 01;002;Résultat de fonctionnement reporté;002;Chapitre 002;2000
+2026;40;Annexe;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;1641;Emprunts en euros;16;Chapitre 16;1400
+2026;40;Annexe;57;CFU;Dépenses;Investissement;Réel;212;Fonction 212;2188;Autres immobilisations corporelles;21;Chapitre 21;1500
+2026;40;Annexe;57;CFU;Dépenses;Investissement;Réel;212;Fonction 212;2313;Constructions en cours;23;Chapitre 23;6000
+2026;40;Annexe;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;458101;Opérations sous mandat, dépenses;45;Chapitre 45;500
+2026;40;Annexe;57;CFU;Dépenses;Investissement;Réel;01;Fonction 01;001;Solde d’exécution reporté;001;Chapitre 001;600
+2026;40;Annexe;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;10222;FCTVA;10;Chapitre 10;900
+2026;40;Annexe;57;CFU;Recettes;Investissement;Réel;212;Fonction 212;1321;Subventions de l’État;13;Chapitre 13;2400
+2026;40;Annexe;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;1641;Emprunts en euros;16;Chapitre 16;2000
+2026;40;Annexe;57;CFU;Recettes;Investissement;Réel;01;Fonction 01;458201;Opérations sous mandat, recettes;45;Chapitre 45;500
+2026;40;Annexe;57;CFU;Recettes;Investissement;Ordre;01;Fonction 01;28188;Amortissement des immobilisations;040;Chapitre 040;1200
+2026;40;Annexe;57;CFU;Recettes;Investissement;Ordre;01;Fonction 01;021;Virement de la section de fonctionnement;021;Chapitre 021;3000

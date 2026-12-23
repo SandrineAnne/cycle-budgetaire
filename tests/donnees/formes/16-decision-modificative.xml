@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DocumentBudgetaire xmlns="http://www.minefi.gouv.fr/cp/demat/docbudgetaire">
+<EnTeteDocBudgetaire><LibelleColl V="COMMUNE DE VALMORIN-SUR-OURSE"/><IdColl V="21999000100017"/></EnTeteDocBudgetaire>
+<Budget><EnTeteBudget><LibelleEtab V="BUDGET PRINCIPAL"/><Nomenclature V="M57-M57_D"/></EnTeteBudget><BlocBudget><NatDec V="02"/><Exer V="2027"/></BlocBudget>
+<LigneBudget><Nature V="60612"/><Fonction V="020"/><ContNat V="011"/><CodRD V="D"/><MtBudgPrec V="41000.00"/><MtPropNouv V="1000.00"/><MtPrev V="1000.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="615221"/><Fonction V="212"/><ContNat V="011"/><CodRD V="D"/><MtBudgPrec V="17000.00"/><MtPropNouv V="1000.00"/><MtPrev V="1000.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="64111"/><Fonction V="020"/><ContNat V="012"/><CodRD V="D"/><MtBudgPrec V="96000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="65748"/><Fonction V="40"/><ContNat V="65"/><CodRD V="D"/><MtBudgPrec V="9000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="66111"/><Fonction V="01"/><ContNat V="66"/><CodRD V="D"/><MtBudgPrec V="3000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="6811"/><Fonction V="01"/><ContNat V="042"/><CodRD V="D"/><MtBudgPrec V="12000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="1"/></LigneBudget>
+<LigneBudget><Nature V="023"/><Fonction V="01"/><ContNat V="023"/><CodRD V="D"/><MtBudgPrec V="30000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="1"/></LigneBudget>
+<LigneBudget><Nature V="6419"/><Fonction V="020"/><ContNat V="013"/><CodRD V="R"/><MtBudgPrec V="2000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="7067"/><Fonction V="212"/><ContNat V="70"/><CodRD V="R"/><MtBudgPrec V="21000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="73111"/><Fonction V="01"/><ContNat V="73"/><CodRD V="R"/><MtBudgPrec V="105000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="741121"/><Fonction V="01"/><ContNat V="74"/><CodRD V="R"/><MtBudgPrec V="60000.00"/><MtPropNouv V="2000.00"/><MtPrev V="2000.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="002"/><Fonction V="01"/><ContNat V="002"/><CodRD V="R"/><MtBudgPrec V="20000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="1641"/><Fonction V="01"/><ContNat V="16"/><CodRD V="D"/><MtBudgPrec V="14000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="2188"/><Fonction V="212"/><ContNat V="21"/><CodRD V="D"/><MtBudgPrec V="15000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="2313"/><Fonction V="212"/><ContNat V="23"/><CodRD V="D"/><MtBudgPrec V="60000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="458101"/><Fonction V="01"/><ContNat V="45"/><CodRD V="D"/><MtBudgPrec V="5000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="001"/><Fonction V="01"/><ContNat V="001"/><CodRD V="D"/><MtBudgPrec V="6000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="10222"/><Fonction V="01"/><ContNat V="10"/><CodRD V="R"/><MtBudgPrec V="9000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="1321"/><Fonction V="212"/><ContNat V="13"/><CodRD V="R"/><MtBudgPrec V="24000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="1641"/><Fonction V="01"/><ContNat V="16"/><CodRD V="R"/><MtBudgPrec V="20000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="458201"/><Fonction V="01"/><ContNat V="45"/><CodRD V="R"/><MtBudgPrec V="5000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="0"/></LigneBudget>
+<LigneBudget><Nature V="28188"/><Fonction V="01"/><ContNat V="040"/><CodRD V="R"/><MtBudgPrec V="12000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="1"/></LigneBudget>
+<LigneBudget><Nature V="021"/><Fonction V="01"/><ContNat V="021"/><CodRD V="R"/><MtBudgPrec V="30000.00"/><MtPropNouv V="0.00"/><MtPrev V="0.00"/><OpBudg V="1"/></LigneBudget>
+</Budget></DocumentBudgetaire>

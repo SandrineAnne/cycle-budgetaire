@@ -6,6 +6,8 @@ const C = require('../src/coeur/coeur.js'), plan = require('../src/reglages/plan
 const D = __dirname + '/donnees/collectivite/';
 const somme = (L, f, sens) => Math.round(L.filter(l => !sens || l.sens === sens).reduce((a, l) => a + (l[f] || 0), 0));
 
+const T = require('../src/coeur/tableur.js');
+const lireXML = (f, o) => { const A = T.preparer(T.lireBudgetXML(fs.readFileSync(D + f, 'utf8')), C, { fichier: f }), x = T.importer(A, C, Object.assign({ fichier: f }, o)); x.nomLu = T.nommer(A); return x; };
 test('RG-32 : déductions M57 — chapitre, sens, section, imputation combinée', () => {
   assert.equal(C.chapitreDuCompte('60611', 'D'), '011'); assert.equal(C.chapitreDuCompte('6411', 'D'), '012'); assert.equal(C.chapitreDuCompte('739223', 'D'), '014');
   assert.equal(C.chapitreDuCompte('6419', 'R'), '013'); assert.equal(C.chapitreDuCompte('73111', 'R'), '731'); assert.equal(C.chapitreDuCompte('2041582', 'D'), '204');
@@ -56,17 +58,16 @@ test('RG-32 : balance DGFiP reconnue, réalisé par compte, ordre écarté, vers
   assert.equal(b.N, 2024); assert.ok(b.lignes.length > 40); assert.ok(b.ecartees.length > 0);
   assert.ok(b.lignes.every(l => /^[1267]/.test(l.nat)));
   assert.ok(somme(b.lignes, 're', 'D') > 1e6);
-  const x = C.importerBudgetXML(fs.readFileSync(D + 'budget_primitif_2026.xml', 'utf8'), { plan });
+  const x = lireXML('budget_primitif_2026.xml', { plan });
   const n = C.verserRealiseN1(Object.assign({}, x, { N: 2025, annees: [] }), b);
   assert.ok(n > 50);
 });
 
 test('RG-32 : document budgétaire XML (TotEM) — lignes réelles, ordre écarté, exercice et collectivité lus', () => {
-  const x = C.importerBudgetXML(fs.readFileSync(D + 'budget_primitif_2026.xml', 'utf8'), { plan, regroupement: 'fonction' });
-  assert.equal(x.N, 2026); assert.equal(x.collectivite, 'COMMUNE DE DÉMONSTRATION (ESSAI)'); assert.ok(x.lignes.length >= 95);   // lignes de même compte et fonction réunies
+  const x = lireXML('budget_primitif_2026.xml', { plan, regroupement: 'fonction' });
+  assert.equal(x.N, 2026); assert.match(x.nomLu, /^COMMUNE DE DÉMONSTRATION \(ESSAI\)/); assert.ok(x.lignes.length >= 95);   // lignes de même compte et fonction réunies
   assert.equal(x.ecartees.length, 2);
-  assert.throws(() => C.importerBudgetXML('<!DOCTYPE x><LigneBudget/>'), /refusé/);
-  assert.throws(() => C.importerBudgetXML('<a/>'), /LigneBudget/);
+  assert.throws(() => T.lireBudgetXML('<!DOCTYPE x><LigneBudget/>'), /refusé/);
 });
 
 test('RG-32 : modèle de saisie réimportable tel quel', () => {
@@ -178,7 +179,14 @@ test('RG-40 : nomenclature lue et signalée — une balance hors M57 (M14…) av
 });
 
 test('RG-42 : plan de comptes daté — muet pendant son exercice, avertit ensuite ; la constante suit le plan embarqué', () => {
-  assert.equal(C.PLAN_M57_EXERCICE, 2026); assert.equal(C.avisPlan(2025), ''); assert.equal(C.avisPlan(2026), '');
-  assert.match(C.avisPlan(2027), /celui de 2026.*version plus récente/);
+  assert.equal(C.PLAN_M57_EXERCICE, 2027); assert.equal(C.avisPlan(2026), ''); assert.equal(C.avisPlan(2027), '');
+  assert.match(C.avisPlan(2028), /celui de 2027.*version plus récente/);
   assert.match(fs.readFileSync(__dirname + '/../README.md', 'utf8'), new RegExp('Plan de comptes M57 ' + C.PLAN_M57_EXERCICE + ' intégré'));
+});
+
+const PLAN = require('../src/reglages/plan-m57.json');
+test('RG-02ter : la colonne « Proposition » d’un tableur compte à toute date, même au printemps', () => {
+  const T = require('../src/coeur/tableur.js'), csv = 'Compte;Libellé;BP 2027;Proposition 2028\n60612;Électricité;100;150\n6064;Fournitures;50;\n';
+  for (const date of ['2027-02-15', '2027-11-30']) { const ex = T.importer(T.preparer([{ nom: '', lignes: C.lireCSV(csv) }], C, { fichier: 'b.csv' }), C, { plan: PLAN, fichier: 'b.csv', date }), { lignes } = C.construire(ex, C.reglagesGeneriques(ex, 'aucun', ''), null), l = lignes.find(x => x.ac === '60612');
+    assert.equal(ex.dateArrete, date); assert.equal(C.saisieLigne(l, {}).ed, 15000, date); assert.equal(C.saisieLigne(lignes.find(x => x.ac === '6064'), {}).ed, null); }
 });

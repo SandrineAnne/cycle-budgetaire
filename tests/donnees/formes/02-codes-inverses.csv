@@ -1,0 +1,24 @@
+BGT_NATDEC,BGT_ANNEE,BGT_SIRET,BGT_NOM,BGT_CONTNAT,BGT_CONTNAT_LABEL,BGT_NATURE,BGT_NATURE_LABEL,BGT_FONCTION,BGT_FONCTION_LABEL,BGT_OPERATION,BGT_SECTION,BGT_OPBUDG,BGT_CODRD,BGT_MTREAL,BGT_MTBUDGPREC,BGT_MTRARPREC,BGT_MTPROPNOUV,BGT_MTPREV,BGT_CREDOUV,BGT_MTRAR3112,BGT_ARTSPE
+budget primitif,2027,21999000100017,Département inventé,A60612,Énergie et électricité,C011,Chapitre 011,R020,,,fonctionnement,réel,dépense,,,,,,42000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A615221,Entretien des bâtiments,C011,Chapitre 011,R212,,,fonctionnement,réel,dépense,,,,,,18000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A64111,Rémunération principale,C012,Chapitre 012,R020,,,fonctionnement,réel,dépense,,,,,,96000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A65748,Subventions aux associations,C65,Chapitre 65,R40,,,fonctionnement,réel,dépense,,,,,,9000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A66111,Intérêts des emprunts,C66,Chapitre 66,R01,,,fonctionnement,réel,dépense,,,,,,3000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A6811,Dotations aux amortissements,C042,Chapitre 042,R01,,,fonctionnement,ordre,dépense,,,,,,12000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A023,Virement à la section d’investissement,C023,Chapitre 023,R01,,,fonctionnement,ordre,dépense,,,,,,30000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A6419,Remboursements sur rémunérations,C013,Chapitre 013,R020,,,fonctionnement,réel,recette,,,,,,2000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A7067,Redevances des services périscolaires,C70,Chapitre 70,R212,,,fonctionnement,réel,recette,,,,,,21000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A73111,Impôts directs locaux,C73,Chapitre 73,R01,,,fonctionnement,réel,recette,,,,,,105000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A741121,Dotation de solidarité rurale,C74,Chapitre 74,R01,,,fonctionnement,réel,recette,,,,,,62000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A002,Résultat de fonctionnement reporté,C002,Chapitre 002,R01,,,fonctionnement,réel,recette,,,,,,20000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A1641,Emprunts en euros,C16,Chapitre 16,R01,,,investissement,réel,dépense,,,,,,14000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A2188,Autres immobilisations corporelles,C21,Chapitre 21,R212,,,investissement,réel,dépense,,,,,,15000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A2313,Constructions en cours,C23,Chapitre 23,R212,,,investissement,réel,dépense,,,,,,60000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A458101,"Opérations sous mandat, dépenses",C45,Chapitre 45,R01,,,investissement,réel,dépense,,,,,,5000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A001,Solde d’exécution reporté,C001,Chapitre 001,R01,,,investissement,réel,dépense,,,,,,6000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A10222,FCTVA,C10,Chapitre 10,R01,,,investissement,réel,recette,,,,,,9000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A1321,Subventions de l’État,C13,Chapitre 13,R212,,,investissement,réel,recette,,,,,,24000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A1641,Emprunts en euros,C16,Chapitre 16,R01,,,investissement,réel,recette,,,,,,20000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A458201,"Opérations sous mandat, recettes",C45,Chapitre 45,R01,,,investissement,réel,recette,,,,,,5000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A28188,Amortissement des immobilisations,C040,Chapitre 040,R01,,,investissement,ordre,recette,,,,,,12000,,non spécialisé
+budget primitif,2027,21999000100017,Département inventé,A021,Virement de la section de fonctionnement,C021,Chapitre 021,R01,,,investissement,ordre,recette,,,,,,30000,,non spécialisé

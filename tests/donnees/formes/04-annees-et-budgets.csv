@@ -1,0 +1,93 @@
+BGT_NATDEC;BGT_ANNEE;BGT_SIRET;BGT_NOM;BGT_CONTNAT;BGT_CONTNAT_LABEL;BGT_NATURE;BGT_NATURE_LABEL;BGT_FONCTION;BGT_FONCTION_LABEL;BGT_OPERATION;BGT_SECTION;BGT_OPBUDG;BGT_CODRD;BGT_MTREAL;BGT_MTBUDGPREC;BGT_MTRARPREC;BGT_MTPROPNOUV;BGT_MTPREV;BGT_CREDOUV;BGT_MTRAR3112;BGT_ARTSPE
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;011;Chapitre 011;60612;Énergie et électricité;020;;;fonctionnement;réel;dépense;42000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;011;Chapitre 011;615221;Entretien des bâtiments;212;;;fonctionnement;réel;dépense;18000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;012;Chapitre 012;64111;Rémunération principale;020;;;fonctionnement;réel;dépense;96000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;65;Chapitre 65;65748;Subventions aux associations;40;;;fonctionnement;réel;dépense;9000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;66;Chapitre 66;66111;Intérêts des emprunts;01;;;fonctionnement;réel;dépense;3000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;042;Chapitre 042;6811;Dotations aux amortissements;01;;;fonctionnement;ordre;dépense;12000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;023;Chapitre 023;023;Virement à la section d’investissement;01;;;fonctionnement;ordre;dépense;30000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;013;Chapitre 013;6419;Remboursements sur rémunérations;020;;;fonctionnement;réel;recette;2000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;70;Chapitre 70;7067;Redevances des services périscolaires;212;;;fonctionnement;réel;recette;21000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;73;Chapitre 73;73111;Impôts directs locaux;01;;;fonctionnement;réel;recette;105000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;74;Chapitre 74;741121;Dotation de solidarité rurale;01;;;fonctionnement;réel;recette;62000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;002;Chapitre 002;002;Résultat de fonctionnement reporté;01;;;fonctionnement;réel;recette;20000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;dépense;14000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;21;Chapitre 21;2188;Autres immobilisations corporelles;212;;;investissement;réel;dépense;15000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;23;Chapitre 23;2313;Constructions en cours;212;;;investissement;réel;dépense;60000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;45;Chapitre 45;458101;Opérations sous mandat, dépenses;01;;;investissement;réel;dépense;5000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;001;Chapitre 001;001;Solde d’exécution reporté;01;;;investissement;réel;dépense;6000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;10;Chapitre 10;10222;FCTVA;01;;;investissement;réel;recette;9000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;13;Chapitre 13;1321;Subventions de l’État;212;;;investissement;réel;recette;24000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;recette;20000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;45;Chapitre 45;458201;Opérations sous mandat, recettes;01;;;investissement;réel;recette;5000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;040;Chapitre 040;28188;Amortissement des immobilisations;01;;;investissement;ordre;recette;12000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget principal;021;Chapitre 021;021;Virement de la section de fonctionnement;01;;;investissement;ordre;recette;30000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;011;Chapitre 011;60612;Énergie et électricité;020;;;fonctionnement;réel;dépense;4200;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;011;Chapitre 011;615221;Entretien des bâtiments;212;;;fonctionnement;réel;dépense;1800;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;012;Chapitre 012;64111;Rémunération principale;020;;;fonctionnement;réel;dépense;9600;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;65;Chapitre 65;65748;Subventions aux associations;40;;;fonctionnement;réel;dépense;900;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;66;Chapitre 66;66111;Intérêts des emprunts;01;;;fonctionnement;réel;dépense;300;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;042;Chapitre 042;6811;Dotations aux amortissements;01;;;fonctionnement;ordre;dépense;1200;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;023;Chapitre 023;023;Virement à la section d’investissement;01;;;fonctionnement;ordre;dépense;3000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;013;Chapitre 013;6419;Remboursements sur rémunérations;020;;;fonctionnement;réel;recette;200;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;70;Chapitre 70;7067;Redevances des services périscolaires;212;;;fonctionnement;réel;recette;2100;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;73;Chapitre 73;73111;Impôts directs locaux;01;;;fonctionnement;réel;recette;10500;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;74;Chapitre 74;741121;Dotation de solidarité rurale;01;;;fonctionnement;réel;recette;6200;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;002;Chapitre 002;002;Résultat de fonctionnement reporté;01;;;fonctionnement;réel;recette;2000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;dépense;1400;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;21;Chapitre 21;2188;Autres immobilisations corporelles;212;;;investissement;réel;dépense;1500;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;23;Chapitre 23;2313;Constructions en cours;212;;;investissement;réel;dépense;6000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;45;Chapitre 45;458101;Opérations sous mandat, dépenses;01;;;investissement;réel;dépense;500;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;001;Chapitre 001;001;Solde d’exécution reporté;01;;;investissement;réel;dépense;600;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;10;Chapitre 10;10222;FCTVA;01;;;investissement;réel;recette;900;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;13;Chapitre 13;1321;Subventions de l’État;212;;;investissement;réel;recette;2400;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;recette;2000;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;45;Chapitre 45;458201;Opérations sous mandat, recettes;01;;;investissement;réel;recette;500;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;040;Chapitre 040;28188;Amortissement des immobilisations;01;;;investissement;ordre;recette;1200;;;;;;;non spécialisé
+compte administratif;2025;21999000100017;Valmorin-sur-Ourse budget annexe eau;021;Chapitre 021;021;Virement de la section de fonctionnement;01;;;investissement;ordre;recette;3000;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;011;Chapitre 011;60612;Énergie et électricité;020;;;fonctionnement;réel;dépense;42840.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;011;Chapitre 011;615221;Entretien des bâtiments;212;;;fonctionnement;réel;dépense;18360.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;012;Chapitre 012;64111;Rémunération principale;020;;;fonctionnement;réel;dépense;97920.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;65;Chapitre 65;65748;Subventions aux associations;40;;;fonctionnement;réel;dépense;9180.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;66;Chapitre 66;66111;Intérêts des emprunts;01;;;fonctionnement;réel;dépense;3060.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;042;Chapitre 042;6811;Dotations aux amortissements;01;;;fonctionnement;ordre;dépense;12240.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;023;Chapitre 023;023;Virement à la section d’investissement;01;;;fonctionnement;ordre;dépense;30600.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;013;Chapitre 013;6419;Remboursements sur rémunérations;020;;;fonctionnement;réel;recette;2040.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;70;Chapitre 70;7067;Redevances des services périscolaires;212;;;fonctionnement;réel;recette;21420.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;73;Chapitre 73;73111;Impôts directs locaux;01;;;fonctionnement;réel;recette;107100.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;74;Chapitre 74;741121;Dotation de solidarité rurale;01;;;fonctionnement;réel;recette;63240.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;002;Chapitre 002;002;Résultat de fonctionnement reporté;01;;;fonctionnement;réel;recette;20400.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;dépense;14280.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;21;Chapitre 21;2188;Autres immobilisations corporelles;212;;;investissement;réel;dépense;15300.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;23;Chapitre 23;2313;Constructions en cours;212;;;investissement;réel;dépense;61200.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;45;Chapitre 45;458101;Opérations sous mandat, dépenses;01;;;investissement;réel;dépense;5100.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;001;Chapitre 001;001;Solde d’exécution reporté;01;;;investissement;réel;dépense;6120.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;10;Chapitre 10;10222;FCTVA;01;;;investissement;réel;recette;9180.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;13;Chapitre 13;1321;Subventions de l’État;212;;;investissement;réel;recette;24480.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;recette;20400.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;45;Chapitre 45;458201;Opérations sous mandat, recettes;01;;;investissement;réel;recette;5100.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;040;Chapitre 040;28188;Amortissement des immobilisations;01;;;investissement;ordre;recette;12240.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget principal;021;Chapitre 021;021;Virement de la section de fonctionnement;01;;;investissement;ordre;recette;30600.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;011;Chapitre 011;60612;Énergie et électricité;020;;;fonctionnement;réel;dépense;4284.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;011;Chapitre 011;615221;Entretien des bâtiments;212;;;fonctionnement;réel;dépense;1836.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;012;Chapitre 012;64111;Rémunération principale;020;;;fonctionnement;réel;dépense;9792.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;65;Chapitre 65;65748;Subventions aux associations;40;;;fonctionnement;réel;dépense;918.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;66;Chapitre 66;66111;Intérêts des emprunts;01;;;fonctionnement;réel;dépense;306.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;042;Chapitre 042;6811;Dotations aux amortissements;01;;;fonctionnement;ordre;dépense;1224.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;023;Chapitre 023;023;Virement à la section d’investissement;01;;;fonctionnement;ordre;dépense;3060.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;013;Chapitre 013;6419;Remboursements sur rémunérations;020;;;fonctionnement;réel;recette;204.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;70;Chapitre 70;7067;Redevances des services périscolaires;212;;;fonctionnement;réel;recette;2142.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;73;Chapitre 73;73111;Impôts directs locaux;01;;;fonctionnement;réel;recette;10710.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;74;Chapitre 74;741121;Dotation de solidarité rurale;01;;;fonctionnement;réel;recette;6324.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;002;Chapitre 002;002;Résultat de fonctionnement reporté;01;;;fonctionnement;réel;recette;2040.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;dépense;1428.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;21;Chapitre 21;2188;Autres immobilisations corporelles;212;;;investissement;réel;dépense;1530.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;23;Chapitre 23;2313;Constructions en cours;212;;;investissement;réel;dépense;6120.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;45;Chapitre 45;458101;Opérations sous mandat, dépenses;01;;;investissement;réel;dépense;510.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;001;Chapitre 001;001;Solde d’exécution reporté;01;;;investissement;réel;dépense;612.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;10;Chapitre 10;10222;FCTVA;01;;;investissement;réel;recette;918.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;13;Chapitre 13;1321;Subventions de l’État;212;;;investissement;réel;recette;2448.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;16;Chapitre 16;1641;Emprunts en euros;01;;;investissement;réel;recette;2040.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;45;Chapitre 45;458201;Opérations sous mandat, recettes;01;;;investissement;réel;recette;510.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;040;Chapitre 040;28188;Amortissement des immobilisations;01;;;investissement;ordre;recette;1224.0;;;;;;;non spécialisé
+compte administratif;2026;21999000100017;Valmorin-sur-Ourse budget annexe eau;021;Chapitre 021;021;Virement de la section de fonctionnement;01;;;investissement;ordre;recette;3060.0;;;;;;;non spécialisé

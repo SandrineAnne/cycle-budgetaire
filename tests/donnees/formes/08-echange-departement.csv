@@ -1,0 +1,24 @@
+Departement;Budget;Type nomenclature;Exercice;Type Fichier;Date Vote;Depense/Recette;Investissement/Fonctionnement;Reel/Ordre id/Ordre diff;Chapitre;Sous chapitre;Operation;Article;Rubrique fonctionnelle;Libelle;Code devise (FRF/EUR);Montant
+C099;;M57;2027;BP;;D;F;OR;C011;;;A60612;R020;Énergie et électricité;E;42 000,00
+C099;;M57;2027;BP;;D;F;OR;C011;;;A615221;R212;Entretien des bâtiments;E;18 000,00
+C099;;M57;2027;BP;;D;F;OR;C012;;;A64111;R020;Rémunération principale;E;96 000,00
+C099;;M57;2027;BP;;D;F;OR;C65;;;A65748;R40;Subventions aux associations;E;9 000,00
+C099;;M57;2027;BP;;D;F;OR;C66;;;A66111;R01;Intérêts des emprunts;E;3 000,00
+C099;;M57;2027;BP;;D;F;OE;C042;;;A6811;R01;Dotations aux amortissements;E;12 000,00
+C099;;M57;2027;BP;;D;F;OE;C023;;;A023;R01;Virement à la section d’investissement;E;30 000,00
+C099;;M57;2027;BP;;R;F;OR;C013;;;A6419;R020;Remboursements sur rémunérations;E;2 000,00
+C099;;M57;2027;BP;;R;F;OR;C70;;;A7067;R212;Redevances des services périscolaires;E;21 000,00
+C099;;M57;2027;BP;;R;F;OR;C73;;;A73111;R01;Impôts directs locaux;E;105 000,00
+C099;;M57;2027;BP;;R;F;OR;C74;;;A741121;R01;Dotation de solidarité rurale;E;62 000,00
+C099;;M57;2027;BP;;R;F;OR;C002;;;A002;R01;Résultat de fonctionnement reporté;E;20 000,00
+C099;;M57;2027;BP;;D;I;OR;C16;;;A1641;R01;Emprunts en euros;E;14 000,00
+C099;;M57;2027;BP;;D;I;OR;C21;;;A2188;R212;Autres immobilisations corporelles;E;15 000,00
+C099;;M57;2027;BP;;D;I;OR;C23;;;A2313;R212;Constructions en cours;E;60 000,00
+C099;;M57;2027;BP;;D;I;OR;C45;;;A458101;R01;Opérations sous mandat, dépenses;E;5 000,00
+C099;;M57;2027;BP;;D;I;OR;C001;;;A001;R01;Solde d’exécution reporté;E;6 000,00
+C099;;M57;2027;BP;;R;I;OR;C10;;;A10222;R01;FCTVA;E;9 000,00
+C099;;M57;2027;BP;;R;I;OR;C13;;;A1321;R212;Subventions de l’État;E;24 000,00
+C099;;M57;2027;BP;;R;I;OR;C16;;;A1641;R01;Emprunts en euros;E;20 000,00
+C099;;M57;2027;BP;;R;I;OR;C45;;;A458201;R01;Opérations sous mandat, recettes;E;5 000,00
+C099;;M57;2027;BP;;R;I;OE;C040;;;A28188;R01;Amortissement des immobilisations;E;12 000,00
+C099;;M57;2027;BP;;R;I;OE;C021;;;A021;R01;Virement de la section de fonctionnement;E;30 000,00

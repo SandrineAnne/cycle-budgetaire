@@ -1,5 +1,24 @@
 # Journal des versions
 
+## [2.1.0] — 2026-12-23
+L'import a été essayé sur **444 vrais budgets**, et corrigé partout où il se trompait. L'outil vérifie maintenant un budget avant son envoi en préfecture.
+
+**Nouveau**
+- **« La vérification avant l'envoi »** (écran « Documents ») : équilibre de chaque section, opérations d'ordre, comptes du plan M57 2027, fonctions, couverture de la dette. Un compte supprimé ou à préciser se remplace dans la fenêtre.
+- **Fichier XML pour TotEM** : budget primitif, décision modificative ou budget supplémentaire, au schéma officiel 118. Les annexes et le scellement restent à TotEM.
+- **Plan de comptes 2027** : 26 comptes créés, 24 supprimés, vérifiés pour le plan abrégé et le plan développé.
+- **Un fichier, plusieurs budgets** : l'outil demande lequel ouvrir, et quelle année.
+- **La preuve par l'équilibre** : dépenses et recettes votées égales, c'est que tout est lu.
+- Archives .zip, budgets publiés au schéma national, fichiers DOS. Bouton « Ajouter l'autre fichier » quand un export est incomplet.
+
+**Corrigé**
+- **Import** : numéro de budget ou type de ligne pris pour un montant, colonnes « dépense/recette » et « section » ignorées, plusieurs budgets ou années additionnés sans le dire, sous-totaux vus par coïncidence, restes à réaliser oubliés du voté.
+- **Budget XML** : les crédits ouverts de l'année d'avant s'affichaient comme votés ; un compte financier unique était compté deux fois.
+- **Colonne « Proposition »** : elle était ignorée quand les chiffres dataient d'avant septembre.
+- **Délibérations** : les montants étaient arrondis à l'euro. Affectation du résultat, décision modificative, budget, compte financier unique et restes à réaliser s'écrivent au centime.
+- « Avant le vote » reprend seul les restes à réaliser que le fichier distingue.
+- Les exemples inventés sont en équilibre et suivent le plan 2027.
+
 ## [2.0.0] — 2026-12-23
 L'outil répond d'abord à deux questions : le budget tient-il jusqu'en décembre, et peut-on encore dépenser ? **Les calculs existants ne changent pas** : les budgets de référence restent identiques au centime.
 

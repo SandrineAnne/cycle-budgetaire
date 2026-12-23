@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -53,7 +53,7 @@
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
-  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats'];   // version 2 : dépenses notées, choix « avant le vote »
+  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats', 'prefecture'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
   function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
@@ -270,7 +270,6 @@
       if (/\.json$/i.test(f.name)) { restaurer(await lireFichier(f)); return; }
       if (f.size > 30 * 1024 * 1024) throw new Error('Fichier trop volumineux (plus de 30 Mo).');
       const brut = await f.arrayBuffer();
-      if (/\.xml$/i.test(f.name) && !/office:spreadsheet/.test(TAB.decoder(new Uint8Array(brut)).slice(0, 5000))) { const ex = C.importerBudgetXML(await lireFichier(f), { plan: PLAN, regroupement: 'fonction', fichier: f.name }); finirImport(ex, ex.lignes.some(l => l.comF) ? 'fonction' : 'aucun', ex.collectivite, 'document budgétaire XML'); return; }
       if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour ouvrir un classeur. Utiliser Edge, Chrome ou Firefox à jour, ou un fichier CSV.');
       const feuilles = await TAB.lireClasseur(brut, f.name, C);                                       // RG-81 : le contenu décide du format, pas l'extension
       const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
@@ -314,6 +313,7 @@
   function finirImport(ex, mode, nom, quoi, suite) {
     if (!ex.lignes.length) throw new Error('Aucune ligne de budget reconnue dans ce fichier (' + ex.ecartees.length + ' ligne(s) écartée(s)).');
     if (nom) ex.collectivite = nom;
+    if (ex.tete) { try { ex.entete = window.Prefecture.lireEntete(ex.tete); } catch (e) { ex.entete = null; } delete ex.tete; }   // RG-106 : les codes de l'en-tête ne se retapent pas
     if (GEN && !aiguiller(ex, () => finirImport(ex, mode, ex.collectivite, quoi, suite))) return false;   // RG-77 : même budget, année suivante ou autre budget ?
     const reg = C.reglagesGeneriques(ex, mode, ex.collectivite);
     if (EX && EX.demo && !ex.demo) { entries = {}; versions = []; }   // RG-34 : un vrai fichier remplace la démonstration et ses saisies d'exemple
@@ -429,7 +429,7 @@
     $('#b-sauv').addEventListener('click', sauvegarder);
     $('#b-charg').addEventListener('click', choisirSauvegarde);
     majEtatSauvegarde();
-    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xlsm,.ods,.tsv,.xml,.json' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xlsm,.ods,.tsv,.xml,.zip,.json' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     $('#b-synth').addEventListener('click', imprimerSynthese);
     $('#b-csv').addEventListener('click', exporterCSV);
     $('#b-xlsx').addEventListener('click', exporterXlsx);
@@ -1269,7 +1269,7 @@
       ecrire('docs', M); try { ecrire('resultats', lireRes()); } catch (e) { toast('Un résultat est illisible. Exemple : 45 200,50'); return; } marquerModifie();
       if (!q('#dc-blocres').hidden) M.resultats = majRes();
       if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie, taux: OFF.fiscalite, anTaux: OFF.an };
-      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, lire('rar', {})); if (M.docs.includes('rar')) M.rar = rar;
+      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, rarRepris()); if (M.docs.includes('rar')) M.rar = rar;
       const u = C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), M);
       telecharger((dos ? DS[dos][0] : 'Documents budgetaires ' + Np()).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       toast(M.docs.length + (M.docs.length > 1 ? ' documents' : ' document') + ' dans le Word. Relire les passages surlignés.');

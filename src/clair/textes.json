@@ -117,5 +117,33 @@
   "lu": "2026-12-23",
   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053295424",
   "texte": "Les crédits affectés aux dépenses de chaque exercice ne peuvent être employés à l'acquittement des dépenses d'un autre exercice.\nToutefois, les dépenses engagées non mandatées à la clôture de l'exercice sont imputées sur les crédits qui doivent être reportés sur le budget de l'exercice suivant.\nElles peuvent être payées jusqu'à l'ouverture de ces crédits au vu de l'état des restes à réaliser établi par le maire ou le président de l'assemblée délibérante, retraçant les dépenses qui, engagées avant le 31 décembre de l'année précédente, n'ont pas donné lieu à mandatement avant la clôture de l'exercice. Cet état vaut ouverture provisoire de crédits."
+ },
+ "L1612-6": {
+  "code": "code général des collectivités territoriales",
+  "depuis": "2026-01-01",
+  "lu": "2026-12-23",
+  "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051731736",
+  "texte": "Toutefois, pour l'application de l'article L. 1612-5, n'est pas considéré comme étant en déséquilibre le budget dont la section de fonctionnement comporte ou reprend un excédent et dont la section d'investissement est en équilibre réel, après reprise pour chacune des sections des résultats apparaissant au compte financier unique de l'exercice précédent."
+ },
+ "L1612-7": {
+  "code": "code général des collectivités territoriales",
+  "depuis": "2026-01-01",
+  "lu": "2026-12-23",
+  "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051731686",
+  "texte": "A compter de l'exercice 1997, pour l'application de l'article L. 1612-5, n'est pas considéré comme étant en déséquilibre le budget de la commune dont la section de fonctionnement comporte ou reprend un excédent reporté par décision du conseil municipal ou dont la section d'investissement comporte un excédent, notamment après inscription des dotations aux amortissements et aux provisions exigées."
+ },
+ "L1612-40": {
+  "code": "code général des collectivités territoriales",
+  "depuis": "2026-01-01",
+  "lu": "2026-12-23",
+  "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051731745",
+  "texte": "Les documents budgétaires sont transmis au représentant de l'Etat par voie numérique."
+ },
+ "R1612-62": {
+  "code": "code général des collectivités territoriales",
+  "depuis": "2026-01-01",
+  "lu": "2026-12-23",
+  "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053295418",
+  "texte": "Pour application de l'article L. 1612-40, l'obligation de transmission par voie numérique s'applique au budget primitif, au budget supplémentaire, aux décisions modificatives et au compte financier unique. Ces documents budgétaires sont transmis dans un délai de quinze jours suivant leur approbation selon les modalités prévues par la section 2 du chapitre Ier du titre III du livre Ier de la deuxième partie de la partie réglementaire du présent code."
  }
 }

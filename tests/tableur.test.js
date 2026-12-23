@@ -35,3 +35,7 @@ test('RG-81 : un fichier abîmé est refusé proprement, sans blocage', async ()
     assert.ok(Date.now() - t < 4000, f + ' : ' + (Date.now() - t) + ' ms');
   }
 });
+test('RG-85 : une colonne d’ajustements dont tous les montants sont égaux reste une colonne de montants', () => {
+  const T = require('../src/coeur/tableur.js'), C = require('../src/coeur/coeur.js'), L = [['BP', 'Imputation', 'Mandats émis', 'Virements et DM']].concat(['60611', '60612', '6064', '615221', '6156', '6161', '6232', '6262', '6288'].map((c, i) => [1000 + i, c + ' - Dépense ' + i, 10.5 * i, 500]));
+  const ex = T.importer(T.preparer([{ nom: 'Dépenses de fonctionnement', lignes: L }], C), C, { plan: {}, fichier: 'x' }); assert.equal(ex.lignes.reduce((a, l) => a + l.vo, 0), 9036 + 9 * 500);
+});

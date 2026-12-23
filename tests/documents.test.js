@@ -26,3 +26,9 @@ test('fichier sans colonne « Engagé » : le disponible tient compte de ce qui 
   const rows = C.lireCSV('Compte;Libellé;BP 2027;Réalisé 2027\n60612;Électricité;12000;13500\n6064;Fournitures;500;100'), ex = C.importerTableau([{ nom: '', lignes: rows, entete: 0 }], C.proposerCorrespondance(rows[0]), { plan: {}, annee: 2027 }), reg = C.reglagesGeneriques(ex, 'aucun', 'x'), L = C.construire(ex, C.migrerReglages(reg, reg)).lignes;
   assert.equal(C.disponible(L.find(l => l.ac === '60612').m.D), -150000); assert.equal(C.disponible(C.agreger(L, {}).D), -110000);
 });
+test('RG-107 : une délibération s’écrit au centime, un rapport s’arrondit à l’euro', async () => {
+  const { ex, L } = demo(), id = L.find(l => l.ac === '60612').id, D = C.donneesDocsCollectivite(L, { [id]: { dmd: 1234.56 } }, ex), R = { resF: e(75000.5), repF: e(12000), soldeI: e(-60000.25), rarD: e(20000), rarR: e(5000) };
+  const lire = async docs => { const u = C.ecrireDocsCollectivite(D, { type: 'commune', docs, resultats: R, modif: 'dm', numDM: 1 }); const z = await C.lireZip(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); return (await z.lire('word/document.xml')).replace(/<[^>]+>/g, '').replace(/[\u00a0\u202f]/g, ' '); };
+  const a = await lire(['affectation']); for (const m of ['87 000,50 €', '75 000,25 €', '12 000,25 €', '-60 000,25 €']) assert.ok(a.includes(m), m + ' dans l’affectation');
+  assert.ok((await lire(['cfu'])).includes('75 000,50 €')); assert.ok((await lire(['dm'])).includes('1 234,56 €')); const r = await lire(['rapdm']); assert.ok(!/1 234,56/.test(r) && /1 235 €/.test(r));
+});

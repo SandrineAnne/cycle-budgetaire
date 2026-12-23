@@ -11,7 +11,7 @@ Fonctionnement;Dépense;;60632;Petit outillage;845;Voirie et espaces verts;5200;
 Fonctionnement;Dépense;;60633;Fournitures de voirie;845;Voirie et espaces verts;6000;;4100;4100;6000;5200
 Fonctionnement;Dépense;;6064;Fournitures de bureau;020;Mairie;1500;;1350;1300;1500;1450
 Fonctionnement;Dépense;;6067;Fournitures scolaires;212;École;4200;;4150;4150;4300;4100
-Fonctionnement;Dépense;;6135;Location du photocopieur;020;Mairie;2400;;2200;2200;2400;2400
+Fonctionnement;Dépense;;61358;Location du photocopieur;020;Mairie;2400;;2200;2200;2400;2400
 Fonctionnement;Dépense;;61521;Entretien des espaces verts;511;Voirie et espaces verts;7500;;6300;6300;7500;7100
 Fonctionnement;Dépense;;615221;Entretien de l’école;212;École;6000;;2100;2100;6500;5400
 Fonctionnement;Dépense;;615221;Entretien de la mairie et des salles;020;Mairie;5000;;4400;4100;5000;4700
@@ -19,21 +19,21 @@ Fonctionnement;Dépense;;615231;Entretien des rues;845;Voirie et espaces verts;2
 Fonctionnement;Dépense;;61551;Entretien du camion;845;Voirie et espaces verts;3500;;3300;3300;3000;2900
 Fonctionnement;Dépense;;6156;Maintenance (chauffage, logiciels, extincteurs);020;Mairie;6800;;6700;6500;7100;6600
 Fonctionnement;Dépense;;6161;Assurances;020;Mairie;8200;;8350;8350;8700;7900
-Fonctionnement;Dépense;;6226;Honoraires;020;Mairie;2500;;900;900;2500;1800
+Fonctionnement;Dépense;;62268;Honoraires;020;Mairie;2500;;900;900;2500;1800
 Fonctionnement;Dépense;;6232;Fêtes et cérémonies;023;Vie locale;5500;;5200;5200;5500;5100
 Fonctionnement;Dépense;;6236;Bulletin municipal;022;Vie locale;1800;;1600;900;1800;1700
 Fonctionnement;Dépense;;6261;Affranchissement;020;Mairie;1200;;1050;1000;1100;1150
 Fonctionnement;Dépense;;6262;Téléphone et internet;020;Mairie;4200;;4000;3800;4200;4100
 Fonctionnement;Dépense;;63512;Taxes foncières;020;Mairie;2600;;2590;2590;2700;2550
-Fonctionnement;Dépense;;6411;Personnel titulaire;020;Personnel;168000;;152900;152900;172000;163400
-Fonctionnement;Dépense;;6413;Personnel contractuel de la cantine;281;Personnel;42000;;38200;38200;43500;40100
+Fonctionnement;Dépense;;64111;Personnel titulaire;020;Personnel;168000;;152900;152900;172000;163400
+Fonctionnement;Dépense;;64131;Personnel contractuel de la cantine;281;Personnel;42000;;38200;38200;43500;40100
 Fonctionnement;Dépense;;6451;Cotisations à l’URSSAF;020;Personnel;52000;;47200;47200;53400;50300
 Fonctionnement;Dépense;;6453;Cotisations aux caisses de retraite;020;Personnel;38000;;34500;34500;40600;36000
 Fonctionnement;Dépense;;6455;Assurance du personnel;020;Personnel;9000;;8900;8900;9200;8700
 Fonctionnement;Dépense;;65311;Indemnités du maire et des adjoints;031;Mairie;34000;;31100;31100;34200;33900
 Fonctionnement;Dépense;;65315;Formation des élus;031;Mairie;700;;0;0;700;0
 Fonctionnement;Dépense;;65568;Participation au syndicat scolaire;213;École;28000;;28000;21000;29000;27500
-Fonctionnement;Dépense;;6574;Subventions aux associations;024;Vie locale;9500;;8200;8200;9500;9100
+Fonctionnement;Dépense;;65748;Subventions aux associations;024;Vie locale;9500;;8200;8200;9500;9100
 Fonctionnement;Dépense;;657363;Subvention au CCAS;420;Vie locale;4000;;4000;4000;4000;4000
 Fonctionnement;Dépense;;66111;Intérêts des emprunts;01;Finances;7400;;7200;6900;9100;7900
 Fonctionnement;Recette;;73111;Impôts locaux;01;Finances;341000;;;298000;347000;336500
@@ -50,9 +50,9 @@ Investissement;Dépense;;2031;Étude pour le toit de l’école;212;École;9000;
 Investissement;Dépense;;21312;Toit de l’école;212;École;160000;;148300;61200;0;0
 Investissement;Dépense;;2151;Réfection de la rue du Lavoir;845;Voirie et espaces verts;45000;;43800;43800;38000;41200
 Investissement;Dépense;;2158;Tondeuse et débroussailleuse;845;Voirie et espaces verts;7000;;6200;6200;3000;2400
-Investissement;Dépense;;2182;Remplacement du camion;845;Voirie et espaces verts;28000;;0;0;30000;0
-Investissement;Dépense;;2183;Ordinateurs de la mairie;020;Mairie;6000;;2400;2400;3000;1900
-Investissement;Dépense;;2184;Mobilier de l’école;212;École;3500;;3350;3350;3500;2800
+Investissement;Dépense;;21828;Remplacement du camion;845;Voirie et espaces verts;28000;;0;0;30000;0
+Investissement;Dépense;;21838;Ordinateurs de la mairie;020;Mairie;6000;;2400;2400;3000;1900
+Investissement;Dépense;;21841;Mobilier de l’école;212;École;3500;;3350;3350;3500;2800
 Investissement;Dépense;;2188;Aire de jeux;511;Voirie et espaces verts;18000;;0;0;18000;0
 Investissement;Dépense;;1641;Remboursement du capital des emprunts;01;Finances;26000;;23700;23700;31000;25100
 Investissement;Recette;;10222;FCTVA;01;Finances;21000;;;20800;30000;15600
@@ -62,3 +62,5 @@ Investissement;Recette;;1323;Subvention du Département pour le toit;212;École;
 Investissement;Recette;;1641;Emprunt pour le toit de l’école;01;Finances;90000;;;90000;0;0
 Fonctionnement;Recette;;002;Excédent de fonctionnement reporté;01;Finances;32000;;;;;
 Investissement;Recette;;001;Excédent d’investissement reporté;01;Finances;18000;;;;;
+Fonctionnement;Dépense;;023;Virement à la section d’investissement;01;Finances;83500;;;;;
+Investissement;Recette;;021;Virement de la section de fonctionnement;01;Finances;83500;;;;;
