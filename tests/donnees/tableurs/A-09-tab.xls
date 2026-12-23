@@ -1,0 +1,16 @@
+Section	Sens	Chapitre	Compte	Fonction	Libellé	BP 2026	DM 2026	Total voté 2026	Engagé 2026	Mandaté 2026
+Fonctionnement	Dépense	011	60612	020	Électricité	12 000,00	0,00	12 000,00	9 000,00	8 000,50
+Fonctionnement	Dépense	011	60632	020	Petit équipement	3 500,00	500,00	4 000,00	2 100,00	2 100,00
+Fonctionnement	Dépense	011	6156	020	Maintenance	4 200,00	0,00	4 200,00	4 200,00	3 100,00
+Fonctionnement	Dépense	012	6411	020	Personnel titulaire	98 000,00	0,00	98 000,00	90 000,00	90 000,00
+Fonctionnement	Dépense	012	6413	211	Personnel non titulaire	22 000,00	3 000,00	25 000,00	20 000,00	20 000,00
+Fonctionnement	Dépense	65	65748	40	Subventions aux associations	6 000,00	0,00	6 000,00	6 000,00	5 500,00
+Fonctionnement	Dépense	66	66111	01	Intérêts des emprunts	2 100,00	0,00	2 100,00	2 100,00	1 900,00
+Fonctionnement	Recette	70	7067	281	Cantine	15 000,00	0,00	15 000,00	0,00	12 000,00
+Fonctionnement	Recette	731	73111	01	Impôts directs locaux	97 000,00	0,00	97 000,00	0,00	97 000,00
+Fonctionnement	Recette	74	74111	01	Dotation forfaitaire	41 000,00	1 000,00	42 000,00	0,00	38 500,00
+Investissement	Dépense	16	1641	01	Emprunts, capital	14 000,00	0,00	14 000,00	14 000,00	12 000,00
+Investissement	Dépense	21	2188	211	Mobilier de l’école	8 000,00	0,00	8 000,00	7 000,00	6 500,00
+Investissement	Dépense	23	2313	211	Travaux de l’école	60 000,00	5 000,00	65 000,00	48 000,00	30 000,00
+Investissement	Recette	13	1321	01	Subvention de l’État	20 000,00	0,00	20 000,00	0,00	0,00
+Investissement	Recette	10	10222	01	FCTVA	9 000,00	0,00	9 000,00	0,00	9 000,00

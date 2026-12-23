@@ -44,11 +44,48 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 | RG-79 | Rappel d'enregistrer après huit saisies ou dix minutes ; « Plus tard » le fait taire vingt minutes. Mémoire du navigateur pleine : l'écran le dit aussitôt |
 | RG-80 | Budget à préparer sans fichier : celui de l'année jusqu'à la date limite de vote, puis celui de l'année d'après. L'autre année reste proposée |
 
-Chaque règle a son test dans `tests/clair.test.js`.
+## Lire n'importe quel tableur (`src/coeur/tableur.js`)
+
+| Règle | Énoncé |
+|---|---|
+| RG-81 | Le format se reconnaît au contenu, jamais au nom : xlsx, xlsm, xls (97-2003 et 5.0), ods, HTML, XML 2003, CSV et texte (UTF-8, UTF-16, Windows). Fichier protégé, xlsb, Word ou PDF : un message dit quoi faire |
+| RG-82 | Les titres peuvent tenir sur une à trois lignes, après un en-tête, ou manquer. Dépenses et recettes : côte à côte, en feuilles séparées ou en colonnes. Montants en euros, milliers ou millions |
+| RG-83 | Les sous-totaux se reconnaissent par le calcul (une ligne égale à la somme des précédentes), pas seulement par le mot « total » |
+| RG-84 | Feuilles récapitulatives, doublons, autres années et budgets annexes : écartés, avec la raison à l'écran, et réintégrables |
+| RG-85 | Les totaux écrits dans le fichier servent de preuve : l'outil les compare à ce qu'il a lu. Un écart est annoncé avant d'importer |
+| RG-86 | Rien n'entre sans avoir été montré : totaux d'abord, puis feuilles, colonnes, premières lignes et lignes écartées. Une lecture incertaine bloque et demande |
+
+Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, même écrits dans la colonne « Compte » ou sans leur zéro de tête.
+
+## Le fleuve du budget et le mode conseil (`src/coeur/fleuve.js`)
+
+| Règle | Énoncé |
+|---|---|
+| RG-87 | Un courant par chapitre, le reste dans « Autres ». La somme des courants est la somme des lignes |
+| RG-88 | Ce qui reste pour investir = recettes moins dépenses de fonctionnement, opérations réelles, résultat reporté compris |
+| RG-89 | Ce qui manque ou reste sans emploi est un courant à part, jamais caché |
+| RG-90 | La largeur est proportionnelle au montant, à la même échelle du haut en bas |
+| RG-91 | « Et si… ? » : de −30 à +30 % sur un courant. Rien n'est enregistré |
+| RG-92 | Mode conseil : une phrase par scène, au clavier ou à la télécommande. Chaque chiffre dessiné existe aussi en texte |
+
+## Les dossiers du conseil (`ecrireDocsCollectivite` dans `src/coeur/coeur.js`)
+
+| Règle | Énoncé |
+|---|---|
+| RG-93 | Un dossier par séance, un seul Word : ajuster, débattre, investir avant le vote, voter, approuver les comptes. Le rapport vaut note de synthèse (L2121-12, L5211-1) |
+| RG-94 | Taux d'imposition : aucun taux proposé, seulement le rappel publié et la valeur d'un point (CGI, 1636 B sexies et 1639 A) |
+| RG-95 | Mouvements entre chapitres : 7,5 % au plus des dépenses réelles de chaque section, hors personnel (L1612-28) |
+| RG-96 | Compte financier unique : l'exécution par chapitre vient du fichier ; les résultats sont repris du compte, car l'outil ne lit pas les opérations d'ordre (L1612-12, L2121-14) |
+| RG-97 | Affectation : l'excédent couvre d'abord le besoin de financement de l'investissement, restes à réaliser compris ; le solde est libre (L1612-32, R1612-52, R1612-53) |
+| RG-98 | Budget suivant incomplet, équilibre non atteint, date avant le 31 décembre : le document le dit en jaune. Un total partiel n'est jamais présenté comme le budget |
+
+Chaque règle a son test dans `tests/` : `clair`, `tableur`, `fleuve` et `documents`.
 
 ## Décisions
 
 - **Accueil par une question** plutôt que trois portes : le nom de la collectivité suffit pour voir quelque chose d'utile.
+- **Le fleuve** : le budget se lit comme un cours d'eau, parce que la question des élus est « que reste-t-il pour investir ? ». Ce reste est le seul courant doré.
+- **Des dossiers plutôt que des modèles** : une secrétaire de mairie prépare une séance, pas un document.
 - **L'eau** : un chapitre est un vase, une vanne fermée les sépare, parce que seul le conseil déplace des crédits d'un chapitre à l'autre. L'image porte la règle.
 - **Un classeur plutôt qu'un fichier propre à l'outil** : la collectivité doit pouvoir lire ses chiffres même si l'outil disparaît.
 - **Données dans le dépôt** plutôt qu'interrogées en direct : l'outil n'appelle personne et reste utilisable si un site change.

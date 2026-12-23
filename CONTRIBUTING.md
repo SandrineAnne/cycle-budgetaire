@@ -6,5 +6,5 @@ Les retours de collectivités sont les bienvenus, en particulier :
 - une ligne mal devinée dans « Peut-on dépenser ? » : la phrase écrite et le compte attendu ;
 - une amélioration des modèles de rapports ou de délibérations, avec la référence du texte (Légifrance).
 
-Avant toute proposition de modification : `node --test tests/generique.test.js tests/clair.test.js` et `node tests/reference/verifier.js index.html` doivent passer, et l'outil doit s'ouvrir sans erreur (`tests/essai_ouverture.js`).
+Avant toute proposition de modification : `node --test tests/*.test.js` et `node tests/reference/verifier.js index.html` doivent passer, et l'outil doit s'ouvrir sans erreur (`tests/essai_ouverture.js`).
 Ne jamais déposer de données réelles de collectivité dans une issue ou une contribution.

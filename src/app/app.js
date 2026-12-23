@@ -53,7 +53,7 @@
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
-  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs'];   // version 2 : dépenses notées, choix « avant le vote »
+  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
   function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
@@ -268,15 +268,11 @@
     const erreur = e => { if (zone) zone.innerHTML = '<div class="err" role="alert"><b>Import impossible.</b> ' + esc(e.message) + '</div>'; else toast(e.message); };   // nosec : message échappé par esc()
     try {
       if (/\.json$/i.test(f.name)) { restaurer(await lireFichier(f)); return; }
-      if (/\.xls$/i.test(f.name)) throw new Error('Ancien format Excel (.xls) : enregistrez le fichier au format .xlsx ou en CSV, puis déposez-le à nouveau.');
       if (f.size > 30 * 1024 * 1024) throw new Error('Fichier trop volumineux (plus de 30 Mo).');
-      if (/\.xml$/i.test(f.name)) { const ex = C.importerBudgetXML(await lireFichier(f), { plan: PLAN, regroupement: 'fonction', fichier: f.name }); finirImport(ex, ex.lignes.some(l => l.comF) ? 'fonction' : 'aucun', ex.collectivite, 'document budgétaire XML'); return; }
-      let feuilles;
-      if (/\.xlsx$/i.test(f.name)) {
-        if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur ne sait pas ouvrir un classeur Excel : utilisez Edge, Chrome ou Firefox à jour, ou un fichier CSV.');
-        feuilles = (await C.lireXlsx(await f.arrayBuffer(), true)).filter(F => F.lignes.length);
-      } else feuilles = [{ nom: '', lignes: C.lireCSV(await lireFichier(f)) }];
-      if (!feuilles.length) throw new Error('Le fichier est vide.');
+      const brut = await f.arrayBuffer();
+      if (/\.xml$/i.test(f.name) && !/office:spreadsheet/.test(TAB.decoder(new Uint8Array(brut)).slice(0, 5000))) { const ex = C.importerBudgetXML(await lireFichier(f), { plan: PLAN, regroupement: 'fonction', fichier: f.name }); finirImport(ex, ex.lignes.some(l => l.comF) ? 'fonction' : 'aucun', ex.collectivite, 'document budgétaire XML'); return; }
+      if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour ouvrir un classeur. Utiliser Edge, Chrome ou Firefox à jour, ou un fichier CSV.');
+      const feuilles = await TAB.lireClasseur(brut, f.name, C);                                       // RG-81 : le contenu décide du format, pas l'extension
       const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
       if (estExportCSV(feuilles[0])) throw new Error('Ce fichier CSV a été fait par l’outil pour un autre logiciel. Pour reprendre le travail, ouvrir le classeur Excel fait avec le bouton « Enregistrer ».');
       // balance DGFiP : reconnue d'elle-même ; versée en réalisé N−1 si un budget N est déjà chargé
@@ -290,7 +286,7 @@
         }
         finirImport(b, 'aucun', b.collectivite, 'balance DGFiP ' + b.N + ' (réalisé)'); return;
       }
-      assistantImport(feuilles, f.name);
+      verifierImport(feuilles, f.name);
     } catch (e) { erreur(e); }
   }
   /* RG-34 : démonstration de la version publique — budget FICTIF d'une communauté de communes (2027 au 30/11/2027),
@@ -327,69 +323,6 @@
     charger(ex, reg);
     toast(ex.lignes.length + ' lignes importées (' + quoi + ', exercice ' + ex.N + ')' + (ex.ecartees.length ? ' · ' + ex.ecartees.length + ' écartée(s) : totaux, ordre, titres' : '') + '.' + (joints ? ' Réalisé ' + OFF.an + ' officiel ajouté sur ' + joints + ' ligne(s).' : '') + (ex.avertissements && ex.avertissements.length ? ' Attention : ' + ex.avertissements[0] : '') + annonceDossier());
     if (suite) suite(); return true;
-  }
-  /* assistant d'import : feuilles retenues, ligne d'en-tête, colonne de chaque champ (proposées, à vérifier), exercice,
-     regroupement des cartes ; aperçu et totaux recalculés à chaque choix ; correspondance gardée comme modèle */
-  function assistantImport(feuilles, nomFichier) {
-    const partage = feuilles.find(F => F.nom === 'Lignes') && feuilles.some(F => /^Clés d.imputation$/.test(F.nom)); if (partage) feuilles = feuilles.filter(F => F.nom === 'Lignes');   // export « à partager » : ses feuilles répètent les mêmes montants
-    const sig = F => F.lignes[C.detecterEntete(F.lignes)] ? F.lignes[C.detecterEntete(F.lignes)].map(h => String(h).trim().toLowerCase()).join('|') : '';
-    const F0 = feuilles.find(F => C.detecterEntete(F.lignes) >= 0) || feuilles[0];
-    const h0 = Math.max(0, C.detecterEntete(F0.lignes));
-    const entete = F0.lignes[h0] || [];
-    const modeles = lire('modeles', {}), cle = sig(F0), modele = modeles[cle];
-    const map = Object.assign({}, C.proposerCorrespondance(entete), modele ? modele.map : {});
-    const opts = j => '<option value="">— aucune —</option>' + entete.map((h, k) => '<option value="' + k + '"' + (j === k ? ' selected' : '') + '>' + esc(String(h || '(colonne ' + (k + 1) + ')').slice(0, 40)) + '</option>').join('');
-    const t = tiroir('Importer : vérifier les colonnes',
-      (partage ? '<div class="warnbox"><b>Ce classeur a été fait pour être lu.</b> Les propositions, les ajustements et les dépenses notées n’en reviendront pas. Pour tout reprendre, ouvrir le classeur fait avec « Enregistrer ».</div>' : '') +
-      (modele ? '<div class="ok"><b>Modèle reconnu</b> (' + esc(modele.nom || nomFichier) + ', ' + esc(modele.le || '') + ') : les colonnes sont réglées comme la dernière fois.</div>' : '<p>L’outil a reconnu les colonnes de <b>' + esc(nomFichier) + '</b>. Vérifiez chaque choix (ligne d’en-tête : n° ' + (h0 + 1) + (F0.nom ? ', feuille « ' + esc(F0.nom) + ' »' : '') + ').</p>') +
-      (feuilles.length > 1 ? '<fieldset class="gimp"><legend>Feuilles à importer</legend>' + feuilles.map((F, k) => '<label><input type="checkbox" class="g-f" value="' + k + '"' + (C.detecterEntete(F.lignes) >= 0 ? ' checked' : '') + '> ' + esc(F.nom || 'Feuille ' + (k + 1)) + ' <span class="cell-small">(' + F.lignes.length + ' lignes)</span></label>').join('') + '</fieldset>' : '') +
-      '<div class="gimp-grille">' + C.CHAMPS_IMPORT.map(ch => '<label>' + esc(GEN && ch.id === 'dm' ? 'Décision modificative ou budget supplémentaire' : ch.lab) + '<select data-ch="' + ch.id + '">' + opts(map[ch.id]) + '</select></label>').join('') + '</div>' +
-      '<div class="gimp-grille"><label>Exercice (année du budget)<input type="number" id="g-annee" min="2000" max="2100" value="' + esc(map.$annee || new Date().getFullYear()) + '"></label>' +
-      '<label>Nom de la collectivité ou du budget<input type="text" id="g-nom" value="' + esc((GEN && EX && !EX.demo && EX.collectivite) || (GEN && OFF && OFF.nom) || (modele && modele.nom) || '') + '" required placeholder="ex. Commune de …, budget principal"></label></div>' + (GEN && EX && !EX.demo ? '<p class="cell-small">À l’écran : <b>' + esc(quelBudget(EX)) + '</b>. Même nom et même année : il est mis à jour, ses saisies restent. Sinon, un autre budget s’ouvre à part.</p>' : '') +
-      '<fieldset class="gimp"><legend>Cartes en haut de l’écran</legend>' +
-        '<label><input type="radio" name="g-reg" value="fonction"> une par <b>fonction</b> (enseignement, voirie…)</label>' +
-        '<label><input type="radio" name="g-reg" value="service"> une par <b>service ou opération</b></label>' +
-        '<label><input type="radio" name="g-reg" value="aucun"> une seule : <b>tout le budget</b></label></fieldset>' +
-      '<div id="g-apercu" aria-live="polite"></div>' +
-      '<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="g-go">Importer</button><button class="btn" id="g-annuler">Annuler</button></p>');
-    const regDef = (modele && modele.reg) || (map.fonction != null ? 'fonction' : map.service != null ? 'service' : 'aucun');
-    (t.querySelector('input[name="g-reg"][value="' + regDef + '"]') || t.querySelector('input[name="g-reg"]')).checked = true;
-    const lireChoix = () => {
-      const m = {}; t.querySelectorAll('select[data-ch]').forEach(sl => { if (sl.value !== '') m[sl.dataset.ch] = +sl.value; });
-      const ks = [...t.querySelectorAll('.g-f')]; const fs = ks.length ? ks.filter(c => c.checked).map(c => feuilles[+c.value]) : feuilles;
-      return { m, fs, annee: +t.querySelector('#g-annee').value, nom: t.querySelector('#g-nom').value.trim(), reg: (t.querySelector('input[name="g-reg"]:checked') || {}).value || 'aucun' };
-    };
-    let dernier = null;
-    const apercu = () => {
-      const c = lireChoix(), z = t.querySelector('#g-apercu');
-      try {
-        if (c.m.compte == null && c.m.libelle == null) throw new Error('Choisissez au moins la colonne du compte ou celle du libellé.');
-        if (!['bp', 'vo', 're', 'pr', 'en', 'dm', 'r1'].some(k => c.m[k] != null)) throw new Error('Choisissez au moins une colonne de montant (prévu, voté, réalisé…).');
-        const ex = C.importerTableau(c.fs.map(F => ({ nom: F.nom, lignes: F.lignes })), Object.assign({ $annee: c.annee }, c.m), { plan: PLAN, annee: c.annee, regroupement: c.reg, nom: c.nom, fichier: nomFichier });
-        dernier = { ex, c };
-        const tot = (sens, k) => ex.lignes.filter(l => l.sens === sens).reduce((a, l) => a + (l[k] || 0), 0);
-        const k1 = c.m.vo != null || c.m.bp != null ? 'vo' : c.m.re != null ? 're' : 'pr';
-        const libk = { vo: 'voté', re: 'réalisé', pr: 'proposé' }[k1];
-        const ecs = {}; ex.ecartees.forEach(e => { ecs[e.motif] = (ecs[e.motif] || 0) + 1; });
-        z.innerHTML = '<div class="ok"><b>' + ex.lignes.length + ' lignes reconnues</b> · dépenses ' + libk + ' ' + E(Math.round(tot('D', k1) * 100)) + ' · recettes ' + libk + ' ' + E(Math.round(tot('R', k1) * 100)) + // nosec : nombres et textes échappés
-          (ex.ecartees.length ? ' · écartées : ' + Object.entries(ecs).map(([k, v]) => v + ' ' + esc(k)).join(', ') : '') + '</div>' +
-          '<div class="wrap" style="overflow:auto;max-height:240px"><table class="t"><thead><tr><th class="l">Sens</th><th class="l">Chapitre</th><th class="l">Compte</th><th class="l">Libellé</th><th>Voté</th><th>Réalisé</th></tr></thead><tbody>' +
-          ex.lignes.slice(0, 8).map(l => '<tr><td class="l">' + (l.sens === 'D' ? 'Dépense' : 'Recette') + ' ' + (l.sec === 'fonctionnement' ? 'F' : 'I') + '</td><td class="l">' + esc(l.pol) + '</td><td class="l">' + esc(l.nat) + '</td><td class="l">' + esc(l.acL.slice(0, 50)) + '</td><td class="num">' + E(Math.round(l.vo * 100)) + '</td><td class="num">' + E(Math.round(l.re * 100)) + '</td></tr>').join('') +
-          '</tbody></table></div><p class="cell-small">Les 8 premières lignes. Chapitre, section et sens complétés d’après le compte M57 quand le fichier ne les donne pas.</p>';
-        t.querySelector('#g-go').disabled = false;
-      } catch (e) { dernier = null; z.innerHTML = '<div class="err" role="alert">' + esc(e.message) + '</div>'; t.querySelector('#g-go').disabled = true; }   // nosec : message échappé
-    };
-    t.querySelectorAll('select,input').forEach(x => x.addEventListener('change', apercu));
-    t.querySelector('#g-annee').addEventListener('input', apercu);
-    t.querySelector('#g-annuler').addEventListener('click', fermer);
-    t.querySelector('#g-go').addEventListener('click', () => {
-      if (!dernier) return;
-      const { ex, c } = dernier, champ = t.querySelector('#g-nom');
-      if (GEN && !c.nom) { champ.setAttribute('aria-invalid', 'true'); champ.focus(); toast('Donner un nom à ce budget : il évite de mélanger deux collectivités.'); return; }
-      const md = lire('modeles', {}); md[cle] = { map: c.m, reg: c.reg, nom: c.nom, le: new Date().toLocaleDateString('fr-FR') }; ecrire('modeles', md);
-      try { finirImport(ex, c.reg, c.nom, nomFichier); } catch (e) { toast(e.message); }
-    });
-    apercu();
   }
   function resumeEcartees(L) {
     if (!Array.isArray(L) || (L[0] && L[0].n != null && !L[0].cle)) return L;
@@ -496,7 +429,7 @@
     $('#b-sauv').addEventListener('click', sauvegarder);
     $('#b-charg').addEventListener('click', choisirSauvegarde);
     majEtatSauvegarde();
-    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xml' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    $('#b-nouv').addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls' + (GEN ? ',.xlsm,.ods,.tsv,.xml,.json' : ''); fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     $('#b-synth').addEventListener('click', imprimerSynthese);
     $('#b-csv').addEventListener('click', exporterCSV);
     $('#b-xlsx').addEventListener('click', exporterXlsx);
@@ -608,7 +541,7 @@
       h += '<p><b>' + r.nAlertes + ' ligne' + (r.nAlertes > 1 ? 's' : '') + ' à surveiller</b> sur ' + r.n + ' (dépassement du voté, ou consommation en retard de plus de ' + S.seuil + ' points sur l\'année écoulée).</p>' +
         liste('Les plus importantes', v => esc(v.al) + ' · ' + M(v.re) + ' / ' + M(v.vo));
     } else if (r.type === 'dispo') {
-      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), 'voté − engagé') + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
+      h += '<div class="asst-kvs">' + kv('Voté ' + r.N, M(t.vo)) + kv('Engagé ' + r.N, M(t.en)) + kv('Disponible', M(t.dispo), DIT_DISPO) + '</div>' + liste('Plus gros disponibles', v => M(v.dispo));
     } else if (r.type === 'conso') {
       h += '<div class="asst-kvs">' + kv('Réalisé ' + r.N, M(t.re), t.vo ? nf0.format(t.re / t.vo * 100) + ' % du voté' : '') + kv('Engagé ' + r.N, M(t.en), t.vo ? nf0.format(t.en / t.vo * 100) + ' % du voté' : '') + kv('Voté ' + r.N, M(t.vo)) + '</div>' +
         liste('Plus gros réalisés', v => M(v.re) + (v.vo ? ' · ' + nf0.format(v.re / v.vo * 100) + ' %' : ''));
@@ -712,8 +645,8 @@
   // outil de l'année : du réalisé N−1 au voté N, puis au voté après les DM saisies ; évolution du BP N au BP N−1
   const points = a => ANNEE_SUIVIE() ? (EX.ouverture && a.lref
       ? [{ lab: 'BP ' + N1(), v: a.bp1 }, { lab: 'Voté ' + N1(), v: a.vo1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }]
-      : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
-    : [{ lab: 'Réalisé ' + N1(), v: a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
+      : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'Après DM', v: a.dm ? a.vo + a.dm : null }])
+    : [{ lab: 'Réalisé ' + N1(), v: SANS_R1() ? null : a.r1 }, { lab: 'BP ' + Nn(), v: a.bp }, { lab: 'Voté ' + Nn(), v: a.vo }, { lab: 'BP ' + Np(), v: a.n ? a.es : null }];
   const evol = (a, sens) => ANNEE_SUIVIE() ? (a.lref && a.bp1 ? '<span class="' + cls(a.bp - a.bp1, sens) + '"><b>' + fleche(a.bp - a.bp1) + ' ' + Ms(a.bp - a.bp1) + '</b> ' + pct(a.bp - a.bp1, a.bp1) + ' <small>/ BP ' + N1() + '</small></span>' : '<span class="flat">BP ' + Nn() + '</span>') : a.ecart == null ? '<span class="flat">BP ' + Np() + ' à renseigner</span>' : '<span class="' + cls(a.ecart, sens) + '"><b>' + fleche(a.ecart) + ' ' + Ms(a.ecart) + '</b> ' + pct(a.ecart, a.base) + '</span>';
   function vueGraph() {
     const L = lignesCom(), sens = S.sens, A = C.agreger(L, entries)[sens];
@@ -751,23 +684,26 @@
       '<span class="duo"><i class="d1" style="width:' + w(a.bp) + '"></i><i class="d2" style="width:' + w(a.n ? a.es : 0) + '"></i></span>' +
       '<span class="hsec-s">BP ' + Nn() + ' : ' + M(a.bp) + '</span></button>';
   }
+  /* budget suivant commencé mais pas fini : combien de lignes n'ont pas encore de montant */
+  function sansMontant(L, sens) { return L.reduce((n, l) => { const m = l.m[sens], s = C.saisieLigne(l, entries); return n + ((sens === 'D' ? s.ed : s.er) == null && (m.bp || m.vo || (EX.sansBudget && m.r1)) ? 1 : 0); }, 0); }
   function vueBP() {
     const L = lignesVue(), sens = S.sens, t = C.agreger(L, entries)[sens];
     const Lc = lignesCom(), sec = s => C.agreger(Lc.filter(l => l.sec === s), entries)[sens];
-    const av = AV(), p = t.vo ? t.re / t.vo : 0;
+    const av = AV(), p = t.vo ? t.re / t.vo : 0, manque = sansMontant(L, sens);
     let h = '<div class="titre"><h2>' + esc(perim(S.com)) + '</h2>' +
       '<span class="s">' + (sens === 'D' ? 'Dépenses' : 'Recettes') + ' · ' + (S.sec === 'all' ? 'fonctionnement et investissement' : S.sec) + ' · préparation du BP ' + Np() + '</span><span class="sp"></span>' + recherche() + segSens() + segSec() + '</div>';
     h += '<section class="hero" data-tuto="chiffres"><div class="hero-main">' +
       '<div class="hero-l"' + (EX.auditions && EX.auditions.applique ? ' title="' + esc('Chiffres des auditions figés dans l\'outil : ' + EX.auditions.source + (VALID() ? ' — ' + VALID().texte : '')) + '"' : '') + '>' + libBP() + '</div>' +
       '<div class="hero-v">' + (t.n ? M(t.es) : '—') + '</div>' + chip(t.ecart, t.base, sens) +
-      '<div class="hero-s">contre <b>' + M(t.bp) + '</b> au BP ' + Nn() + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b></div>' +
+      '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + (SANS_R1() ? '' : ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b>') + '</div>' +
       (t.ns ? '<div class="hero-n">✎ ' + t.ns + ' montant' + (t.ns > 1 ? 's' : '') + ' corrigé' + (t.ns > 1 ? 's' : '') + ' dans l\'outil par rapport ' + (PJ() ? (ARB() ? 'à l\'arbitrage' : 'aux auditions') : 'au BP') + '</div>' : '') +
+      (t.n && manque ? '<div class="hero-n"><b>Budget incomplet :</b> ' + manque + ' ligne' + (manque > 1 ? 's n’ont' : ' n’a') + ' pas encore de montant ' + Np() + '. L’évolution porte sur les lignes remplies.</div>' : '') +
       (!t.n ? '<div class="hero-n">Aucun montant ' + Np() + ' : saisissez-le dans le tableau ou utilisez « Initialiser ».</div>' : '') +
       '</div><div class="hero-secs">' + blocSection('Fonctionnement', 'fonctionnement', sec('fonctionnement'), sens) + blocSection('Investissement', 'investissement', sec('investissement'), sens) +
       '<div class="hsec hcons"><span class="hsec-l">Réalisé ' + Nn() + ' au ' + jour(EX.dateArrete) + '</span><span class="hsec-v">' + M(t.re) + '</span>' +
       '<span class="cbar" style="position:relative;height:8px;margin:8px 0 4px"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i>' + (av != null ? '<b class="repere" style="left:' + (av * 100).toFixed(1) + '%" title="part de l\'année écoulée"></b>' : '') + '</span>' +
       '<span class="hsec-s">' + nf0.format(p * 100) + ' % du voté ' + Nn() + (av != null ? ' · ' + nf0.format(av * 100) + ' % de l\'année écoulée' : '') + '</span>' +
-      '<span class="hsec-s">engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
+      '<span class="hsec-s">' + (SANS_EN() ? '' : 'engagé <b>' + M(t.en) + '</b>' + (t.vo ? ' (' + nf0.format(t.en / t.vo * 100) + ' % du voté)' : '') + ' · ') + 'disponible <b>' + M(C.disponible(t)) + '</b></span></div></div></section>';
     // d'où vient l'évolution
     const TH = parTheme(L.filter(l => actif(l, sens))).map(x => ({ x, a: C.agreger(x.L, entries)[sens] })).filter(o => o.a.bp || o.a.es || o.a.r1).sort((p, q) => (q.a.n ? q.a.es : q.a.bp) - (p.a.n ? p.a.es : p.a.bp));
     const mxd = Math.max(1, ...TH.map(o => Math.abs(o.a.ecart || 0)));
@@ -831,7 +767,7 @@
       '<dt>Service gestionnaire</dt><dd>' + esc(l.svc) + '</dd>' + (l.dir ? '<dt>Direction</dt><dd>' + esc(l.dir) + '</dd>' : '') +
       '<dt>Commission</dt><dd>' + esc(l.com || '—') + (l.regle ? ' <span class="cell-small" style="display:inline">(' + esc(l.regle.source || 'règle') + ')</span>' : '') + (l.comF && l.comF !== l.com ? ' · <b>Finances : ' + esc(l.comF) + '</b>' : '') + '</dd></dl>' +
       ((en.n || en.dmn) ? '<h3>Notes</h3>' + (en.n ? '<p><b>Commentaire :</b> ' + esc(en.n) + '</p>' : '') + (en.dmn ? '<p><b>Justification DM :</b> ' + esc(en.dmn) + '</p>' : '') : '');
-    tiroir(l.nl, h);
+    tiroir(l.nlR ? l.nl + ' / ' + l.nlR : l.nl, h);
     const bc = $('#b-copier-cles');
     if (bc) bc.addEventListener('click', () => {
       const txt = tri.map(x => [x.cle, x.natL || x.nat, x.sens === 'D' ? 'dépense' : 'recette', x.svc || ''].join('\t')).join('\n');
@@ -852,7 +788,7 @@
     if (!aRef && GEN) { if (!LIG.some(l => l.m.D.r1 || l.m.R.r1)) h += '<div class="note-ref" role="note"><b>Pour comparer avec ' + N1() + '</b>, ajoutez le réalisé ' + N1() + ' : déposez la balance comptable DGFiP de ' + N1() + ' (bouton « Importer un fichier »).</div>'; }
     else if (!aRef) h += '<div class="note-ref" role="note"><b>BP et voté ' + N1() + ' absents.</b> Déposez aussi l\'extraction ' + N1() + ' (bouton « Nouvelle extraction ») : elle sera gardée comme référence, sans remplacer celle de ' + Nn() + '. Le réalisé ' + N1() + ' est déjà là.</div>';
     h += '<div class="kpis" data-tuto="chiffres">' +
-      kpi(libR1(), M(t.r1) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
+      kpi(libR1(), (SANS_R1() ? '—' : M(t.r1)) + (EX.ouverture && aRef && t.vo1 ? '<small style="font-size:14px;color:var(--muted)"> · ' + nf0.format(t.r1 / t.vo1 * 100) + ' % du voté</small>' : ''), aRef ? 'BP ' + M(t.bp1) + ' · voté ' + M(t.vo1) : 'BP et voté ' + N1() + ' : extraction à déposer', '#c9cfdc') +
       kpi('Voté ' + Nn(), M(t.vo), 'BP ' + M(t.bp) + ' + DM ' + Ms(t.vo - t.bp), 'var(--bleu)') +
       kpiEng(t) +
       kpiConso(t) +
@@ -901,8 +837,8 @@
     const TH = parTheme(Lq);
     TH.sort((p, q) => C.agreger(q.L, entries)[sens].bp - C.agreger(p.L, entries)[sens].bp);
     const col = mode === 'bp' ? ['Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'BP ' + Np() + (PJ() ? ' <small>' + (ARB() ? 'arbitré' : LIBPJ) + '</small>' : ' <small>à saisir</small>'), 'Écart', 'Commentaire']
-      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>voté − engagé</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
-        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>voté − engagé</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
+      : mode === 'suivi' ? ['BP ' + N1(), 'Voté ' + N1(), libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Réalisé ' + Nn() + ' à date', 'Disponible <small>' + DIT_DISPO + '</small>', GEN ? 'Pas encore payé' : 'Reste à réaliser', 'Alerte']
+        : ['Voté ' + Nn(), 'Engagé', 'Consommé', 'Disponible <small>' + DIT_DISPO + '</small>', 'Reste', 'Besoin DM', 'Voté après DM', 'Justification'];
     const grp = mode === 'suivi' ? '<tr><th class="l"></th><th colspan="3" style="text-align:center;border-right:2px solid var(--line-2)">' + N1() + '</th><th colspan="7" style="text-align:center">' + Nn() + '</th></tr>' : '';
     const aENG = 'Engagements pris sur l\'année ' + Nn() + ' (bons de commande, marchés, arrêtés…), réalisé compris ; la barre compare au voté', aDISPO = 'Voté moins engagé : les crédits encore libres, comme la colonne « Disponible » de la requête ; en rouge si l\'engagé dépasse le voté';
     const aide = mode === 'bp' ? ['Compte administratif ' + N1() + ' : ce qui a été réellement dépensé ou encaissé', 'Budget primitif ' + Nn() + ', voté en début d\'année', 'BP ' + Nn() + ' + décisions modificatives : les crédits ouverts aujourd\'hui', aENG, 'Mandats ou titres émis depuis le 1er janvier ; la barre compare au voté', PJ() ? 'Montant ' + (ARB() ? 'arbitré' : 'proposé à l\'issue des auditions budgétaires') + ', repris de l\'extraction ; tapez un montant pour le corriger' : 'Montant à saisir', 'Du BP ' + Nn() + ' au BP ' + Np(), 'Arbitrage demandé, remarque, point de vigilance']
@@ -925,7 +861,7 @@
       for (const l of x.L) {
         const m = l.m[sens], s = C.saisieLigne(l, entries), en = entries[l.id] || {};
         const det = l.details.length > 0;
-        const lib = '<td class="l"><button class="lb" data-fiche="' + esc(l.id) + '" title="Fiche complète de la ligne">' + esc(l.nl) + '</button>' + (det ? (l.autres ? '<button class="bdg det ouv" data-ouv="' + esc(l.id) + '" aria-expanded="' + S.ouv.includes(l.id) + '">' + (S.ouv.includes(l.id) ? '▾ ' : '▸ ') + l.details.length + ' actions</button>' : '<span class="bdg det">' + l.details.length + ' sous-lignes</span>') : '') +
+        const lib = '<td class="l"><button class="lb" data-fiche="' + esc(l.id) + '" title="Fiche complète de la ligne">' + esc(sens === 'R' && l.nlR || l.nl) + '</button>' + (det ? (l.autres ? '<button class="bdg det ouv" data-ouv="' + esc(l.id) + '" aria-expanded="' + S.ouv.includes(l.id) + '">' + (S.ouv.includes(l.id) ? '▾ ' : '▸ ') + l.details.length + ' actions</button>' : '<span class="bdg det">' + l.details.length + ' sous-lignes</span>') : '') +
           '<span class="ls">' + (l.autres ? 'crédits hors lignes de l\'esquisse · ' + l.cles.length + ' clés' : esc(l.ac) + ' · ' + (l.cles.length === 1 ? '<code>' + esc(l.cles[0]) + '</code>' + (l.defaut && !l.groupe ? ' · ' + esc(l.nat || '') : '') : l.cles.length + ' clés, détail dans la fiche')) + '</span></td>';
         if (mode === 'bp') {
           const e = sens === 'D' ? s.ed : s.er, src = sens === 'D' ? s.sd : s.sr, saisi = sens === 'D' ? s.d : s.r;
@@ -978,19 +914,21 @@
   }
   /* RG-24 : crédits engagés (colonne « Engagé N » de la requête) et disponible = voté − engagé ; sans objet tant que
      l'année N n'a pas sa propre requête (RG-23 : engagé N à zéro) */
-  const ENG = () => !EX.ouverture;
+  const ENG = () => !EX.ouverture, DIT_DISPO = GEN ? 'voté moins engagé ou payé' : 'voté − engagé';
+  const SANS_EN = () => GEN && !LIG.some(l => l.m.D.en || l.m.R.en), SANS_R1 = () => GEN && !LIG.some(l => l.m.D.r1 || l.m.R.r1);   // colonne absente du fichier : un tiret, jamais un zéro
   function engage(m) {
-    if (!ENG()) return '—';
+    if (!ENG() || SANS_EN()) return '—';
     const p = m.vo ? m.en / m.vo : null;
     return E(m.en) + (p != null ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" title="' + esc(M(m.en) + ' engagés sur ' + M(m.vo) + ' votés') + '"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span><span class="cell-small">' + nf0.format(p * 100) + ' % du voté</span>' : '');
   }
-  const engC = m => ENG() ? E(m.en) : '—';
+  const engC = m => ENG() && !SANS_EN() ? E(m.en) : '—';
   function dispo(m) {
     if (!ENG()) return '—';
     const d = C.disponible(m);
     return d < -50 ? '<span class="neg" title="Engagé supérieur au voté">' + E(d) + '</span>' : E(d);
   }
   function kpiEng(t) {
+    if (ENG() && SANS_EN()) return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">—</div><div class="s">absent du fichier · disponible <b>' + M(C.disponible(t)) + '</b></div></div>';
     const p = t.vo ? t.en / t.vo : 0;
     return '<div class="kpi" style="--k:#8a94ad"><div class="l">Engagé ' + Nn() + '</div><div class="v">' + (ENG() ? M(t.en) : '—') + '</div>' +
       (ENG() ? '<span class="cbar eng' + (p > 1.001 ? ' hi' : '') + '" style="margin:4px 0"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></span>' +
@@ -1289,41 +1227,52 @@
      service des Assemblées les attribue. Regroupements par politique (« Avec D01 ») ; une action peut partir dans un autre
      rapport ou seule. RG-26 : regroupements de la session précédente proposés d'office. */
   /* RG-35 : version publique — documents budgétaires d'une collectivité (projets Word pré-remplis, à relire) */
-  function tiroirDocsCollectivite() {
-    const pref = lire('docs', {}), nom = EX.collectivite || '';
+  /* RG-93 à RG-98 : un dossier par séance du conseil, documents cochés d'avance, un seul Word à relire */
+  const DOSSIERS = () => ({
+    ajuster: ['Ajuster le budget ' + Nn(), ['rapdm', 'dm']], orienter: ['Débattre des orientations ' + Np(), ['rob', 'dob']], quart: ['Investir avant le vote du budget ' + Np(), ['quart']],
+    voter: ['Voter le budget ' + Np(), ['rapbp', 'presentation', 'bp', 'taux', 'virements']], comptes: ['Approuver les comptes ' + Nn(), ['rapcfu', 'cfu', 'affectation', 'rar']] });
+  function tiroirDocsCollectivite(dossier) {
+    const DS = DOSSIERS(), dos = DS[dossier] ? dossier : null, pref = lire('docs', {}), nom = EX.collectivite || '';
     const devine = /communaut[eé] de communes/i.test(nom) ? 'cc' : /agglom/i.test(nom) ? 'ca' : /syndicat|sivom|sivu|smictom|smict/i.test(nom) ? 'syndicat' : (EX.typeColl || 'commune');
     const type = pref.type || devine, D = C.donneesDocsCollectivite(LIG, entries, EX);
-    const DOCS = [['presentation', 'Présentation brève et synthétique du budget ' + Np(), 'jointe au budget primitif, mise en ligne après son adoption (CGCT, art. L1612-35 IV)'],
-      ['rob', 'Rapport d’orientation budgétaire ' + Np(), 'présenté dans les dix semaines avant l’examen du budget (art. L1612-26)'],
-      ['dob', 'Délibération : prise d’acte du débat d’orientation budgétaire', 'délibération spécifique prévue à l’art. L1612-26'],
-      ['bp', 'Délibération : adoption du budget primitif ' + Np(), 'à voter avant le 15 avril (30 avril l’année du renouvellement), art. L1612-2'],
-      ['dm', 'Délibération : décision modificative ou budget supplémentaire ' + Nn(), (D.dm.length ? D.dm.length + ' ligne(s) saisie(s) dans « Ajuster ' + Nn() + ' »' : 'aucun ajustement saisi : tableau à compléter') + ' · type ci-dessous']];
-    const coches = pref.docs || DOCS.map(d => d[0]).filter(k => k !== 'dm' || D.dm.length);
-    const t = tiroir('Rapports budgétaires', '<p>Projets en Word, <b>pré-remplis avec les chiffres de l’outil</b> : ce qui reste à écrire ou à vérifier est surligné en jaune. Aucune IA : des modèles, à relire et faire valider.</p>' +
-      '<p class="cell-small">Budget ' + Np() + ' : propositions saisies ou importées ; à défaut, voté ' + Nn() + ' reconduit. Mouvements réels seulement (sans opérations d’ordre).</p>' +
-      '<label style="display:block;margin:8px 0">Type de collectivité <select id="dc-type" style="width:100%">' + Object.entries({ commune: 'Commune', cc: 'Communauté de communes', ca: 'Communauté d’agglomération', syndicat: 'Syndicat' }).map(([k, v]) => '<option value="' + k + '"' + (k === type ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
-      '<p class="cell-small" id="dc-dob"></p>' +
-      '<label style="display:block;margin:8px 0">Nom <input id="dc-nom" type="text" style="width:100%" value="' + esc(pref.nom || nom) + '"></label>' +
-      '<label style="display:block;margin:8px 0">Date de la séance <input id="dc-seance" type="text" style="width:100%" placeholder="ex. 12 février ' + Np() + '" value="' + esc(pref.seance || '') + '"></label>' +
-      '<label style="display:block;margin:8px 0">Signataire <input id="dc-sign" type="text" style="width:100%" placeholder="Prénom NOM" value="' + esc(pref.signataire || '') + '"></label>' +
-      '<fieldset style="border:1px solid var(--line,#e3e7ef);border-radius:8px;margin:10px 0;padding:6px 12px"><legend>Documents</legend>' +
-        DOCS.map(d => '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="checkbox" class="dc-doc" value="' + d[0] + '"' + (coches.includes(d[0]) ? ' checked' : '') + '> <span><b>' + esc(d[1]) + '</b><br><span class="cell-small" style="display:inline">' + esc(d[2]) + '</span></span></label>').join('') + '</fieldset>' +
-      '<fieldset style="border:1px solid var(--line,#e3e7ef);border-radius:8px;margin:10px 0;padding:6px 12px"><legend>Ajustement en cours d’année</legend>' +
-        '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="radio" name="dc-modif" value="dm"' + (pref.modif === 'bs' ? '' : ' checked') + '> <span><b>Décision modificative</b> n° <input id="dc-num" type="number" min="1" max="20" value="' + esc(pref.numDM || 1) + '" style="width:4em"><br><span class="cell-small" style="display:inline">ajustement des crédits, autant de fois que nécessaire dans l’année</span></span></label>' +
-        '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="radio" name="dc-modif" value="bs"' + (pref.modif === 'bs' ? ' checked' : '') + '> <span><b>Budget supplémentaire</b><br><span class="cell-small" style="display:inline">facultatif, une fois par an : reprend les résultats de l’année précédente après le compte financier unique</span></span></label></fieldset>' +
-      '<p><button class="btn pri" type="button" id="dc-go">Télécharger le Word</button></p>');
-    const majDob = () => { const T = C.TYPES_COLL[t.querySelector('#dc-type').value]; t.querySelector('#dc-dob').textContent = 'Rapport d’orientation : ' + T.dob; };
-    t.querySelector('#dc-type').addEventListener('change', majDob); majDob();
-    t.querySelector('#dc-go').addEventListener('click', () => {
-      const M = { type: t.querySelector('#dc-type').value, nom: t.querySelector('#dc-nom').value.trim(), seance: t.querySelector('#dc-seance').value.trim(), signataire: t.querySelector('#dc-sign').value.trim(),
-        docs: [...t.querySelectorAll('.dc-doc:checked')].map(c => c.value),
-        modif: (t.querySelector('input[name="dc-modif"]:checked') || {}).value || 'dm', numDM: Math.max(1, +t.querySelector('#dc-num').value || 1) };
+    const DOCS = [['rapdm', 'Rapport au conseil sur l’ajustement', 'pourquoi, combien, équilibre par section'], ['dm', 'Délibération : décision modificative ou budget supplémentaire ' + Nn(), D.dm.length ? D.dm.length + ' ligne' + (D.dm.length > 1 ? 's' : '') + ' saisie' + (D.dm.length > 1 ? 's' : '') + ' dans « Ajuster ' + Nn() + ' »' : 'aucun ajustement saisi : tableau à compléter'],
+      ['rob', 'Rapport d’orientation budgétaire ' + Np(), 'dans les dix semaines avant l’examen du budget (art. L1612-26)'], ['dob', 'Délibération : prise d’acte du débat d’orientation', 'art. L1612-26'],
+      ['quart', 'Délibération : investir avant le vote du budget ' + Np(), 'calcul du quart par chapitre (art. L1612-1)'],
+      ['rapbp', 'Rapport au conseil sur le budget ' + Np(), 'l’essentiel, ce qui change, l’équilibre, la dette'], ['presentation', 'Présentation brève et synthétique', 'à mettre en ligne après le vote (art. L1612-35)'], ['bp', 'Délibération : budget primitif ' + Np(), 'avant le 15 avril, ou le 30 avril l’année du renouvellement (art. L1612-2)'],
+      ['taux', 'Délibération : taux des impôts locaux ' + Np(), 'à transmettre avant le 15 avril (CGI, art. 1639 A)'], ['virements', 'Délibération : mouvements entre chapitres', '7,5 % au plus, hors personnel (art. L1612-28)'],
+      ['rapcfu', 'Rapport au conseil sur les comptes ' + Nn(), 'ce qui était voté, ce qui a été réalisé'], ['cfu', 'Délibération : compte financier unique ' + Nn(), 'au plus tard le 30 juin (art. L1612-12)'], ['affectation', 'Délibération : affectation du résultat ' + Nn(), 'après le vote des comptes (art. L1612-32)'], ['rar', 'État des restes à réaliser ' + Nn(), 'à signer à la clôture (art. R1612-64)']];
+    const dedans = dos ? DS[dos][1].filter(k => !(k === 'taux' && type === 'syndicat')) : [], ligne = d => '<label class="dc-l"><input type="checkbox" class="dc-doc" value="' + d[0] + '"' + (dedans.includes(d[0]) ? ' checked' : '') + '> <span><b>' + esc(d[1]) + '</b><small>' + esc(d[2]) + '</small></span></label>';
+    const RR = window.Clair.restesARealiser(LIG), horsR = lire('rarHors', []), prisR = lire('rarRec', []), rar = { depenses: RR.depenses.filter(x => !horsR.includes(x.id)), recettes: RR.recettes.filter(x => prisR.includes(x.id)) }, somme = A => A.reduce((a, x) => a + x.montant, 0) / 100;
+    const res = lire('resultats', {}), champ = (id, l, v, aide) => '<label>' + l + '<input id="' + id + '" inputmode="decimal" value="' + (v == null || v === '' ? '' : nf2.format(v)) + '" placeholder="à reprendre du compte">' + (aide ? '<small>' + aide + '</small>' : '') + '</label>';
+    const repF = EX.reports ? (EX.reports.FR || 0) - (EX.reports.FD || 0) : null;
+    const t = tiroir(dos ? DS[dos][0] : 'Rapports et délibérations', '<div data-novocab><p>Un seul fichier Word, <b>déjà rempli avec les chiffres du budget</b>. Ce qui reste à écrire est surligné en jaune.</p>' +
+      '<div class="gimp-grille"><label>Nom<input id="dc-nom" type="text" value="' + esc(pref.nom || nom) + '"></label><label>Type de collectivité<select id="dc-type">' + Object.entries({ commune: 'Commune', cc: 'Communauté de communes', ca: 'Communauté d’agglomération', syndicat: 'Syndicat' }).map(([k, v]) => '<option value="' + k + '"' + (k === type ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
+      '<label>Date de la séance<input id="dc-seance" type="text" placeholder="ex. 12 février ' + Np() + '" value="' + esc(pref.seance || '') + '"></label><label>Signataire<input id="dc-sign" type="text" placeholder="Prénom NOM" value="' + esc(pref.signataire || '') + '"></label></div>' +
+      (dos ? '<h3>Dans le dossier</h3>' + DOCS.filter(d => dedans.includes(d[0])).map(ligne).join('') : '') +
+      '<div id="dc-blocdm"' + (dos && dos !== 'ajuster' ? ' hidden' : '') + '><h3>Quel ajustement ?</h3><label class="dc-l"><input type="radio" name="dc-modif" value="dm"' + (pref.modif === 'bs' ? '' : ' checked') + '> <span><b>Décision modificative</b> n° <input id="dc-num" type="number" min="1" max="20" value="' + esc(pref.numDM || 1) + '" aria-label="Numéro de la décision modificative"></span></label>' +
+        '<label class="dc-l"><input type="radio" name="dc-modif" value="bs"' + (pref.modif === 'bs' ? ' checked' : '') + '> <span><b>Budget supplémentaire</b><small>une fois par an, pour reprendre les résultats de l’année d’avant</small></span></label></div>' +
+      '<div id="dc-blocres"' + (dos !== 'comptes' ? ' hidden' : '') + '><h3>Les résultats</h3><p class="cell-small">À reprendre du compte financier unique. L’outil ne les calcule pas : il ne lit pas les opérations d’ordre.</p><div class="gimp-grille">' + champ('dr-resF', 'Résultat de fonctionnement de l’année', res.resF, 'Déficit : montant négatif') + champ('dr-repF', 'Résultat de fonctionnement reporté', res.repF != null ? res.repF : repF) + champ('dr-soldeI', 'Solde d’investissement, reports compris', res.soldeI, 'Besoin : montant négatif') +
+        champ('dr-rarD', 'Restes à réaliser, dépenses', res.rarD != null ? res.rarD : somme(rar.depenses)) + champ('dr-rarR', 'Restes à réaliser, recettes', res.rarR != null ? res.rarR : somme(rar.recettes)) + '</div><p id="dr-dit" aria-live="polite"></p></div>' +
+      '<details class="g-det"' + (dos ? '' : ' open') + '><summary>' + (dos ? 'Ajouter un autre document' : 'Les documents') + '</summary>' + DOCS.filter(d => !dedans.includes(d[0])).map(ligne).join('') + '</details>' +
+      '<p class="cell-small" id="dc-dob"></p><p class="g-actions"><button class="btn pri" type="button" id="dc-go">Télécharger le dossier Word</button></p><p class="cell-small">Des modèles à relire et à faire valider. Mouvements réels, sans les opérations d’ordre.</p></div>');
+    const q = s => t.querySelector(s), majDob = () => { q('#dc-dob').textContent = q('.dc-doc[value=rob]').checked ? 'Rapport d’orientation : ' + C.TYPES_COLL[q('#dc-type').value].dob : ''; };
+    const lireRes = () => { const R = {}; for (const k of ['resF', 'repF', 'soldeI', 'rarD', 'rarR']) { const v = q('#dr-' + k).value.trim(); R[k] = v === '' ? null : saisieNombre(v); } return R; };
+    const majRes = () => { const z = q('#dr-dit'); try { const R = lireRes(); if (R.resF == null || R.soldeI == null) { z.textContent = 'Avec le résultat de l’année et le solde d’investissement, l’outil propose l’affectation.'; return null; } const c = {}; for (const k in R) c[k] = Math.round((R[k] || 0) * 100); const A = C.affecterResultat(c);
+      z.innerHTML = A.cumul < 0 ? 'Déficit de <b>' + E(-A.cumul) + '</b> à reprendre en dépense de fonctionnement.' : 'Proposition : <b>' + E(A.r1068) + '</b> en réserves (compte 1068) pour couvrir l’investissement, <b>' + E(A.r002) + '</b> reportés en fonctionnement.' + (A.manque ? ' Il manque ' + E(A.manque) + ' pour tout couvrir.' : ''); return c; } catch (e) { z.textContent = 'Montant illisible. Exemple : 45 200,50'; return null; } };   // nosec : nombres
+    t.querySelectorAll('#dc-blocres input').forEach(i => i.addEventListener('input', majRes)); majRes();
+    t.querySelectorAll('.dc-doc').forEach(c => c.addEventListener('change', () => { const V = new Set([...t.querySelectorAll('.dc-doc:checked')].map(x => x.value)); q('#dc-blocdm').hidden = !(V.has('dm') || V.has('rapdm')); q('#dc-blocres').hidden = !(V.has('cfu') || V.has('rapcfu') || V.has('affectation')); majDob(); }));
+    q('#dc-type').addEventListener('change', majDob); majDob();
+    q('#dc-go').addEventListener('click', () => {
+      const M = { type: q('#dc-type').value, nom: q('#dc-nom').value.trim(), seance: q('#dc-seance').value.trim(), signataire: q('#dc-sign').value.trim(), docs: [...t.querySelectorAll('.dc-doc:checked')].map(c => c.value),
+        modif: (q('input[name="dc-modif"]:checked') || {}).value || 'dm', numDM: Math.max(1, +q('#dc-num').value || 1) };
       if (!M.docs.length) { toast('Cocher au moins un document.'); return; }
-      ecrire('docs', M);
-      if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie };
+      ecrire('docs', M); try { ecrire('resultats', lireRes()); } catch (e) { toast('Un résultat est illisible. Exemple : 45 200,50'); return; } marquerModifie();
+      if (!q('#dc-blocres').hidden) M.resultats = majRes();
+      if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie, taux: OFF.fiscalite, anTaux: OFF.an };
+      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, lire('rar', {})); if (M.docs.includes('rar')) M.rar = rar;
       const u = C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), M);
-      telecharger('Documents_budgetaires_' + Np() + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      toast(M.docs.length + ' document(s) dans le Word : relisez les passages surlignés.');
+      telecharger((dos ? DS[dos][0] : 'Documents budgetaires ' + Np()).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      toast(M.docs.length + (M.docs.length > 1 ? ' documents' : ' document') + ' dans le Word. Relire les passages surlignés.');
     });
   }
   function tiroirRapports() {
@@ -1435,7 +1384,7 @@
 
   function detailExcel(L) {
     const eu = c => c == null ? null : Math.round(c) / 100, tete = [GEN ? 'Carte' : 'Commission', 'Section', 'Thématique', 'Ligne', 'Clés', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', 'Service', GEN ? 'Fonction' : 'Direction',
-      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
+      'Réalisé ' + N1(), 'BP ' + N1(), 'Voté ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), '% du voté engagé', 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', '% du voté consommé'];
     const AN = ANNEE_SUIVIE();
     if (AN) tete.push('Besoin DM ' + Nn(), 'Voté après DM', 'Commentaire', 'Justification DM');
     else if (GEN) tete.push(libBP(), 'dont correction dans l\'outil', 'Écart au BP ' + Nn(), 'Ajustement ' + Nn(), 'Commentaire', 'Justification de l’ajustement');
@@ -1444,7 +1393,7 @@
     for (const l of L) for (const sens of ['D', 'R']) {
       if (!actif(l, sens) && !l.m[sens].pj && !l.m[sens].pr) continue;
       const m = l.m[sens], s = C.saisieLigne(l, entries), e = entries[l.id] || {}, es = sens === 'D' ? s.ed : s.er, dm = sens === 'D' ? s.dmd : s.dmr;
-      const r = [GEN ? comNom(l.com) : (l.com || ''), l.sec, l.theme.lab, l.nl + (sens === 'R' ? ' (recette)' : ''), l.cles.join(' '), l.pol, l.ac, l.svc, GEN ? (String(l.id).split('|')[4] || '') : (l.dir || ''),
+      const r = [GEN ? comNom(l.com) : (l.com || ''), l.sec, l.theme.lab, (sens === 'R' && l.nlR || l.nl) + (sens === 'R' ? ' (recette)' : ''), l.cles.join(' '), l.pol, l.ac, l.svc, GEN ? (String(l.id).split('|')[4] || '') : (l.dir || ''),
         eu(m.r1), l.ref ? eu(m.bp1) : null, l.ref ? eu(m.vo1) : null, eu(m.bp), eu(m.vo), eu(m.en), m.vo ? Math.round(m.en / m.vo * 1000) / 10 : null, eu(C.disponible(m)), eu(m.re), m.vo ? Math.round(m.re / m.vo * 1000) / 10 : null];
       const sa = sens === 'D' ? s.d : s.r;
       if (AN) r.push(eu(dm), eu(m.vo + (dm || 0)), e.n || '', e.dmn || '');
@@ -1458,8 +1407,8 @@
     complet = complet === true; const L = complet ? LIG : lignesCom(), eu = c => c == null ? null : Math.round(c) / 100, perim = (S.com === 'all' || complet ? (GEN ? 'Tout le budget' : 'Tout le Département') : S.com === '?' ? 'Lignes sans commission' : GEN ? comNom(S.com) : 'Commission ' + S.com + ' — ' + comNom(S.com));
     const filtres = complet ? '' : [S.dir !== 'all' ? 'direction : ' + S.dir : '', S.svc !== 'all' ? 'service : ' + S.svc : ''].filter(Boolean).join(', ');
     const det = detailExcel(L), tete = det[0], AN = ANNEE_SUIVIE();
-    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
-      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
+    const synth = [AN ? ['Sens', 'Section', 'Thématique', 'Lignes', libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Consommé ' + Nn(), '% du voté', 'DM ' + Nn() + ' saisies', 'Voté après DM']
+      : ['Sens', 'Section', 'Thématique', 'Lignes', 'Réalisé ' + N1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', 'Réalisé ' + Nn() + ' à date', libBP(), 'Écart au BP ' + Nn(), 'Évolution en %']];
     const gras = [];
     for (const [sens, lab] of [['D', 'Dépenses'], ['R', 'Recettes']]) for (const sec of ['fonctionnement', 'investissement']) {
       const Ls = L.filter(l => l.sec === sec && (actif(l, sens) || l.m[sens].pj || l.m[sens].pr)); if (!Ls.length) continue;
@@ -1469,7 +1418,7 @@
     }
     const parCle = new Map(EX.lignes.map(x => [x.cle, x]));
     const cles = [['Clé', GEN ? 'Carte' : 'Commission', 'Thématique', 'Ligne de l\'outil', 'Section', 'Sens', GEN ? 'Chapitre' : 'Politique', GEN ? 'Compte' : 'Action', GEN ? 'Libellé du compte' : 'Libellé de l\'action', 'Nature', 'Libellé de la nature', 'Service', GEN ? 'Fonction' : 'Catégorie',
-      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (voté − engagé)', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
+      libR1(), 'BP ' + Nn(), 'Voté ' + Nn(), 'Engagé ' + Nn(), 'Disponible (' + DIT_DISPO + ')', (AN ? 'Consommé ' : 'Réalisé ') + Nn()].concat(PJ() ? [(GEN ? 'Proposé ' : 'Auditions ') + Np()] : [])];
     for (const l of L) for (const k of l.cles) {
       const x = parCle.get(k); if (!x) continue;
       cles.push([k, GEN ? comNom(l.com) : (l.com || ''), l.theme.lab, l.nl, l.sec, x.sens === 'D' ? 'dépense' : 'recette', x.pol, x.ac, x.acL || '', x.nat, x.natL || '', x.svc || '', x.div || '',
@@ -1571,31 +1520,33 @@
     const TH = parTheme(L).map(x => ({ x, a: C.agreger(x.L, entries).D })).filter(o => o.a.bp || o.a.es || o.a.r1).sort((p, q) => (q.a.n ? q.a.es : q.a.bp) - (p.a.n ? p.a.es : p.a.bp));
     const mouv = L.map(l => { const s = C.saisieLigne(l, entries); return { l: l.nl, d: s.ed == null ? null : s.ed - l.m.D.bp }; }).filter(x => x.d);
     const H = mouv.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 7), B = mouv.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 7);
-    const es = D.n ? D.es : null;
+    const manque = sansMontant(L, 'D'), es = D.n && !manque ? D.es : null;                       // un total partiel ne se présente jamais comme le budget
     const msg = [];
     if (es != null) msg.push('<b>' + M(es) + '</b> proposés au BP ' + Np() + (D.ecart != null ? ', soit <b>' + Ms(D.ecart) + '</b> (' + syPct(D.ecart, D.base) + ') par rapport au BP ' + Nn() : ''));
-    if (es == null) msg.push('BP ' + Np() + ' : ' + AARB + ' dans l\'outil, ligne par ligne');
+    if (es == null && D.n) msg.push('BP ' + Np() + ' en préparation : <b>' + manque + ' ligne' + (manque > 1 ? 's' : '') + '</b> sans montant, ' + M(D.es) + ' déjà inscrits');
+    else if (es == null) msg.push('BP ' + Np() + ' : ' + AARB + ' dans l\'outil, ligne par ligne');
     if (H[0]) msg.push('Plus forte hausse : <b>' + esc(H[0].l) + '</b> (' + Ms(H[0].d) + ')');
     if (B[0]) msg.push('Plus forte baisse : <b>' + esc(B[0].l) + '</b> (' + Ms(B[0].d) + ')');
-    if (I.D.n || I.D.bp) msg.push('Investissement : <b>' + M(I.D.n ? I.D.es : I.D.bp) + '</b>' + (I.D.ecart != null ? ' (' + syPct(I.D.ecart, I.D.base) + ')' : '') + ' · fonctionnement : <b>' + M(F.D.n ? F.D.es : F.D.bp) + '</b>');
+    if (es != null && (I.D.n || I.D.bp)) msg.push('Investissement : <b>' + M(I.D.n ? I.D.es : I.D.bp) + '</b>' + (I.D.ecart != null ? ' (' + syPct(I.D.ecart, I.D.base) + ')' : '') + ' · fonctionnement : <b>' + M(F.D.n ? F.D.es : F.D.bp) + '</b>');
+    TH.forEach(o => { if (o.a.n && sansMontant(o.x.L, 'D')) { o.a = Object.assign({}, o.a, { n: 0, ecart: null }); } });   // thématique à moitié remplie : son budget voté reste la référence
     const T8 = TH.slice(0, 9), maxT = syMax(T8.map(o => Math.max(o.a.n ? o.a.es : 0, o.a.bp)));
     const parts = es ? [['Fonctionnement', F.D.n ? F.D.es : F.D.bp], ['Investissement', I.D.n ? I.D.es : I.D.bp]] : [];
     const tot = parts.reduce((a, p) => a + p[1], 0) || 1;
     const recto = '<div class="pg sy">' + syEntete(sySurCom() + ' · préparation du BP ' + Np(), syTitreCom(), '<span>Dépenses</span><span>données au ' + jour(EX.dateArrete) + '</span>') +
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">' + (es != null ? 'BP ' + Np() + ' proposé' : 'BP ' + Nn()) + '</div><div class="sy-num">' + esc(M(es != null ? es : D.bp)) + '</div>' +
-        (D.ecart != null ? syChip(D.ecart, D.base, 'D') : '<span class="sy-chip flat">BP ' + Np() + ' ' + AARB + '</span>') + '<div class="sy-ctx">' + (es != null ? 'contre ' + esc(M(D.bp)) + ' au BP ' + Nn() : 'voté ' + Nn() + ' : ' + esc(M(D.vo))) + '</div>' +
+        (es != null && D.ecart != null ? syChip(D.ecart, D.base, 'D') : '<span class="sy-chip flat">BP ' + Np() + ' ' + (D.n ? 'en préparation' : AARB) + '</span>') + '<div class="sy-ctx">' + (es != null ? 'contre ' + esc(M(D.bp)) + ' au BP ' + Nn() : 'voté ' + Nn() + ' : ' + esc(M(D.vo))) + '</div>' +
         (parts.length ? '<div class="sy-split">' + parts.map((p, i) => '<div style="flex:' + Math.max(1, p[1]) + '" class="' + (i ? 'inv' : 'fon') + '"></div>').join('') + '</div><div class="sy-splitl">' + parts.map(p => '<span>' + esc(p[0]) + ' <b>' + esc(M(p[1])) + '</b> · ' + nf0.format(p[1] / tot * 100) + ' %</span>').join('') + '</div>' : '') + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: 'Réalisé ' + N1(), v: SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'BP ' + Np(), v: es }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>' + (es != null ? 'BP ' + Np() + ' proposé · trait : BP ' + Nn() : 'BP ' + Nn()) + '</small></h2>' +
         syBarres(T8.map(o => ({ l: o.x.t.lab, v: o.a.n ? o.a.es : o.a.bp, ref: o.a.bp, note: o.a.ecart != null ? syChip(o.a.ecart, o.a.base, 'D') : '<span class="sy-chip flat">' + AARB + '</span>' })), maxT) +
         (TH.length > 9 ? '<p class="sy-plus">+ ' + (TH.length - 9) + ' autre(s) thématique(s) : ' + esc(M(TH.slice(9).reduce((a, o) => a + (o.a.n ? o.a.es : o.a.bp), 0))) + '</p>' : '') + '</section>' +
       syPied('Produit avec ' + esc(APP.nom) + ' v' + esc(APP.version) + ' · évolutions du BP ' + Nn() + ' au BP ' + Np() + ' proposé, sur les lignes renseignées' + (VALID() ? ' · ' + esc(VALID().texte) : ''), 1) + '</div>';
-    const ligneSec = (lib, a) => '<tr><td class="l">' + lib + '</td><td>' + E(a.D.bp) + '</td><td><b>' + (a.D.n ? E(a.D.es) : '—') + '</b></td><td>' + (a.D.ecart != null ? syChip(a.D.ecart, a.D.base, 'D') : '') + '</td><td>' + E(a.R.bp) + '</td><td><b>' + (a.R.n ? E(a.R.es) : '—') + '</b></td></tr>';
+    const ligneSec = (lib, a) => '<tr><td class="l">' + lib + '</td><td>' + E(a.D.bp) + '</td><td><b>' + (a.D.n ? E(a.D.es) + (manque ? ' *' : '') : '—') + '</b></td><td>' + (a.D.ecart != null && !manque ? syChip(a.D.ecart, a.D.base, 'D') : '') + '</td><td>' + E(a.R.bp) + '</td><td><b>' + (a.R.n ? E(a.R.es) : '—') + '</b></td></tr>';
     const verso = '<div class="pg sy">' + syEntete(sySurCom() + ' · BP ' + Np(), 'Ce qui bouge', '<span>du BP ' + Nn() + ' au BP ' + Np() + ' proposé</span><span>ligne par ligne</span>') +
       syDivergent(H, B, ['Principales hausses', 'Principales baisses', 'Aucune évolution saisie ligne par ligne à ce jour.']) +
       '<section class="sy-sec"><h2 class="sy-h2">Par section</h2><table class="sy-t"><thead><tr><th class="l"></th><th>BP ' + Nn() + ' dépenses</th><th>BP ' + Np() + ' proposé</th><th>Évolution</th><th>BP ' + Nn() + ' recettes</th><th>BP ' + Np() + ' proposé</th></tr></thead><tbody>' +
-        ligneSec('Fonctionnement', F) + ligneSec('Investissement', I) + ligneSec('<b>Total</b>', A) + '</tbody></table></section>' +
+        ligneSec('Fonctionnement', F) + ligneSec('Investissement', I) + ligneSec('<b>Total</b>', A) + '</tbody></table>' + (manque ? '<p class="sy-plus">* total partiel : ' + manque + ' ligne(s) de dépense sans montant ' + Np() + '</p>' : '') + '</section>' +
       syPied('Montants en euros · hausses et baisses : BP ' + Np() + ' proposé (avec les corrections saisies dans l\'outil) comparé au BP ' + Nn(), 2) + '</div>';
     syImprimer(recto + verso);
   }
@@ -1620,7 +1571,7 @@
     const recto = '<div class="pg sy">' + syEntete(sySurCom() + ' · budget ' + Nn(), syTitreCom(), '<span>Dépenses</span><span>' + (o ? 'ouverture du budget' : 'exécution au ' + jour(EX.dateArrete)) + '</span>') +
       '<section class="sy-hero"><div class="sy-big"><div class="sy-lab">Voté ' + Nn() + '</div><div class="sy-num">' + esc(M(D.vo)) + '</div>' + (D.dm ? syChip(D.dm, D.vo, 'D').replace('</span>', ' de DM</span>') : '') +
         '<div class="sy-ctx">BP ' + Nn() + ' ' + esc(M(D.bp)) + ' · ' + esc(libR1()) + ' ' + esc(M(o ? D.vo1 : D.r1)) + '</div>' + jauge + '</div>' +
-        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
+        '<div class="sy-trajw"><div class="sy-lab">Trajectoire des dépenses</div>' + syTrajectoire([{ l: o ? 'Voté ' + N1() : 'Réalisé ' + N1(), v: o ? D.vo1 : SANS_R1() ? null : D.r1 }, { l: 'BP ' + Nn(), v: D.bp }, { l: 'Voté ' + Nn(), v: D.vo }, { l: 'Après DM', v: D.dm ? D.vo + D.dm : null }]) + '</div>' +
         '<div class="sy-msg"><div class="sy-lab">À retenir</div><ul>' + msg.slice(0, 4).map(m => '<li>' + m + '</li>').join('') + '</ul></div></section>' +
       '<section class="sy-th"><h2 class="sy-h2">Par thématique <small>barre : voté ' + Nn() + (o ? '' : ' · partie foncée : consommé') + '</small></h2>' +
         syBarres(T8.map(x => ({ l: x.x.t.lab, v: x.a.vo, fill: o ? null : x.a.re, note: o ? (x.a.dm ? syChip(x.a.dm, x.a.vo, 'D') : '') : '<span class="sy-chip flat">' + (x.a.vo ? nf0.format(x.a.re / x.a.vo * 100) + ' %' : '—') + '</span>' + (x.a.dm ? syChip(x.a.dm, 0, 'D') : '') })), maxT) +

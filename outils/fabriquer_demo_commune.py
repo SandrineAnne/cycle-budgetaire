@@ -67,6 +67,8 @@ L = [
 ('I','R','13461','Subvention de l’État (DETR) pour le toit','212','École',56000,0,'',0,0,0),
 ('I','R','1323','Subvention du Département pour le toit','212','École',30000,0,'',15000,0,0),
 ('I','R','1641','Emprunt pour le toit de l’école','01','Finances',90000,0,'',90000,0,0),
+('F','R','002','Excédent de fonctionnement reporté','01','Finances',32000,0,'','','',''),
+('I','R','001','Excédent d’investissement reporté','01','Finances',18000,0,'','','',''),
 ]
 H = ['Section','Sens','Chapitre','Compte','Libellé','Fonction','Service','BP {N}','DM {N}','Engagé {N}','Réalisé {N}','Proposition {N+1}','Réalisé {N-1}']
 rows = [H] + [['Fonctionnement' if l[0]=='F' else 'Investissement','Dépense' if l[1]=='D' else 'Recette','',*l[2:6],l[6],l[7] or '',l[8],l[9],l[10],l[11]] for l in L]

@@ -1,4 +1,4 @@
-[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
+[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ». Le budget devient ensuite un fleuve, puis une présentation plein écran : « Il reste 83 500 € pour investir ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
 
 # Cycle budgétaire
 
@@ -14,13 +14,14 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 
 ## Essayer en une minute
 
-1. Ouvrir l'outil et écrire le nom d'une commune. **Ses comptes officiels sont déjà là**, de 2018 à 2025.
+1. [Ouvrir l'outil](https://sandrineanne.github.io/cycle-budgetaire/) et écrire le nom d'une commune. **Ses comptes officiels sont déjà là**, de 2018 à 2025.
 2. Cliquer sur « Essayer avec une commune inventée ».
 3. Dans « Peut-on dépenser ? », écrire une dépense avec des mots ordinaires.
+4. Ouvrir « D'où vient l'argent ? », puis « Présenter au conseil ».
 
 Pour travailler sur le vrai budget, il faut ouvrir un fichier : l'export du logiciel financier, tel qu'il est.
 
-## Les cinq questions
+## Les six questions
 
 ### 1. Où en est-on ?
 
@@ -43,23 +44,45 @@ On écrit « réparer la chaudière de l'école, 4 500 € ». L'outil trouve la
 
 ![L'écran « Peut-on dépenser ? » : la phrase écrite, la ligne trouvée, la réponse « Oui, grâce au chapitre » et trois vases reliés.](docs/captures/depenser.jpg)
 
-### 3. Que prévoir pour la suite ?
+### 3. D'où vient l'argent ?
+
+Le budget devient un fleuve. Chaque courant est large comme son montant. En doré : **ce qui reste pour investir**.
+
+![Le fleuve du budget d'une commune inventée : les impôts, les dotations et les taxes entrent à gauche ; le personnel et les achats sortent à droite ; un courant doré continue vers l'investissement.](docs/captures/fleuve.jpg)
+
+Un curseur répond aux « et si ? » : personnel à +3 %, impôts à −2 %. Le fleuve bouge, la phrase aussi. Il s'imprime, ou s'enregistre en image pour le bulletin municipal.
+
+### 4. Que prévoir pour la suite ?
 
 L'ajustement de l'année (les décisions modificatives), le budget suivant, et ce que le conseil peut autoriser **avant le vote** : le quart d'investissement, les restes à réaliser, les dates à tenir.
 
 ![L'écran « Avant le vote du budget 2028 » : le quart d'investissement par chapitre et le bouton « Délibération en Word ».](docs/captures/avant.jpg)
 
-### 4. Que faire si… ?
+### 5. Que faire si… ?
 
 Une ligne dépassée, une facture de décembre en janvier, un budget en déséquilibre : 14 situations, étape par étape. Chaque règle ouvre **le texte officiel, avec le passage surligné**.
 
 ![Une situation, « Des travaux commandés ne sont pas payés au 31 décembre », et l'article R. 1612-52 ouvert à droite.](docs/captures/que-faire-si.jpg)
 
-### 5. Que donner au conseil ?
+### 6. Que donner au conseil ?
 
-« Le point budget » tient sur une page. S'y ajoutent la synthèse recto verso, le rapport d'orientation et les délibérations, en Word. Les chiffres y sont déjà. Ce qui reste à écrire est surligné en jaune.
+**À l'écran, le mode conseil** : une phrase par scène, en plein écran. Les flèches ou la télécommande suffisent.
 
-![Trois pages Word : présentation synthétique, rapport d'orientation, délibération du quart d'investissement.](docs/captures/documents-word.jpg)
+![Le mode conseil : « Il reste 83 500 € pour investir », et le courant doré qui traverse l'écran.](docs/captures/conseil.jpg)
+
+**Sur papier** : le point budget sur une page, la synthèse recto verso, le fleuve en affiche.
+
+**Pour la séance, un dossier en un seul Word**, chiffres déjà remplis. Ce qui reste à écrire est surligné en jaune.
+
+| La séance | Dans le dossier |
+|---|---|
+| Ajuster le budget | Rapport, délibération de la décision modificative |
+| Débattre des orientations | Rapport d'orientation, délibération |
+| Investir avant le vote | Délibération, avec le calcul du quart |
+| Voter le budget | Rapport, présentation à mettre en ligne, budget, taux d'imposition, mouvements entre chapitres |
+| Approuver les comptes | Rapport, compte financier unique, affectation du résultat calculée, restes à réaliser |
+
+![Trois pages Word : rapport au conseil sur le budget, délibération des taux d'imposition, affectation du résultat.](docs/captures/documents-word.jpg)
 
 ---
 
@@ -87,14 +110,16 @@ Pas de note, pas de classement. La comparaison se fait avec la médiane des comm
 
 | Fichier | Ce que fait l'outil |
 |---|---|
-| Tableau Excel ou CSV, export du logiciel financier | Repère les titres, propose les colonnes, écarte les totaux, garde le réglage |
+| Tableau, export du logiciel financier | Le lit tel qu'il est : Excel ancien ou récent, LibreOffice, CSV, texte, page HTML |
 | Budget XML transmis à la préfecture | Le lit sans réglage |
 | Balance de la DGFiP | La reconnaît, et l'ajoute au budget déjà ouvert |
 | Aucun | Part des comptes officiels, ou d'un modèle à remplir |
 
-Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et le sens se déduisent du compte.
+**Rien n'entre sans preuve.** L'outil additionne ce qu'il a lu, compare aux totaux écrits dans le fichier, et montre le résultat avant d'importer. Un écart s'affiche en toutes lettres. Les lignes écartées restent consultables.
 
-![La fenêtre d'import : les colonnes du fichier sont reconnues et proposées.](docs/captures/import.jpg)
+Titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en milliers d'euros, sous-totaux, feuilles en double : c'est prévu. Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et le sens se déduisent du compte.
+
+![La fenêtre « Vérifier avant d'importer » : dépenses et recettes par section, et la phrase « 13 totaux du fichier sont retrouvés ».](docs/captures/import.jpg)
 
 ## Sa place parmi les autres outils
 
@@ -109,12 +134,15 @@ Plan de comptes M57 2026 intégré (2 041 comptes) : le chapitre, la section et 
 
 ## Des calculs vérifiés
 
+- **L'import est mis à l'épreuve** avec 68 fichiers difficiles et des milliers de tableaux tirés au hasard, dont le résultat est connu d'avance. Aucun montant faux n'est passé sans avertissement.
 - **Quatre budgets réels** sont relus à chaque modification et comparés au centime. Le bouton « Vérifier l'outil » refait ce test sur place. [Méthode](tests/reference/README.md).
 - **Les comptes embarqués sont recoupés** avec ceux de l'Observatoire. Sur 42 431 budgets, les frais de personnel concordent tous à 20 € près. Les dépenses et les recettes de fonctionnement concordent pour 42 309 ; les écarts restants semblent tenir au traitement des communes du Grand Paris.
 - **Chaque règle de droit citée** porte son article, lu le 23 décembre 2026. Un test vérifie que le passage surligné existe mot à mot.
 
 ### Ce qu'il faut savoir
 
+- L'import n'a pas encore été essayé avec l'export réel de chaque logiciel financier. **Toujours comparer les totaux affichés** à ceux du logiciel.
+- Les documents sont des modèles. Les opérations d'ordre et les résultats du compte financier unique sont à reprendre avec le comptable public.
 - La fin d'année est une **estimation**. Elle prolonge le rythme des dépenses courantes et ignore les saisons.
 - La ligne proposée pour une dépense vient de mots-clés. **À vérifier** avant d'engager.
 - Les budgets votés en 2026 ne sont pas publiés au niveau national : l'année en cours demande donc un fichier.
@@ -155,7 +183,7 @@ La page lit les comptes officiels publiés avec elle, et rien d'autre. Une règl
 ```
 index.html   l'outil, fabriqué par build/assembler.py
 donnees/     comptes officiels, un fichier par département (48 Mo en tout, un seul lu à la fois)
-src/coeur/   calculs, sans interface : import et documents, « budget en clair », comptes officiels, budgets séparés
+src/coeur/   calculs, sans interface : tableurs, documents, « budget en clair », fleuve, comptes officiels, budgets séparés
 src/app/     écrans ; src/clair/ situations et textes officiels
 outils/      fabrication des données et des exemples inventés
 tests/       règles, budgets de référence, parcours dans le navigateur
@@ -163,7 +191,8 @@ tests/       règles, budgets de référence, parcours dans le navigateur
 
 ```bash
 python3 build/assembler.py                                                  # fabrique index.html et dist/
-node --test tests/generique.test.js tests/clair.test.js                     # règles de calcul
+node --test tests/*.test.js                                                 # règles, import, fleuve, documents
+node tests/tableurs_au_hasard.js 5000 7                                     # 5 000 tableaux tirés au hasard
 node tests/reference/verifier.js index.html                                 # non-régression au centime
 NODE_PATH=$(npm root -g) node tests/essai_parcours.js index.html firefox    # parcours complet
 ```

@@ -60,3 +60,5 @@ Investissement;Recette;;10226;Taxe d’aménagement;01;Finances;4000;;;3100;4000
 Investissement;Recette;;13461;Subvention de l’État (DETR) pour le toit;212;École;56000;;;0;0;0
 Investissement;Recette;;1323;Subvention du Département pour le toit;212;École;30000;;;15000;0;0
 Investissement;Recette;;1641;Emprunt pour le toit de l’école;01;Finances;90000;;;90000;0;0
+Fonctionnement;Recette;;002;Excédent de fonctionnement reporté;01;Finances;32000;;;;;
+Investissement;Recette;;001;Excédent d’investissement reporté;01;Finances;18000;;;;;

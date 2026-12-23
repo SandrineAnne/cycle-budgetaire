@@ -69,7 +69,7 @@
         '<button type="button" class="mer-b" id="b-charg-acc"><b>Reprendre un travail</b><span>Le fichier enregistré la dernière fois</span></button>' +
         '<button type="button" class="mer-b" id="b-si"><b>Que faire si… ?</b><span>' + SIT.length + ' situations, avec le texte officiel</span></button></div>' +
       '<div id="import-msg" aria-live="polite"></div></section>' +
-      '<input type="file" id="f-csv" accept=".csv,.txt,.xlsx,.xls,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
+      '<input type="file" id="f-csv" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json,text/csv,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>' +
       '<section class="rive" data-novocab><div class="rive-g">' +
         (C.avisPlan(new Date().getFullYear()) ? '<p class="rive-avis" role="note">' + esc(C.avisPlan(new Date().getFullYear())) + '</p>' : '') +
         '<h3>Gratuit, sans compte, et rien ne part</h3><p>L’outil fonctionne dans la page. Les fichiers ouverts et les montants saisis restent sur ce poste. <button class="lien" type="button" id="b-donnees-acc">Où sont les données ?</button></p>' +
@@ -106,7 +106,7 @@
   /* ==========================================================================
      L'EN-TÊTE : une ligne pour savoir où l'on est, une ligne de questions
      ========================================================================== */
-  const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
+  const NAV = () => [['point', 'Où en est-on ?', ['point']], ['depenser', 'Peut-on dépenser ?', ['depenser']], ['fleuve', 'D’où vient l’argent ?', ['fleuve']], ['suivi', 'Toutes les lignes', ['suivi']], ['dm', 'Préparer la suite', ['dm', 'bp', 'avant', 'graph']], ['documents', 'Documents', ['documents']], ['reperes', 'Comptes officiels', ['reperes']]];
   const SOUS = () => (EX.sansBudget ? [] : [['dm', 'Ajuster ' + Nn(), 'onglet-dm']]).concat([ ['bp', 'Budget ' + Np(), 'onglet-bp'], ['avant', 'Avant le vote', 'onglet-avant'], ['graph', 'En graphiques', 'onglet-graph']]);
   function enteteClair() {
     const nv = (v, t, on, tuto) => '<button type="button" data-v="' + v + '"' + (on ? ' aria-current="page"' : '') + ' data-tuto="' + (tuto || 'onglet-' + v) + '">' + t + '</button>';
@@ -121,12 +121,13 @@
         '<button type="button" id="b-nouv">Ouvrir un autre fichier</button><button type="button" id="b-charg">Reprendre un travail enregistré</button>' + (EX && EX.demo ? '<button type="button" id="b-demo-raz">Quitter l’exemple</button>' : EX ? '<button type="button" id="b-changer">Changer de budget</button>' : '') + '<button type="button" id="b-donnees">Où sont les données ?</button>' +
         (EX ? '<hr><button type="button" id="b-ctrl">Contrôler le fichier' + (alerte ? ' : à voir' : '') + '</button><button type="button" id="b-vers">Versions gardées</button>' : '') + '<button type="button" id="b-verif">Vérifier l’outil</button>' + (OFF && window.CB_PAQUETS && window.CB_PAQUETS[OFF.dep] && window.CB_SOURCE ? '<button type="button" id="b-copie">Garder une copie hors ligne</button>' : '') + '</div></details></div>' +
       (EX ? '<nav class="questions tabs" aria-label="Écrans">' + NAV().filter(x => x[0] !== 'reperes' || OFF).map(([v, t, dans]) => nv(v, t, dans.includes(S.vue), v === 'dm' ? 'onglet-preparer' : null)).join('') + '</nav>' : '') +
-      (EX && NAV()[3][2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
+      (EX && NAV().find(x => x[0] === 'dm')[2].includes(S.vue) ? '<nav class="sous tabs" aria-label="Préparer la suite">' + SOUS().map(([v, t, tu]) => nv(v, t, S.vue === v, tu)).join('') + '</nav>' : '');
+    document.querySelectorAll('.head nav').forEach(n => { const a = n.querySelector('[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 24; });   // téléphone : l'onglet ouvert reste visible
     const cl = (id, f) => { const b = $(id); if (b) b.addEventListener('click', () => { const d = b.closest('details'); if (d) d.open = false; f(); }); };
     document.querySelectorAll('.head [data-v]').forEach(b => b.addEventListener('click', () => { S.q = ''; aller(b.dataset.v === 'dm' && EX.sansBudget ? 'bp' : b.dataset.v); }));
     cl('#b-accueil', () => { if (!EX) { VUEX = null; ecranPlongee(); return; } if (EX.demo) quitterBudget(); else tiroirBudgets(); }); cl('#b-si-t', () => aller('si'));
     cl('#b-sauv', sauvegarder); cl('#b-charg', choisirSauvegarde); cl('#b-ctrl', tiroirControle); cl('#b-vers', tiroirVersions); cl('#b-verif', tiroirVerifier); cl('#b-copie', copieHorsLigne);
-    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    cl('#b-nouv', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     cl('#b-demo-raz', () => { if (!confirm('Quitter l’exemple ? Les essais seront effacés.')) return; quitterBudget(); }); cl('#b-changer', tiroirBudgets); cl('#b-budgets', tiroirBudgets); cl('#b-donnees', tiroirDonnees);
     const d = $('#i-date'); if (d) d.addEventListener('change', e => { const v = e.target.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; EX.dateArrete = v; EX.dateDevinee = false; EX.dateSource = 'saisie'; const st = lire('extraction', null); if (st) { st.dateArrete = v; st.dateDevinee = false; st.dateSource = 'saisie'; ecrire('extraction', st); } marquerModifie(); rendre(); toast('Chiffres au ' + jour(v) + '.'); });
     majEtatSauvegarde();
@@ -185,7 +186,7 @@
   }
   function brancherReperes() {
     const f = $('#r-fichier'), p = $('#r-preparer');
-    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.xlsx,.xls,.xml'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
+    if (f) f.addEventListener('click', () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.xml,.json'; fi.onchange = () => fi.files[0] && importer(fi.files[0]); fi.click(); });
     const preparer = N => { const ex = OF.pourPreparer(OFF, C, PLAN, N); if (N <= OFF.an) { toast('Les comptes ' + OFF.an + ' ne précèdent pas le budget à préparer.'); return; }
       ex.typeColl = OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : /agglom/i.test(OFF.nom) ? 'ca' : 'cc'; finirImport(ex, 'aucun', OFF.nom, 'comptes officiels ' + OFF.an, () => { S.vue = 'bp'; prefs(); rendre(); }); };
     if (p) { p.addEventListener('click', () => preparer(anneeSuivante() - 1)); $('#r-preparer2').addEventListener('click', () => preparer(anneeSuivante())); }
@@ -223,7 +224,7 @@
     const fini = P.av > .995, R = [];
     if (P.reponse === 'oui') return [fini ? 'Oui, le budget a tenu.' : 'Oui, le budget tient.', fini ? 'Il reste ' + Mc(f.reste) + ' en fonctionnement.' : 'À ce rythme, il resterait environ <b>' + Env(f.marge) + '</b> en fonctionnement au 31 décembre.'];
     if (P.reponse === 'tension') return ['Oui, mais un chapitre fatigue.'.replace('un chapitre fatigue', P.tensions.length > 1 ? P.tensions.length + ' chapitres sont tendus' : 'un chapitre est tendu'), '« ' + esc(nomChap(P.tensions[0])) + ' » pourrait manquer de <b>' + Env(-P.tensions[0].marge) + '</b> avant le 31 décembre.'];
-    if (P.reponse === 'depasse') { const c = P.depasses[0]; return [P.depasses.length > 1 ? 'Non, ' + P.depasses.length + ' chapitres sont dépassés.' : 'Non, un chapitre est dépassé.', '« ' + esc(nomChap(c)) + ' » : il manque <b>' + Mc(c.u - c.vo) + '</b>. Un ajustement est à prévoir.']; }
+    if (P.reponse === 'depasse') { const c = P.depasses[0]; return [P.depasses.length > 1 ? 'Non, ' + P.depasses.length + ' chapitres sont dépassés.' : 'Non, un chapitre est dépassé.', (P.depasses.length > 1 ? 'Il manque <b>' + Mc(P.depasses.reduce((t, x) => t + x.u - x.vo, 0)) + '</b> au total : ' + P.depasses.map(x => esc(nomChap(x))).join(', ') + '.' : '« ' + esc(nomChap(c)) + ' » : il manque <b>' + Mc(c.u - c.vo) + '</b>.') + ' Un ajustement est à prévoir.']; }
     return ['Non, pas à ce rythme.', 'Il manquerait environ <b>' + Env(-f.marge) + '</b> en fonctionnement au 31 décembre.'];
   }
   const ALERTE = {
@@ -239,7 +240,7 @@
     const maint = new Date().toISOString().slice(0, 10), D = K.dates(Np(), {}).filter(d => d.date >= maint).slice(0, 3);
     let h = '<main class="page point" data-novocab><section class="rep"><h2>' + titre + '</h2><p class="grande">' + suite + '</p>' + (EX.dateDevinee ? '<p class="date-c"><b>De quand datent ces chiffres ?</b> Le fichier ne le dit pas. L’outil suppose ' + jour(EX.dateArrete) + ' : une autre date change l’estimation. <button type="button" class="lien" id="p-date">Indiquer la date</button></p>' : '') + '</section>';
     if (P.reponse === 'vide' || P.reponse === 'sans-execution') return h + '<p><button type="button" class="btn pri" id="p-ouvrir">Ouvrir un fichier</button> <button type="button" class="btn" data-va="bp">Préparer le budget ' + Np() + '</button></p></main>';
-    h += '<section class="bassin" data-tuto="vases"><h3>Ce qui reste dans chaque chapitre de fonctionnement</h3><p class="lg">L’eau, c’est ce qui n’est ni payé ni commandé. ' + (av < .995 ? 'Le trait, c’est la part de l’année qui reste : ' + nf0.format((1 - av) * 100) + ' %. ' : '') + 'Entre deux chapitres, la vanne est fermée : seul le conseil peut l’ouvrir.' + (echelle(Fo, av) < 1 ? ' Le haut des vases vaut ' + nf0.format(echelle(Fo, av) * 100) + ' % du voté.' : '') + '</p>' + vasesHTML('v-f', Fo, av, 'fonctionnement') +
+    h += '<section class="bassin" data-tuto="vases"><h3>Ce qui reste dans chaque chapitre de fonctionnement</h3><p class="lg">L’eau, c’est ce qui n’est ni payé ni commandé. ' + (av < .995 ? 'Le trait, c’est la part de l’année qui reste : ' + nf0.format((1 - av) * 100) + ' %. ' : '') + 'Entre deux chapitres, la vanne est fermée : seul le conseil peut l’ouvrir.' + (P.chapF.length > Fo.length ? ' ' + (P.chapF.length - Fo.length > 1 ? 'Les ' + (P.chapF.length - Fo.length) + ' plus petits chapitres sont' : 'Le plus petit chapitre est') + ' seulement dans le tableau, en bas.' : '') + (echelle(Fo, av) < 1 ? ' Le haut des vases vaut ' + nf0.format(echelle(Fo, av) * 100) + ' % du voté.' : '') + '</p>' + vasesHTML('v-f', Fo, av, 'fonctionnement') +
       '<p class="methode">Utilisé : ' + Mc(P.F.u) + ' sur ' + Mc(P.F.vo) + ' votés (' + nf0.format(P.F.u / (P.F.vo || 1) * 100) + ' %). <button type="button" class="lien" id="p-methode">Comment la fin d’année est estimée</button></p></section>';
     h += '<div class="deux"><section data-tuto="attention"><h3>' + (A.length ? 'À regarder' : 'Rien à signaler') + '</h3>' + (A.length ? '<ul class="alertes">' + A.slice(0, 5).map((a, i) => { const [t, s, b] = ALERTE[a.type](a); return '<li class="g' + a.g + '"><b>' + t + '</b><p>' + s + '</p><p>' + b.map(([v, l, , sens]) => '<button type="button" class="btn" data-al="' + i + '" data-va="' + v + '"' + (sens ? ' data-s="' + sens + '"' : '') + '>' + l + '</button>').join(' ') + '</p></li>'; }).join('') + '</ul>' : '<p>Aucun chapitre dépassé, aucune recette en retard.</p>') +
         (!OFF && !EX.demo ? '<div class="rattache"><b>Ajouter les comptes officiels</b><p class="lg">Le réalisé de l’année d’avant, les dotations notifiées et la comparaison avec les communes de même taille.</p>' + champColl('c-ratt', 'Nom ou code postal') + '</div>' : '') +
@@ -361,13 +362,18 @@
      ========================================================================== */
   function vueDocuments() {
     const g = (id, t, s, bt) => '<li><div><b>' + t + '</b><p>' + s + '</p></div><button type="button" class="btn' + (bt && bt[1] ? ' pri' : '') + '" id="' + id + '">' + (bt ? bt[0] : 'Télécharger') + '</button></li>';
-    return '<main class="page documents" data-novocab data-tuto="documents"><h2>Documents</h2><p class="grande">Les chiffres sont déjà dedans. Ce qui reste à écrire est surligné en jaune.</p><h3>Pour le conseil</h3><ul class="docs">' +
-      g('b-point', 'Le point budget', 'Une page : où en est le budget ' + Nn() + ', ce qui demande attention, les prochaines dates.', ['Imprimer', 1]) + g('b-synth', 'La synthèse pour les élus', 'Recto verso : l’évolution jusqu’au budget ' + Np() + ', trois messages, ce qui bouge.', ['Imprimer']) + '</ul><h3>Rapports et délibérations</h3><ul class="docs">' +
-      g('b-rapports', 'Budget ' + Np() + ', orientations, décision modificative', 'Présentation synthétique, rapport d’orientation budgétaire' + (OFF ? ' avec huit années de comptes officiels' : '') + ', délibérations. En Word.', ['Choisir']) + g('b-quart', 'Investir avant le vote du budget ' + Np(), 'Délibération d’autorisation, avec le calcul du quart par chapitre. En Word.') + g('b-rar', 'État des restes à réaliser ' + Nn(), 'La liste à signer, dépenses et recettes. En Word.') + '</ul><h3>Pour continuer ailleurs</h3><ul class="docs">' +
+    const D = DOSSIERS(), liste = { rapdm: 'rapport au conseil', dm: 'délibération', rob: 'rapport d’orientation' + (OFF && !EX.demo ? ' avec les comptes officiels' : ''), dob: 'délibération', quart: 'délibération, avec le calcul du quart par chapitre', rapbp: 'rapport au conseil', presentation: 'présentation brève à mettre en ligne', bp: 'délibération du budget', taux: 'taux d’imposition', virements: 'mouvements entre chapitres', rapcfu: 'rapport au conseil', cfu: 'compte financier unique', affectation: 'affectation du résultat', rar: 'restes à réaliser' };
+    const dl = K.limiteVote(Np()), quand = { ajuster: 'Jusqu’au 31 décembre ' + Nn(), orienter: 'Dans les dix semaines avant le vote', quart: 'Avant le vote, pour investir dès janvier', voter: 'Avant le ' + moisDe(dl), comptes: 'Au plus tard le 30 juin ' + Np() };
+    const ds = Object.entries(D).filter(([k]) => !EX.sansBudget || k === 'voter' || k === 'orienter').map(([k, [t, L]]) => '<li><div><b>' + esc(t) + '</b><p>' + L.map(x => liste[x]).join(', ').replace(/^./, c => c.toUpperCase()) + '.</p><p class="quand">' + quand[k] + '</p></div><button type="button" class="btn" data-dossier="' + k + '">Préparer le dossier</button></li>').join('');
+    return '<main class="page documents" data-novocab data-tuto="documents"><h2>Documents</h2><p class="grande">Les chiffres sont déjà dedans. Ce qui reste à écrire est surligné en jaune.</p><h3>Pour les élus</h3><ul class="docs">' +
+      g('b-conseil', 'La présentation au conseil', 'Plein écran, une phrase par scène, avec le fleuve du budget.', ['Présenter', 1]) + (EX.sansBudget ? '' : g('b-point', 'Le point budget', 'Une page : où en est le budget ' + Nn() + ', ce qui demande attention, les prochaines dates.', ['Imprimer'])) + g('b-synth', 'La synthèse pour les élus', 'Recto verso : l’évolution jusqu’au budget ' + Np() + ', trois messages, ce qui bouge.', ['Imprimer']) + g('b-fleuve', 'Le fleuve du budget', 'Une affiche : d’où vient l’argent, où il va. Aussi en image, pour le bulletin ou le site.', ['Voir']) +
+      '</ul><h3>Un dossier par conseil</h3><p class="lg">Rapport et délibérations dans un seul Word, prêts à relire.</p><ul class="docs">' + ds + '</ul><p><button type="button" class="lien" id="b-rapports">Choisir les documents un par un</button></p><h3>Pour continuer ailleurs</h3><ul class="docs">' +
       g('b-xlsx', 'Toutes les lignes dans Excel', 'Le voté, l’engagé, le réalisé et les propositions.') + g('b-csv', 'Fichier CSV', 'Pour un autre logiciel.') + '</ul></main>';
   }
   function brancherDocuments() {
-    $('#b-point').addEventListener('click', imprimerPoint); $('#b-synth').addEventListener('click', imprimerSynthese); $('#b-rapports').addEventListener('click', tiroirDocsCollectivite); $('#b-quart').addEventListener('click', () => wordAvant('quart')); $('#b-rar').addEventListener('click', () => wordAvant('rar')); $('#b-xlsx').addEventListener('click', exporterXlsx); $('#b-csv').addEventListener('click', exporterCSV);
+    const cl = (s, f) => { const b = $(s); if (b) b.addEventListener('click', f); };
+    cl('#b-conseil', () => { const M_ = mesuresFl(), X = etatFl(); if (!M_.length) { toast('Aucun montant à présenter.'); return; } if (!M_.some(m => m[0] === X.mes)) X.mes = M_[0][0]; conseil(); }); cl('#b-fleuve', () => aller('fleuve')); cl('#b-point', imprimerPoint); cl('#b-synth', imprimerSynthese); cl('#b-rapports', () => tiroirDocsCollectivite()); cl('#b-xlsx', exporterXlsx); cl('#b-csv', exporterCSV);
+    document.querySelectorAll('[data-dossier]').forEach(b => b.addEventListener('click', () => tiroirDocsCollectivite(b.dataset.dossier)));
   }
   function imprimerPoint() {
     const av = AV(), P = K.point(LIG, av), A = K.attention(LIG, av), [t, s] = reponsePoint(P), Fo = chapUtiles(P.chapF), D = K.dates(Np(), { vote: lire('dateVote', '') }).filter(d => d.date >= (EX.dateArrete || '')).slice(0, 4);
@@ -411,12 +417,14 @@
   }
 
   /* ---------- aiguillage ---------- */
-  const VUES = { point: [vuePoint, brancherPoint], depenser: [vueDepenser, brancherDepenser], avant: [vueAvant, brancherAvant], documents: [vueDocuments, brancherDocuments], reperes: [vueReperes, brancherReperes], si: [vueSi, brancherSi] };
+  const VUES = { point: [vuePoint, brancherPoint], depenser: [vueDepenser, brancherDepenser], fleuve: [vueFleuve, brancherFleuve], avant: [vueAvant, brancherAvant], documents: [vueDocuments, brancherDocuments], reperes: [vueReperes, brancherReperes], si: [vueSi, brancherSi] };
+  /* jamais de « % », « € », « : » ou « ? » seul en début de ligne */
+  const insecables = t => t.replace(/ ([%€:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   function rendreClair() {                                                   // vrai si l'écran est pris en charge ici
     finScene(); document.body.classList.remove('au-bord', 'plonge'); document.body.classList.add('pret');
     const v = EX ? S.vue : VUEX; enteteClair(); if (!VUES[v]) return false;
     if (v === 'reperes' && !INDEX && OFF) ouvrirIndex().then(() => { if ((EX ? S.vue : VUEX) === 'reperes') rendre(); }).catch(() => {});
-    document.body.classList.remove('replie'); $('#app').innerHTML = VUES[v][0]();   // nosec : vues construites avec esc()
+    document.body.classList.remove('replie'); $('#app').innerHTML = VUES[v][0]().replace(/>[^<]+/g, insecables);   // nosec : vues construites avec esc()
     document.querySelectorAll('#app [data-va]:not([data-al])').forEach(b => b.addEventListener('click', () => aller(b.dataset.va)));
     VUES[v][1](); return true;
   }

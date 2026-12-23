@@ -10,6 +10,10 @@ L'outil répond d'abord à deux questions : le budget tient-il jusqu'en décembr
 - **« Avant le vote »** : quart d'investissement, restes à réaliser, dates, avec la délibération et l'état à signer en Word, et un fichier d'agenda.
 - **« Que faire si… ? »** : 14 situations, 17 articles lus sur Légifrance, passage surligné.
 - **« Le point budget »** : une page à imprimer pour le conseil.
+- **« D'où vient l'argent ? », le fleuve du budget** : chaque recette et chaque dépense est un courant, large comme son montant. En doré, ce qui reste pour investir. Un curseur montre l'effet d'une hausse ou d'une baisse. À imprimer, ou en image pour le bulletin.
+- **Mode conseil** : le budget présenté en plein écran, une phrase par scène.
+- **Un dossier par conseil**, en un seul Word : ajuster le budget, débattre des orientations, investir avant le vote, voter le budget, approuver les comptes. Nouveaux documents : rapports au conseil, taux d'imposition, mouvements entre chapitres, compte financier unique, affectation du résultat avec son calcul.
+- **Import refait** : ancien Excel (.xls), LibreOffice, pages HTML, titres sur plusieurs lignes, dépenses et recettes côte à côte, montants en milliers. L'outil compare ce qu'il a lu aux totaux du fichier et le montre avant d'importer.
 - Comparaison du budget aux comptes officiels : dotation notifiée, compte oublié, écart important.
 - Préparer un budget sans aucun fichier, à partir des comptes 2025. Copie hors ligne avec les comptes du département.
 - Exemple d'une petite commune inventée. La synthèse pour les élus s'imprime aussi pour tout le budget.
@@ -26,6 +30,11 @@ L'outil répond d'abord à deux questions : le budget tient-il jusqu'en décembr
 - Dans les tableaux, « Reste à réaliser » (voté moins payé) s'appelle « Pas encore payé » : le premier terme a un sens légal précis.
 
 **Corrigé**
+- **Import** : sur 68 fichiers difficiles, l'ancienne lecture en acceptait 19 avec des montants faux, sans prévenir. Sous-totaux comptés, milliers pris pour des euros, mauvaise année.
+- **Résultats reportés** (001, 002) écrits dans la colonne « Compte » : ils étaient comptés comme des recettes.
+- **Budget suivant à moitié rempli** : la synthèse annonçait une forte baisse. Elle dit maintenant combien de lignes restent à remplir.
+- Un compte qui sert en dépense et en recette (l'emprunt) garde ses deux libellés.
+- **Disponible** : sans colonne « Engagé » dans le fichier, il ne tenait pas compte des dépenses payées. Une colonne absente s'affiche « — », plus jamais « 0 € ».
 - **Mélange de budgets** : ouvrir le fichier d'une autre collectivité, ou de l'année suivante, gardait les saisies du budget précédent.
 - **Date des chiffres** : un fichier qui n'indique pas sa date était supposé du jour, sans le dire. L'écran le signale maintenant et demande la date, car l'estimation en dépend.
 - Fenêtre d'import : les titres de colonnes du fichier s'affichent tels quels (« DM » était réécrit « ajustement »).
