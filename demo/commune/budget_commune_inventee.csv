@@ -62,3 +62,5 @@ Investissement;Recette;;1323;Subvention du Département pour le toit;212;École;
 Investissement;Recette;;1641;Emprunt pour le toit de l’école;01;Finances;90000;;;90000;0;0
 Fonctionnement;Recette;;002;Excédent de fonctionnement reporté;01;Finances;32000;;;;;
 Investissement;Recette;;001;Excédent d’investissement reporté;01;Finances;18000;;;;;
+Fonctionnement;Dépense;;023;Virement à la section d’investissement;01;Finances;83500;;;;;
+Investissement;Recette;;021;Virement de la section de fonctionnement;01;Finances;83500;;;;;

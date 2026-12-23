@@ -1269,7 +1269,7 @@
       ecrire('docs', M); try { ecrire('resultats', lireRes()); } catch (e) { toast('Un résultat est illisible. Exemple : 45 200,50'); return; } marquerModifie();
       if (!q('#dc-blocres').hidden) M.resultats = majRes();
       if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie, taux: OFF.fiscalite, anTaux: OFF.an };
-      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, lire('rar', {})); if (M.docs.includes('rar')) M.rar = rar;
+      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, rarRepris()); if (M.docs.includes('rar')) M.rar = rar;
       const u = C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), M);
       telecharger((dos ? DS[dos][0] : 'Documents budgetaires ' + Np()).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       toast(M.docs.length + (M.docs.length > 1 ? ' documents' : ' document') + ' dans le Word. Relire les passages surlignés.');

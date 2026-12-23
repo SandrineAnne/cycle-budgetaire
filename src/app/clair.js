@@ -328,8 +328,10 @@
      AVANT LE VOTE : le quart d'investissement, les restes à réaliser, les dates
      ========================================================================== */
   const typeColl = () => (lire('docs', {}).type || EX.typeColl || (OFF ? (OFF.type === 'C' ? 'commune' : OFF.type === 'S' ? 'syndicat' : 'cc') : 'commune'));
+  /* restes à réaliser de l'année d'avant compris dans le voté : ceux du fichier s'il les distingue, sinon la case jaune */
+  function rarRepris() { const s = lire('rar', null); if (s) return s; const R = {}; for (const l of EX.lignes) if (l.rp && l.sens === 'D' && l.sec === 'investissement') R[l.pol] = (R[l.pol] || 0) + Math.round(l.rp * 100); return R; }
   function vueAvant() {
-    const Q = K.avantVote(LIG, lire('rar', {})), R = K.restesARealiser(LIG), hors = lire('rarHors', []), pris = lire('rarRec', []), vote = lire('dateVote', ''), dob = lire('dob', null), tc = typeColl(), avecDob = dob != null ? dob : tc !== 'commune' || !!(OFF && OFF.pop >= 3500);
+    const Q = K.avantVote(LIG, rarRepris()), R = K.restesARealiser(LIG), hors = lire('rarHors', []), pris = lire('rarRec', []), vote = lire('dateVote', ''), dob = lire('dob', null), tc = typeColl(), avecDob = dob != null ? dob : tc !== 'commune' || !!(OFF && OFF.pop >= 3500);
     const D = K.dates(Np(), { vote, dob: avecDob }), sd = R.depenses.filter(x => !hors.includes(x.id)).reduce((a, x) => a + x.montant, 0), sr = R.recettes.filter(x => pris.includes(x.id)).reduce((a, x) => a + x.montant, 0);
     const eng = LIG.some(l => l.m.D.en);
     return '<main class="page avant" data-novocab><h2>Avant le vote du budget ' + Np() + '</h2><p class="grande">' + (Q.total.quart ? 'Dès janvier, le conseil peut autoriser jusqu’à <b>' + E(Q.total.quart) + '</b> d’investissement.' : 'Aucun crédit d’investissement ' + Nn() + ' dans le fichier.') + '</p>' +
@@ -343,7 +345,7 @@
       '<section><h3>Les dates à tenir</h3><p class="regl"><label>Date du vote envisagée <input type="date" id="a-vote" value="' + esc(vote) + '" min="' + Np() + '-01-01" max="' + Np() + '-12-31"></label><label><input type="checkbox" id="a-dob"' + (avecDob ? ' checked' : '') + '> Débat d’orientation obligatoire</label></p><p class="lg">' + esc(C.TYPES_COLL[tc] ? C.TYPES_COLL[tc].dob : '') + '</p><ol class="frise">' + D.map(d => '<li class="' + (d.limite ? 'limite' : d.vote ? 'vote' : '') + '"><b>' + moisDe(d.date) + '</b><span>' + esc(d.quoi) + ' ' + refT(d.ref) + '</span></li>').join('') + '</ol><p class="actes"><button type="button" class="btn" id="a-ics">Ajouter à l’agenda</button></p></section></main>';
   }
   function brancherAvant() {
-    document.querySelectorAll('[data-rar]').forEach(i => i.addEventListener('change', () => { const r = lire('rar', {}); try { const v = saisieNombre(i.value); if (v > 0) r[i.dataset.rar] = Math.round(v * 100); else delete r[i.dataset.rar]; } catch (e) { toast('Montant illisible. Exemple : 12 500'); return; } ecrire('rar', r); marquerModifie(); const y = scrollY; rendre(); scrollTo(0, y); }));
+    document.querySelectorAll('[data-rar]').forEach(i => i.addEventListener('change', () => { const r = rarRepris(); try { const v = saisieNombre(i.value); if (v > 0) r[i.dataset.rar] = Math.round(v * 100); else delete r[i.dataset.rar]; } catch (e) { toast('Montant illisible. Exemple : 12 500'); return; } ecrire('rar', r); marquerModifie(); const y = scrollY; rendre(); scrollTo(0, y); }));
     const bas = (sel, cle, k) => document.querySelectorAll(sel).forEach(i => i.addEventListener('change', () => { let L = lire(cle, []); const id = i.dataset[k], dedans = k === 'hors' ? !i.checked : i.checked; L = L.filter(x => x !== id).concat(dedans ? [id] : []); ecrire(cle, L); marquerModifie(); const y = scrollY; rendre(); scrollTo(0, y); }));
     bas('[data-hors]', 'rarHors', 'hors'); bas('[data-pris]', 'rarRec', 'pris');
     $('#a-vote').addEventListener('change', e => { if (e.target.value && e.target.value.slice(0, 4) !== String(Np())) return; ecrire('dateVote', e.target.value); marquerModifie(); const y = scrollY; rendre(); scrollTo(0, y); });
@@ -352,7 +354,7 @@
     if ($('#a-quart')) $('#a-quart').addEventListener('click', () => wordAvant('quart')); if ($('#a-rar')) $('#a-rar').addEventListener('click', () => wordAvant('rar'));
   }
   function wordAvant(quoi) {
-    const Q = K.avantVote(LIG, lire('rar', {})), R = K.restesARealiser(LIG), hors = lire('rarHors', []), pris = lire('rarRec', []), pref = lire('docs', {});
+    const Q = K.avantVote(LIG, rarRepris()), R = K.restesARealiser(LIG), hors = lire('rarHors', []), pris = lire('rarRec', []), pref = lire('docs', {});
     const Mx = { type: typeColl(), nom: pref.nom || EX.collectivite || '', seance: '', signataire: pref.signataire || '', docs: [quoi], quart: Q, rar: { depenses: R.depenses.filter(x => !hors.includes(x.id)), recettes: R.recettes.filter(x => pris.includes(x.id)) } };
     telecharger((quoi === 'quart' ? 'Deliberation_investir_avant_le_vote_' + Np() : 'Etat_des_restes_a_realiser_' + Nn()) + '.docx', C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), Mx), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); toast('Document téléchargé. Ce qui reste à écrire est surligné en jaune.');
   }

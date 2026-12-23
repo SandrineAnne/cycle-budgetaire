@@ -311,6 +311,7 @@
   const DEBUT_PREPARATION = '09-01';
   function projetActif(ex, reglages) {
     if (!ex || ex.projet === false) return false;
+    if (ex.generique) return true;                                             // tableur d'une collectivité : une colonne « Proposition N+1 » vaut proposition, quelle que soit la date
     const debut = (reglages && reglages.debutPreparation) || DEBUT_PREPARATION;
     return !ex.dateArrete || ex.dateArrete >= ex.N + '-' + debut;
   }
@@ -1250,7 +1251,8 @@
     const H1 = (t, saut) => par(run(t), { style: 'Titre1', saut, keep: true });
     const H2 = t => par(run(t), { style: 'Titre2', keep: true });
     const puce = c => par(c, { puce: true, ap: 60 });
-    const E = c => eurosRapport(Math.round((c || 0) / 100) * 100);
+    let exact = false;   // une délibération s'écrit au centime ; un rapport s'arrondit à l'euro
+    const E = c => eurosRapport(exact ? Math.round(c || 0) : Math.round((c || 0) / 100) * 100);
     const pct = (a, b) => { if (!b) return '—'; const v = Math.round((a / b * 100 - 100) * 10) / 10; return v ? (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' %' : '0 %'; };
     const part = (a, b) => b ? Math.round(a / b * 100) + ' %' : '—';
     const LARG = 9638;
@@ -1293,7 +1295,7 @@
     const decide = mot => [P('Après en avoir délibéré,', { av: 120 }), P(mot || 'DÉCIDE', { jc: 'center', av: 120, ap: 120 }, { b: true })].join('');
     const art = (n, c) => par(run('Article ' + n, { b: true }) + run(' : ') + c, { jc: 'both' });
     // ---------- RG-93 : rapport au conseil, budget primitif ----------
-    if (docs.includes('rapbp')) {
+    exact = false; if (docs.includes('rapbp')) {
       out.push(entete('Le budget primitif ' + Np, 'Rapport au ' + T.assemblee + ', présenté par ' + T.executif, saut())); if (incomplet) out.push(incomplet);
       out.push(noteSynthese()); out.push(H1('1. L’essentiel'));
       out.push(puce(run('Le budget ' + Np + ' prévoit ' + E(D.tot.FD.es) + ' pour le fonctionnement et ' + E(D.tot.ID.es) + ' pour l’investissement.')));
@@ -1310,7 +1312,7 @@
       out.push(H1('Il est proposé au ' + T.assemblee)); out.push(puce(run('d’adopter le budget primitif ' + Np + ', voté par chapitre ;'))); out.push(puce(run('d’autoriser, s’il le souhaite, ' + T.executif + ' à déplacer des crédits entre chapitres dans la limite fixée par la loi.')));
     }
     // ---------- présentation brève et synthétique ----------
-    if (docs.includes('presentation')) {
+    exact = false; if (docs.includes('presentation')) {
       out.push(entete('Le budget ' + Np + ' en bref', 'Présentation brève et synthétique jointe au budget primitif, à mettre en ligne après son adoption (CGCT, art. L1612-35 IV)', saut())); if (incomplet) out.push(incomplet);
       out.push(P('Ce document permet à chacun de saisir les enjeux du budget ' + Np + ' de la ' + T.nom + '. Il est établi à partir du projet de budget soumis au ' + T.assemblee + '.', { jc: 'both' }));
       out.push(par(AC('Une ou deux phrases sur les priorités de l’année : ce que le budget ' + Np + ' permet de faire pour les habitants.'), { jc: 'both' }));
@@ -1331,7 +1333,7 @@
       out.push(par(run('Le budget complet est consultable ') + AC('lieu et site internet') + run('.'), { jc: 'both' }));
     }
     // ---------- rapport d'orientation budgétaire ----------
-    if (docs.includes('rob')) {
+    exact = false; if (docs.includes('rob')) {
       out.push(entete('Rapport d’orientation budgétaire ' + Np, 'Présenté par ' + T.executif + ' au ' + T.assemblee + ' dans les dix semaines précédant l’examen du budget (CGCT, art. L1612-26)', saut())); if (incomplet) out.push(incomplet);
       out.push(par(run('À savoir : ', { b: true }) + run(T.dob), { fond: 'FFF8E1', jc: 'both' }));
       out.push(H1('1. Le contexte'));
@@ -1371,7 +1373,7 @@
       out.push(puce(AC('Encours, structure (taux fixe / variable), durée de vie résiduelle, capacité de désendettement')));
     }
     // ---------- délibération : prise d'acte du débat d'orientation budgétaire ----------
-    if (docs.includes('dob')) {
+    exact = false; if (docs.includes('dob')) {
       out.push(delibEntete('Débat d’orientation budgétaire ' + Np, saut()));
       out.push(P(T.Assemblee + ',', { ap: 60 }));
       out.push(visas(['L1612-26']));
@@ -1384,7 +1386,7 @@
       out.push(signe());
     }
     // ---------- délibération : budget primitif ----------
-    if (docs.includes('bp')) {
+    exact = true; if (docs.includes('bp')) {
       out.push(delibEntete('Budget primitif ' + Np, saut())); if (incomplet) out.push(incomplet);
       out.push(P(T.Assemblee + ',', { ap: 60 }));
       out.push(visas(['L1612-2', 'L1612-26', 'L1612-35']));
@@ -1402,7 +1404,7 @@
       out.push(signe());
     }
     // ---------- RG-94 : délibération, taux d'imposition ----------
-    if (docs.includes('taux')) {
+    exact = false; if (docs.includes('taux')) {
       out.push(delibEntete('Taux des impôts directs locaux pour ' + Np, saut())); out.push(P(T.Assemblee + ',', { ap: 60 })); out.push(visas([])); out.push(visasCGI());
       out.push(par(run('Vu l’état de notification des bases prévisionnelles ' + Np + ' (état 1259) transmis par les services fiscaux') + run(','), { ap: 60 }));
       out.push(P('Considérant que les taux sont votés chaque année et transmis aux services fiscaux avant le 15 avril, ou avant le 30 avril l’année du renouvellement de l’assemblée,', { jc: 'both', ap: 60 })); out.push(decide());
@@ -1414,7 +1416,7 @@
       out.push(art(2, run(T.executif + ' est chargé de transmettre cette décision aux services fiscaux, par l’intermédiaire de la préfecture.'))); out.push(signe());
     }
     // ---------- RG-95 : délibération, mouvements de crédits entre chapitres ----------
-    if (docs.includes('virements')) {
+    exact = true; if (docs.includes('virements')) {
       const max = v => Math.floor(v * .075 / 100) * 100;
       out.push(delibEntete('Mouvements de crédits entre chapitres, budget ' + Np, saut())); if (incomplet) out.push(incomplet); out.push(P(T.Assemblee + ',', { ap: 60 })); out.push(visas(['L1612-28']));
       out.push(P('Considérant que l’assemblée peut, en votant le budget, déléguer à l’exécutif la possibilité de déplacer des crédits d’un chapitre à l’autre, dans une limite qu’elle fixe et qui ne peut dépasser 7,5 % des dépenses réelles de chaque section, dépenses de personnel exclues,', { jc: 'both', ap: 60 })); out.push(decide());
@@ -1423,7 +1425,7 @@
       out.push(art(2, run(T.executif + ' informe l’assemblée de ces mouvements lors de sa plus proche séance.'))); out.push(signe());
     }
     // ---------- RG-93 : rapport au conseil, décision modificative ----------
-    if (docs.includes('rapdm')) {
+    exact = false; if (docs.includes('rapdm')) {
       const BS = M.modif === 'bs', t = k => D.dm.filter(d => d.sec[0].toUpperCase() + d.sens === k).reduce((a, d) => a + d.montant, 0);
       out.push(entete((BS ? 'Le budget supplémentaire ' : 'La décision modificative n° ' + (M.numDM || '1') + ' du budget ') + N, 'Rapport au ' + T.assemblee + ', présenté par ' + T.executif, saut())); out.push(noteSynthese());
       out.push(H1('1. Pourquoi ajuster le budget')); out.push(par(AC('Une ou deux phrases : ce qui a changé depuis le vote du budget')));
@@ -1437,7 +1439,7 @@
       out.push(H1('Il est proposé au ' + T.assemblee)); out.push(puce(run(BS ? 'd’adopter le budget supplémentaire ' + N + '.' : 'd’adopter la décision modificative n° ' + (M.numDM || '1') + '.')));
     }
     // ---------- délibération : décision modificative ----------
-    if (docs.includes('dm')) {
+    exact = true; if (docs.includes('dm')) {
       // RG-35 : budget supplémentaire (reprise des résultats de l'exercice précédent, une fois par an) ou décision modificative numérotée ;
       // les deux sont votés par l'assemblée (L1612-26) et redonnent les annexes modifiées (L1612-35 III)
       const BS = M.modif === 'bs';
@@ -1461,7 +1463,7 @@
       out.push(signe());
     }
     // ---------- RG-67 : délibération autorisant l'investissement avant le vote du budget (L1612-1) ----------
-    if (docs.includes('quart') && M.quart) {
+    exact = true; if (docs.includes('quart') && M.quart) {
       const Q = M.quart;
       out.push(delibEntete('Autorisation d’engager, de liquider et de mandater des dépenses d’investissement avant le vote du budget ' + Np, saut()));
       out.push(P(T.Assemblee + ',', { ap: 60 }));
@@ -1484,7 +1486,7 @@
     const provisoire = D.dateArrete && D.dateArrete.slice(5) !== '12-31' ? par(AC('Chiffres au ' + D.dateArrete.split('-').reverse().join('/') + ' : à refaire avec la situation définitive de ' + N), { jc: 'both' }) : '';
     const Rz = M.resultats || null, sg = v => v == null ? '[montant]' : E(v);
     const tabResultats = () => { const A = affecterResultat(Rz || {}); return tab([7038, 2600], ['Résultats ' + N + ' (budget principal)', 'Montant'], [['Résultat de fonctionnement de l’exercice', sg(Rz && Rz.resF)], ['Résultat de fonctionnement reporté de ' + N1, sg(Rz && Rz.repF)], ['Résultat de fonctionnement cumulé (A)', Rz ? E(A.cumul) : '[montant]'], ['Solde d’exécution d’investissement, reports compris (B)', sg(Rz && Rz.soldeI)], ['Restes à réaliser, dépenses', sg(Rz && Rz.rarD)], ['Restes à réaliser, recettes', sg(Rz && Rz.rarR)], ['Besoin de financement de l’investissement (C)', Rz ? E(A.besoin) : '[montant]']]); };
-    if (docs.includes('rapcfu')) {
+    exact = true; if (docs.includes('rapcfu')) {
       out.push(entete('Les comptes ' + N, 'Rapport au ' + T.assemblee + ' sur le compte financier unique', saut())); out.push(noteSynthese()); if (provisoire) out.push(provisoire);
       out.push(H1('1. L’essentiel')); out.push(puce(run('En fonctionnement, ' + E(D.tot.FD.re) + ' ont été dépensés sur ' + E(D.tot.FD.vo) + ' votés (' + part(D.tot.FD.re, D.tot.FD.vo) + '), et ' + E(D.tot.FR.re) + ' encaissés.')));
       out.push(puce(run(D.tot.FR.re >= D.tot.FD.re ? 'Les recettes réelles dépassent les dépenses réelles de ' : 'Les recettes réelles sont inférieures aux dépenses réelles de ') + run(E(Math.abs(D.tot.FR.re - D.tot.FD.re)), { b: true }) + run('.')));
@@ -1494,7 +1496,7 @@
       out.push(H1('3. Les résultats')); out.push(tabResultats()); if (!Rz) out.push(par(AC('Reprendre les résultats du compte financier unique, établi avec le comptable public'), { jc: 'both' }));
       out.push(H1('Il est proposé au ' + T.assemblee)); out.push(puce(run('d’approuver le compte financier unique ' + N + ' ;'))); out.push(puce(run('d’affecter le résultat comme indiqué dans la délibération jointe.')));
     }
-    if (docs.includes('cfu')) {
+    exact = true; if (docs.includes('cfu')) {
       out.push(delibEntete('Compte financier unique ' + N, saut())); out.push(P(T.Assemblee + ',', { ap: 60 })); out.push(visas(['L1612-12', 'L2121-14'].concat(M.type === 'commune' ? [] : ['L5211-1'])));
       out.push(par(run('Vu le compte financier unique ' + N + ' présenté par ' + T.executif) + run(','), { ap: 60 }));
       out.push(par(run('Réuni sous la présidence de ') + AC('Prénom NOM, élu président de séance') + run(', ' + T.executif + ' s’étant retiré au moment du vote,'), { jc: 'both', ap: 60 })); out.push(decide());
@@ -1503,7 +1505,7 @@
       out.push(par(AC('Vote au plus tard le 30 juin ' + Np + '. Le compte est approuvé si une majorité des voix ne s’est pas dégagée contre son adoption (art. L1612-12)'), { jc: 'both' }));
     }
     // ---------- RG-97 : affectation du résultat (L1612-32, R1612-52, R1612-53) ----------
-    if (docs.includes('affectation')) {
+    exact = true; if (docs.includes('affectation')) {
       const A = affecterResultat(Rz || {});
       out.push(delibEntete('Affectation du résultat ' + N, saut())); out.push(P(T.Assemblee + ',', { ap: 60 })); out.push(visas(['L1612-32', 'R1612-52', 'R1612-53']));
       out.push(par(run('Vu le compte financier unique ' + N + ' approuvé le ') + AC('date') + run(','), { ap: 60 })); out.push(P('Considérant les résultats suivants :', { ap: 60 })); out.push(tabResultats()); out.push(decide());
@@ -1515,7 +1517,7 @@
       out.push(art(3, run(T.executif + ' est chargé de l’exécution de la présente délibération, produite à l’appui de la décision budgétaire de reprise.'))); out.push(signe());
     }
     // ---------- RG-68 : état des restes à réaliser (R1612-52, R1612-64) ----------
-    if (docs.includes('rar') && M.rar) {
+    exact = true; if (docs.includes('rar') && M.rar) {
       const t = L => L.reduce((a, x) => a + x.montant, 0), lig = L => L.map(x => [x.chap + ' / ' + x.ac + ' – ' + x.nl, E(x.montant)]);
       out.push(entete('État des restes à réaliser ' + N, 'Section d’investissement, à la clôture de l’exercice (CGCT, art. R1612-52 et R1612-64)', saut()));
       out.push(par(run('Dépenses engagées avant le 31 décembre ' + N + ' et non mandatées, et recettes certaines n’ayant pas donné lieu à l’émission d’un titre.'), { jc: 'both' }));
@@ -1831,7 +1833,10 @@
           bp: bp || 0, vo: vo || 0, en: en || 0, re: re || 0, ar: null, pr: pr == null ? null : pr, comF: reg, desc: '' }); if (rp) lignes[lignes.length - 1].rp = rp;
       }
     }
-    const ex = extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null); if (Object.keys(reports).length) ex.reports = reports; return ex;
+    const ex = extractionGenerique(lignes, ecartees, N, o, feuilles.some((F, k) => true) && map.pr != null); if (Object.keys(reports).length) ex.reports = reports;
+    // opérations d'ordre et résultats reportés : hors des écrans, gardés pour le fichier de la préfecture (RG-104)
+    ex.ordre = ecartees.filter(e => e.hors).map(e => { const h = e.hors, n = h.nums; return { sens: h.sens, sec: h.sec, chapitre: h.chapitre, compte: h.compte, fonction: h.fonction, bp: n[0] != null ? n[0] : n[2] || 0, vo: n[2] != null ? n[2] : (n[0] || 0) + (n[1] || 0) + (n[7] || 0), re: n[4] || 0 }; }).filter(l => l.bp || l.vo || l.re);
+    return ex;
   }
   function extractionGenerique(lignes, ecartees, N, o, projet) {
     return { lecture: LECTURE, N, annees: [N - 1], format: 'generique', generique: true, collectivite: o.nom || '', dateArrete: o.date || dateDuNom(o.fichier || '') || new Date().toISOString().slice(0, 10), dateDevinee: !o.date && !dateDuNom(o.fichier || ''),

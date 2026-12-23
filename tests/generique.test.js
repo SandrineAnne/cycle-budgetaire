@@ -183,3 +183,10 @@ test('RG-42 : plan de comptes daté — muet pendant son exercice, avertit ensui
   assert.match(C.avisPlan(2028), /celui de 2027.*version plus récente/);
   assert.match(fs.readFileSync(__dirname + '/../README.md', 'utf8'), new RegExp('Plan de comptes M57 ' + C.PLAN_M57_EXERCICE + ' intégré'));
 });
+
+const PLAN = require('../src/reglages/plan-m57.json');
+test('RG-02ter : la colonne « Proposition » d’un tableur compte à toute date, même au printemps', () => {
+  const T = require('../src/coeur/tableur.js'), csv = 'Compte;Libellé;BP 2027;Proposition 2028\n60612;Électricité;100;150\n6064;Fournitures;50;\n';
+  for (const date of ['2027-02-15', '2027-11-30']) { const ex = T.importer(T.preparer([{ nom: '', lignes: C.lireCSV(csv) }], C, { fichier: 'b.csv' }), C, { plan: PLAN, fichier: 'b.csv', date }), { lignes } = C.construire(ex, C.reglagesGeneriques(ex, 'aucun', ''), null), l = lignes.find(x => x.ac === '60612');
+    assert.equal(ex.dateArrete, date); assert.equal(C.saisieLigne(l, {}).ed, 15000, date); assert.equal(C.saisieLigne(lignes.find(x => x.ac === '6064'), {}).ed, null); }
+});
