@@ -77,6 +77,7 @@
       y += r; return b;
     };
     const lit = (a, b, y0, y1, a2, b2, cle) => { a2 = a2 == null ? a : a2; b2 = b2 == null ? b : b2; const m = (y0 + y1) / 2, w = b - a, w2 = b2 - a2;
+      if (Math.max(w, w2) < .5) return;                                             // pas d'eau, pas de lit
       const mince = Math.abs(w - w2) < 2 && w < 60;                                  // un filet garde sa largeur même en oblique
       P.tronc.push({ cle: cle || '', w, mince: mince && 'M' + f1((a + b) / 2) + ' ' + f1(y0) + 'C' + f1((a + b) / 2) + ' ' + f1(m) + ' ' + f1((a2 + b2) / 2) + ' ' + f1(m) + ' ' + f1((a2 + b2) / 2) + ' ' + f1(y1), d: 'M' + f1(a) + ' ' + f1(y0) + 'C' + f1(a) + ' ' + f1(m) + ' ' + f1(a2) + ' ' + f1(m) + ' ' + f1(a2) + ' ' + f1(y1) + 'H' + f1(b2) + 'C' + f1(b2) + ' ' + f1(m) + ' ' + f1(b) + ' ' + f1(m) + ' ' + f1(b) + ' ' + f1(y0) + 'Z',
         fils: filets(Math.max(w, w2)).map(t => { const k = t / Math.max(w, w2), p = a + w * k, q = a2 + w2 * k; return 'M' + f1(p) + ' ' + f1(y0) + 'C' + f1(p) + ' ' + f1(m) + ' ' + f1(q) + ' ' + f1(m) + ' ' + f1(q) + ' ' + f1(y1); }) }); };

@@ -165,3 +165,5 @@ html.en-conseil{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.fils path{animation:none}#conseil,.cs-f,.courant .eau{transition:none}}
 @media print{#conseil{display:none}}
 .cs-x .vases li span,.vases li span{white-space:nowrap}
+.docs .quand{color:var(--muted);font-size:.92rem;margin-top:2px}
+.dc-l{display:flex;gap:10px;align-items:baseline;margin:9px 0}.dc-l small{display:block;color:var(--muted);font-size:.88rem}#dc-num{width:4em}.gimp-grille label small{display:block;color:var(--muted);font-weight:400}#dr-dit{padding-left:14px;border-left:4px solid #ffc933}

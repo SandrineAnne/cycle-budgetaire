@@ -31,7 +31,7 @@
     return Math.max(u, m.vo || 0);
   }
 
-  const nom = l => l.acL || l.nl;                                      // libellé du fichier, sans le libellé du compte ajouté derrière
+  const nom = (l, s) => s === 'R' && l.nlR || l.acL || l.nl;                                      // libellé du fichier, sans le libellé du compte ajouté derrière
 
   /* RG-62 : les crédits se votent par chapitre (CGCT, art. L1612-28) : c'est donc au chapitre que le budget tient ou non. */
   function chapitres(lignes, sec, sens, av) {
@@ -85,7 +85,7 @@
     for (const sec of [F, I]) {
       const L = lignes.filter(l => l.sec === sec && l.m.R.vo > 0), tot = L.reduce((a, l) => a + l.m.R.vo, 0);
       const R = L.filter(l => utilise(l.m.R) < l.m.R.vo * (av - 0.3) && l.m.R.vo >= tot * 0.02 && !/^16/.test(l.ac)).sort((a, b) => (b.m.R.vo - b.m.R.re) - (a.m.R.vo - a.m.R.re));
-      if (R.length) A.push({ g: sec === F ? 2 : 1, type: 'recettes-retard', sec, n: R.length, montant: R.reduce((a, l) => a + l.m.R.vo - utilise(l.m.R), 0), exemples: R.slice(0, 3).map(nom), lignes: R.map(l => l.id) });
+      if (R.length) A.push({ g: sec === F ? 2 : 1, type: 'recettes-retard', sec, n: R.length, montant: R.reduce((a, l) => a + l.m.R.vo - utilise(l.m.R), 0), exemples: R.slice(0, 3).map(l => nom(l, 'R')), lignes: R.map(l => l.id) });
     }
     if (av > 0.5) {
       const D = lignes.filter(l => l.sec === I && l.m.D.vo >= 1000 * CENT && !utilise(l.m.D) && !/^(16|020)/.test(l.pol)).sort((a, b) => b.m.D.vo - a.m.D.vo);
@@ -230,7 +230,7 @@
   function restesARealiser(lignes) {
     const L = lignes.filter(l => l.sec === I);
     return { depenses: L.map(l => ({ id: l.id, nl: nom(l), ac: l.ac, chap: l.pol, montant: l.m.D.en - l.m.D.re })).filter(x => x.montant > 50).sort((a, b) => b.montant - a.montant),
-      recettes: L.map(l => ({ id: l.id, nl: nom(l), ac: l.ac, chap: l.pol, montant: l.m.R.vo - l.m.R.re })).filter(x => x.montant > 50).sort((a, b) => b.montant - a.montant) };
+      recettes: L.map(l => ({ id: l.id, nl: nom(l, 'R'), ac: l.ac, chap: l.pol, montant: l.m.R.vo - l.m.R.re })).filter(x => x.montant > 50).sort((a, b) => b.montant - a.montant) };
   }
 
   /* RG-69 : les dates du budget de l'exercice N. Calcul en jours entiers (UTC) : aucun effet du changement d'heure. */

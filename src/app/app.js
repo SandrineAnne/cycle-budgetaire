@@ -53,7 +53,7 @@
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
-  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs'];   // version 2 : dépenses notées, choix « avant le vote »
+  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
   function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
@@ -767,7 +767,7 @@
       '<dt>Service gestionnaire</dt><dd>' + esc(l.svc) + '</dd>' + (l.dir ? '<dt>Direction</dt><dd>' + esc(l.dir) + '</dd>' : '') +
       '<dt>Commission</dt><dd>' + esc(l.com || '—') + (l.regle ? ' <span class="cell-small" style="display:inline">(' + esc(l.regle.source || 'règle') + ')</span>' : '') + (l.comF && l.comF !== l.com ? ' · <b>Finances : ' + esc(l.comF) + '</b>' : '') + '</dd></dl>' +
       ((en.n || en.dmn) ? '<h3>Notes</h3>' + (en.n ? '<p><b>Commentaire :</b> ' + esc(en.n) + '</p>' : '') + (en.dmn ? '<p><b>Justification DM :</b> ' + esc(en.dmn) + '</p>' : '') : '');
-    tiroir(l.nl, h);
+    tiroir(l.nlR ? l.nl + ' / ' + l.nlR : l.nl, h);
     const bc = $('#b-copier-cles');
     if (bc) bc.addEventListener('click', () => {
       const txt = tri.map(x => [x.cle, x.natL || x.nat, x.sens === 'D' ? 'dépense' : 'recette', x.svc || ''].join('\t')).join('\n');
@@ -861,7 +861,7 @@
       for (const l of x.L) {
         const m = l.m[sens], s = C.saisieLigne(l, entries), en = entries[l.id] || {};
         const det = l.details.length > 0;
-        const lib = '<td class="l"><button class="lb" data-fiche="' + esc(l.id) + '" title="Fiche complète de la ligne">' + esc(l.nl) + '</button>' + (det ? (l.autres ? '<button class="bdg det ouv" data-ouv="' + esc(l.id) + '" aria-expanded="' + S.ouv.includes(l.id) + '">' + (S.ouv.includes(l.id) ? '▾ ' : '▸ ') + l.details.length + ' actions</button>' : '<span class="bdg det">' + l.details.length + ' sous-lignes</span>') : '') +
+        const lib = '<td class="l"><button class="lb" data-fiche="' + esc(l.id) + '" title="Fiche complète de la ligne">' + esc(sens === 'R' && l.nlR || l.nl) + '</button>' + (det ? (l.autres ? '<button class="bdg det ouv" data-ouv="' + esc(l.id) + '" aria-expanded="' + S.ouv.includes(l.id) + '">' + (S.ouv.includes(l.id) ? '▾ ' : '▸ ') + l.details.length + ' actions</button>' : '<span class="bdg det">' + l.details.length + ' sous-lignes</span>') : '') +
           '<span class="ls">' + (l.autres ? 'crédits hors lignes de l\'esquisse · ' + l.cles.length + ' clés' : esc(l.ac) + ' · ' + (l.cles.length === 1 ? '<code>' + esc(l.cles[0]) + '</code>' + (l.defaut && !l.groupe ? ' · ' + esc(l.nat || '') : '') : l.cles.length + ' clés, détail dans la fiche')) + '</span></td>';
         if (mode === 'bp') {
           const e = sens === 'D' ? s.ed : s.er, src = sens === 'D' ? s.sd : s.sr, saisi = sens === 'D' ? s.d : s.r;
@@ -1225,41 +1225,52 @@
      service des Assemblées les attribue. Regroupements par politique (« Avec D01 ») ; une action peut partir dans un autre
      rapport ou seule. RG-26 : regroupements de la session précédente proposés d'office. */
   /* RG-35 : version publique — documents budgétaires d'une collectivité (projets Word pré-remplis, à relire) */
-  function tiroirDocsCollectivite() {
-    const pref = lire('docs', {}), nom = EX.collectivite || '';
+  /* RG-93 à RG-98 : un dossier par séance du conseil, documents cochés d'avance, un seul Word à relire */
+  const DOSSIERS = () => ({
+    ajuster: ['Ajuster le budget ' + Nn(), ['rapdm', 'dm']], orienter: ['Débattre des orientations ' + Np(), ['rob', 'dob']], quart: ['Investir avant le vote du budget ' + Np(), ['quart']],
+    voter: ['Voter le budget ' + Np(), ['rapbp', 'presentation', 'bp', 'taux', 'virements']], comptes: ['Approuver les comptes ' + Nn(), ['rapcfu', 'cfu', 'affectation', 'rar']] });
+  function tiroirDocsCollectivite(dossier) {
+    const DS = DOSSIERS(), dos = DS[dossier] ? dossier : null, pref = lire('docs', {}), nom = EX.collectivite || '';
     const devine = /communaut[eé] de communes/i.test(nom) ? 'cc' : /agglom/i.test(nom) ? 'ca' : /syndicat|sivom|sivu|smictom|smict/i.test(nom) ? 'syndicat' : (EX.typeColl || 'commune');
     const type = pref.type || devine, D = C.donneesDocsCollectivite(LIG, entries, EX);
-    const DOCS = [['presentation', 'Présentation brève et synthétique du budget ' + Np(), 'jointe au budget primitif, mise en ligne après son adoption (CGCT, art. L1612-35 IV)'],
-      ['rob', 'Rapport d’orientation budgétaire ' + Np(), 'présenté dans les dix semaines avant l’examen du budget (art. L1612-26)'],
-      ['dob', 'Délibération : prise d’acte du débat d’orientation budgétaire', 'délibération spécifique prévue à l’art. L1612-26'],
-      ['bp', 'Délibération : adoption du budget primitif ' + Np(), 'à voter avant le 15 avril (30 avril l’année du renouvellement), art. L1612-2'],
-      ['dm', 'Délibération : décision modificative ou budget supplémentaire ' + Nn(), (D.dm.length ? D.dm.length + ' ligne(s) saisie(s) dans « Ajuster ' + Nn() + ' »' : 'aucun ajustement saisi : tableau à compléter') + ' · type ci-dessous']];
-    const coches = pref.docs || DOCS.map(d => d[0]).filter(k => k !== 'dm' || D.dm.length);
-    const t = tiroir('Rapports budgétaires', '<p>Projets en Word, <b>pré-remplis avec les chiffres de l’outil</b> : ce qui reste à écrire ou à vérifier est surligné en jaune. Aucune IA : des modèles, à relire et faire valider.</p>' +
-      '<p class="cell-small">Budget ' + Np() + ' : propositions saisies ou importées ; à défaut, voté ' + Nn() + ' reconduit. Mouvements réels seulement (sans opérations d’ordre).</p>' +
-      '<label style="display:block;margin:8px 0">Type de collectivité <select id="dc-type" style="width:100%">' + Object.entries({ commune: 'Commune', cc: 'Communauté de communes', ca: 'Communauté d’agglomération', syndicat: 'Syndicat' }).map(([k, v]) => '<option value="' + k + '"' + (k === type ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
-      '<p class="cell-small" id="dc-dob"></p>' +
-      '<label style="display:block;margin:8px 0">Nom <input id="dc-nom" type="text" style="width:100%" value="' + esc(pref.nom || nom) + '"></label>' +
-      '<label style="display:block;margin:8px 0">Date de la séance <input id="dc-seance" type="text" style="width:100%" placeholder="ex. 12 février ' + Np() + '" value="' + esc(pref.seance || '') + '"></label>' +
-      '<label style="display:block;margin:8px 0">Signataire <input id="dc-sign" type="text" style="width:100%" placeholder="Prénom NOM" value="' + esc(pref.signataire || '') + '"></label>' +
-      '<fieldset style="border:1px solid var(--line,#e3e7ef);border-radius:8px;margin:10px 0;padding:6px 12px"><legend>Documents</legend>' +
-        DOCS.map(d => '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="checkbox" class="dc-doc" value="' + d[0] + '"' + (coches.includes(d[0]) ? ' checked' : '') + '> <span><b>' + esc(d[1]) + '</b><br><span class="cell-small" style="display:inline">' + esc(d[2]) + '</span></span></label>').join('') + '</fieldset>' +
-      '<fieldset style="border:1px solid var(--line,#e3e7ef);border-radius:8px;margin:10px 0;padding:6px 12px"><legend>Ajustement en cours d’année</legend>' +
-        '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="radio" name="dc-modif" value="dm"' + (pref.modif === 'bs' ? '' : ' checked') + '> <span><b>Décision modificative</b> n° <input id="dc-num" type="number" min="1" max="20" value="' + esc(pref.numDM || 1) + '" style="width:4em"><br><span class="cell-small" style="display:inline">ajustement des crédits, autant de fois que nécessaire dans l’année</span></span></label>' +
-        '<label style="display:flex;gap:8px;align-items:baseline;margin:6px 0"><input type="radio" name="dc-modif" value="bs"' + (pref.modif === 'bs' ? ' checked' : '') + '> <span><b>Budget supplémentaire</b><br><span class="cell-small" style="display:inline">facultatif, une fois par an : reprend les résultats de l’année précédente après le compte financier unique</span></span></label></fieldset>' +
-      '<p><button class="btn pri" type="button" id="dc-go">Télécharger le Word</button></p>');
-    const majDob = () => { const T = C.TYPES_COLL[t.querySelector('#dc-type').value]; t.querySelector('#dc-dob').textContent = 'Rapport d’orientation : ' + T.dob; };
-    t.querySelector('#dc-type').addEventListener('change', majDob); majDob();
-    t.querySelector('#dc-go').addEventListener('click', () => {
-      const M = { type: t.querySelector('#dc-type').value, nom: t.querySelector('#dc-nom').value.trim(), seance: t.querySelector('#dc-seance').value.trim(), signataire: t.querySelector('#dc-sign').value.trim(),
-        docs: [...t.querySelectorAll('.dc-doc:checked')].map(c => c.value),
-        modif: (t.querySelector('input[name="dc-modif"]:checked') || {}).value || 'dm', numDM: Math.max(1, +t.querySelector('#dc-num').value || 1) };
+    const DOCS = [['rapdm', 'Rapport au conseil sur l’ajustement', 'pourquoi, combien, équilibre par section'], ['dm', 'Délibération : décision modificative ou budget supplémentaire ' + Nn(), D.dm.length ? D.dm.length + ' ligne' + (D.dm.length > 1 ? 's' : '') + ' saisie' + (D.dm.length > 1 ? 's' : '') + ' dans « Ajuster ' + Nn() + ' »' : 'aucun ajustement saisi : tableau à compléter'],
+      ['rob', 'Rapport d’orientation budgétaire ' + Np(), 'dans les dix semaines avant l’examen du budget (art. L1612-26)'], ['dob', 'Délibération : prise d’acte du débat d’orientation', 'art. L1612-26'],
+      ['quart', 'Délibération : investir avant le vote du budget ' + Np(), 'calcul du quart par chapitre (art. L1612-1)'],
+      ['rapbp', 'Rapport au conseil sur le budget ' + Np(), 'l’essentiel, ce qui change, l’équilibre, la dette'], ['presentation', 'Présentation brève et synthétique', 'à mettre en ligne après le vote (art. L1612-35)'], ['bp', 'Délibération : budget primitif ' + Np(), 'avant le 15 avril, ou le 30 avril l’année du renouvellement (art. L1612-2)'],
+      ['taux', 'Délibération : taux des impôts locaux ' + Np(), 'à transmettre avant le 15 avril (CGI, art. 1639 A)'], ['virements', 'Délibération : mouvements entre chapitres', '7,5 % au plus, hors personnel (art. L1612-28)'],
+      ['rapcfu', 'Rapport au conseil sur les comptes ' + Nn(), 'ce qui était voté, ce qui a été réalisé'], ['cfu', 'Délibération : compte financier unique ' + Nn(), 'au plus tard le 30 juin (art. L1612-12)'], ['affectation', 'Délibération : affectation du résultat ' + Nn(), 'après le vote des comptes (art. L1612-32)'], ['rar', 'État des restes à réaliser ' + Nn(), 'à signer à la clôture (art. R1612-64)']];
+    const dedans = dos ? DS[dos][1].filter(k => !(k === 'taux' && type === 'syndicat')) : [], ligne = d => '<label class="dc-l"><input type="checkbox" class="dc-doc" value="' + d[0] + '"' + (dedans.includes(d[0]) ? ' checked' : '') + '> <span><b>' + esc(d[1]) + '</b><small>' + esc(d[2]) + '</small></span></label>';
+    const RR = window.Clair.restesARealiser(LIG), horsR = lire('rarHors', []), prisR = lire('rarRec', []), rar = { depenses: RR.depenses.filter(x => !horsR.includes(x.id)), recettes: RR.recettes.filter(x => prisR.includes(x.id)) }, somme = A => A.reduce((a, x) => a + x.montant, 0) / 100;
+    const res = lire('resultats', {}), champ = (id, l, v, aide) => '<label>' + l + '<input id="' + id + '" inputmode="decimal" value="' + (v == null || v === '' ? '' : nf2.format(v)) + '" placeholder="à reprendre du compte">' + (aide ? '<small>' + aide + '</small>' : '') + '</label>';
+    const repF = EX.reports ? (EX.reports.FR || 0) - (EX.reports.FD || 0) : null;
+    const t = tiroir(dos ? DS[dos][0] : 'Rapports et délibérations', '<div data-novocab><p>Un seul fichier Word, <b>déjà rempli avec les chiffres du budget</b>. Ce qui reste à écrire est surligné en jaune.</p>' +
+      '<div class="gimp-grille"><label>Nom<input id="dc-nom" type="text" value="' + esc(pref.nom || nom) + '"></label><label>Type de collectivité<select id="dc-type">' + Object.entries({ commune: 'Commune', cc: 'Communauté de communes', ca: 'Communauté d’agglomération', syndicat: 'Syndicat' }).map(([k, v]) => '<option value="' + k + '"' + (k === type ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
+      '<label>Date de la séance<input id="dc-seance" type="text" placeholder="ex. 12 février ' + Np() + '" value="' + esc(pref.seance || '') + '"></label><label>Signataire<input id="dc-sign" type="text" placeholder="Prénom NOM" value="' + esc(pref.signataire || '') + '"></label></div>' +
+      (dos ? '<h3>Dans le dossier</h3>' + DOCS.filter(d => dedans.includes(d[0])).map(ligne).join('') : '') +
+      '<div id="dc-blocdm"' + (dos && dos !== 'ajuster' ? ' hidden' : '') + '><h3>Quel ajustement ?</h3><label class="dc-l"><input type="radio" name="dc-modif" value="dm"' + (pref.modif === 'bs' ? '' : ' checked') + '> <span><b>Décision modificative</b> n° <input id="dc-num" type="number" min="1" max="20" value="' + esc(pref.numDM || 1) + '" aria-label="Numéro de la décision modificative"></span></label>' +
+        '<label class="dc-l"><input type="radio" name="dc-modif" value="bs"' + (pref.modif === 'bs' ? ' checked' : '') + '> <span><b>Budget supplémentaire</b><small>une fois par an, pour reprendre les résultats de l’année d’avant</small></span></label></div>' +
+      '<div id="dc-blocres"' + (dos !== 'comptes' ? ' hidden' : '') + '><h3>Les résultats</h3><p class="cell-small">À reprendre du compte financier unique. L’outil ne les calcule pas : il ne lit pas les opérations d’ordre.</p><div class="gimp-grille">' + champ('dr-resF', 'Résultat de fonctionnement de l’année', res.resF, 'Déficit : montant négatif') + champ('dr-repF', 'Résultat de fonctionnement reporté', res.repF != null ? res.repF : repF) + champ('dr-soldeI', 'Solde d’investissement, reports compris', res.soldeI, 'Besoin : montant négatif') +
+        champ('dr-rarD', 'Restes à réaliser, dépenses', res.rarD != null ? res.rarD : somme(rar.depenses)) + champ('dr-rarR', 'Restes à réaliser, recettes', res.rarR != null ? res.rarR : somme(rar.recettes)) + '</div><p id="dr-dit" aria-live="polite"></p></div>' +
+      '<details class="g-det"' + (dos ? '' : ' open') + '><summary>' + (dos ? 'Ajouter un autre document' : 'Les documents') + '</summary>' + DOCS.filter(d => !dedans.includes(d[0])).map(ligne).join('') + '</details>' +
+      '<p class="cell-small" id="dc-dob"></p><p class="g-actions"><button class="btn pri" type="button" id="dc-go">Télécharger le dossier Word</button></p><p class="cell-small">Des modèles à relire et à faire valider. Mouvements réels, sans les opérations d’ordre.</p></div>');
+    const q = s => t.querySelector(s), majDob = () => { q('#dc-dob').textContent = q('.dc-doc[value=rob]').checked ? 'Rapport d’orientation : ' + C.TYPES_COLL[q('#dc-type').value].dob : ''; };
+    const lireRes = () => { const R = {}; for (const k of ['resF', 'repF', 'soldeI', 'rarD', 'rarR']) { const v = q('#dr-' + k).value.trim(); R[k] = v === '' ? null : saisieNombre(v); } return R; };
+    const majRes = () => { const z = q('#dr-dit'); try { const R = lireRes(); if (R.resF == null || R.soldeI == null) { z.textContent = 'Avec le résultat de l’année et le solde d’investissement, l’outil propose l’affectation.'; return null; } const c = {}; for (const k in R) c[k] = Math.round((R[k] || 0) * 100); const A = C.affecterResultat(c);
+      z.innerHTML = A.cumul < 0 ? 'Déficit de <b>' + E(-A.cumul) + '</b> à reprendre en dépense de fonctionnement.' : 'Proposition : <b>' + E(A.r1068) + '</b> en réserves (compte 1068) pour couvrir l’investissement, <b>' + E(A.r002) + '</b> reportés en fonctionnement.' + (A.manque ? ' Il manque ' + E(A.manque) + ' pour tout couvrir.' : ''); return c; } catch (e) { z.textContent = 'Montant illisible. Exemple : 45 200,50'; return null; } };   // nosec : nombres
+    t.querySelectorAll('#dc-blocres input').forEach(i => i.addEventListener('input', majRes)); majRes();
+    t.querySelectorAll('.dc-doc').forEach(c => c.addEventListener('change', () => { const V = new Set([...t.querySelectorAll('.dc-doc:checked')].map(x => x.value)); q('#dc-blocdm').hidden = !(V.has('dm') || V.has('rapdm')); q('#dc-blocres').hidden = !(V.has('cfu') || V.has('rapcfu') || V.has('affectation')); majDob(); }));
+    q('#dc-type').addEventListener('change', majDob); majDob();
+    q('#dc-go').addEventListener('click', () => {
+      const M = { type: q('#dc-type').value, nom: q('#dc-nom').value.trim(), seance: q('#dc-seance').value.trim(), signataire: q('#dc-sign').value.trim(), docs: [...t.querySelectorAll('.dc-doc:checked')].map(c => c.value),
+        modif: (q('input[name="dc-modif"]:checked') || {}).value || 'dm', numDM: Math.max(1, +q('#dc-num').value || 1) };
       if (!M.docs.length) { toast('Cocher au moins un document.'); return; }
-      ecrire('docs', M);
-      if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie };
+      ecrire('docs', M); try { ecrire('resultats', lireRes()); } catch (e) { toast('Un résultat est illisible. Exemple : 45 200,50'); return; } marquerModifie();
+      if (!q('#dc-blocres').hidden) M.resultats = majRes();
+      if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie, taux: OFF.fiscalite, anTaux: OFF.an };
+      if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, lire('rar', {})); if (M.docs.includes('rar')) M.rar = rar;
       const u = C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), M);
-      telecharger('Documents_budgetaires_' + Np() + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      toast(M.docs.length + ' document(s) dans le Word : relisez les passages surlignés.');
+      telecharger((dos ? DS[dos][0] : 'Documents budgetaires ' + Np()).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      toast(M.docs.length + (M.docs.length > 1 ? ' documents' : ' document') + ' dans le Word. Relire les passages surlignés.');
     });
   }
   function tiroirRapports() {
@@ -1380,7 +1391,7 @@
     for (const l of L) for (const sens of ['D', 'R']) {
       if (!actif(l, sens) && !l.m[sens].pj && !l.m[sens].pr) continue;
       const m = l.m[sens], s = C.saisieLigne(l, entries), e = entries[l.id] || {}, es = sens === 'D' ? s.ed : s.er, dm = sens === 'D' ? s.dmd : s.dmr;
-      const r = [GEN ? comNom(l.com) : (l.com || ''), l.sec, l.theme.lab, l.nl + (sens === 'R' ? ' (recette)' : ''), l.cles.join(' '), l.pol, l.ac, l.svc, GEN ? (String(l.id).split('|')[4] || '') : (l.dir || ''),
+      const r = [GEN ? comNom(l.com) : (l.com || ''), l.sec, l.theme.lab, (sens === 'R' && l.nlR || l.nl) + (sens === 'R' ? ' (recette)' : ''), l.cles.join(' '), l.pol, l.ac, l.svc, GEN ? (String(l.id).split('|')[4] || '') : (l.dir || ''),
         eu(m.r1), l.ref ? eu(m.bp1) : null, l.ref ? eu(m.vo1) : null, eu(m.bp), eu(m.vo), eu(m.en), m.vo ? Math.round(m.en / m.vo * 1000) / 10 : null, eu(C.disponible(m)), eu(m.re), m.vo ? Math.round(m.re / m.vo * 1000) / 10 : null];
       const sa = sens === 'D' ? s.d : s.r;
       if (AN) r.push(eu(dm), eu(m.vo + (dm || 0)), e.n || '', e.dmn || '');

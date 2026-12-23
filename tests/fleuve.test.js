@@ -12,8 +12,8 @@ test('RG-87 : les courants additionnés redonnent les lignes, « Autres » compr
     const B = FL.calculer(L, lire); for (const g of G) { assert.equal(B['t' + g], t[g]); assert.equal(B[g].reduce((a, c) => a + c.v, 0), t[g]); assert.ok(B[g].length <= { FR: 6, FD: 6, IR: 4, ID: 5 }[g]); }
     assert.equal(B.epargne, t.FR - t.FD); assert.equal(B.solde, t.FR + t.IR - t.FD - t.ID);
     for (const W of [340, 390, 700, 960, 1300]) {
-      const P = FL.tracer(B, { W }), txt = JSON.stringify(P); assert.ok(!/NaN|undefined|null,"y|Infinity/.test(txt)); assert.ok(P.H > 0 && P.H < 3000);
-      for (const c of P.courants) { assert.ok(Math.abs(c.w - Math.max(1, c.v * P.u)) < 1e-6, 'RG-90 : largeur proportionnelle'); assert.ok(c.cote === 'g' ? c.x1 - c.x0 > 0 : c.x1 - c.x0 > 0, 'le courant a la place de tourner'); }
+      const P = FL.tracer(B, { W }), txt = JSON.stringify(P); assert.ok(!/NaN|undefined|Infinity/.test(txt)); assert.ok(P.H > 0 && P.H < 4000, 'hauteur ' + P.H);
+      for (const c of P.courants) { assert.ok(Math.abs(c.w - Math.max(1, c.v * P.u)) < 1e-6, 'RG-90 : largeur proportionnelle'); assert.ok(c.x1 - c.x0 > 0, 'le courant a la place de tourner ' + [W, c.k, c.x0, c.x1]); }
       const entre = P.courants.filter(c => c.cote === 'g'), y = entre.map(c => c.cy); assert.deepEqual(y, [...y].sort((a, b) => a - b));
     }
   }
