@@ -171,3 +171,14 @@ html.en-conseil{overflow:hidden}
 @media (max-width:1400px) and (min-width:901px){.cs-n ol{gap:2px 10px}.cs-n ol button{font-size:.88rem;white-space:nowrap}.cs-b{padding:8px 12px}}
 
 .g-choix{margin:0 0 18px;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r-s)}.g-choix p{margin:0 0 4px}.g-choix .gimp-grille{margin-bottom:0}.g-choix select{font-size:1rem}
+
+/* ---------- la préfecture ---------- */
+.pf-docs{display:grid;gap:0;margin:4px 0 16px}.pf-docs .dc-l{margin:5px 0}
+.pf-verdict{font-size:1.25rem;font-weight:650;margin:18px 0 8px;padding:12px 0 0;border-top:3px solid var(--encre)}.pf-verdict.ko{border-top-color:#a8321a;color:#8f2a15}
+.pf-points{list-style:none;padding:0;margin:0 0 10px}.pf-points>li{border-top:1px solid var(--line-2);padding:10px 0 10px 18px;position:relative}.pf-points>li:first-child{border-top:0}.pf-points>li::before{content:"";position:absolute;left:0;top:16px;width:9px;height:9px;border-radius:50%;background:#2c7a57}
+.pf-points>li.pf-ko::before{background:#a8321a}.pf-points>li.pf-avis::before{background:#b57a00;border-radius:0}.pf-points p{margin:2px 0}.pf-points ul{margin:6px 0;padding-left:18px}.pf-points summary{cursor:pointer;color:var(--muted)}
+.pf-points .pf-comptes{list-style:none;padding:0}.pf-comptes li{padding:8px 0;border-top:1px dashed var(--line-2)}.pf-comptes label{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}.pf-comptes input{width:9em;padding:6px 8px;border:1px solid var(--line-2);border-radius:var(--r-s);font:inherit}.pf-comptes small{display:block;color:var(--muted)}
+.pf-ordre th small{display:block;color:var(--muted);font-weight:400}.pf-ordre input{width:8.5em;text-align:right;padding:5px 8px;border:1px solid var(--line-2);border-radius:var(--r-s);font:inherit}.pf-ordre td:last-child{text-align:right}
+.pf-plus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin:14px 0 6px}.pf-plus label{display:flex;flex-direction:column;gap:3px;font-size:.88rem;font-weight:650}.pf-plus input{width:100%;padding:7px 8px;border:1px solid var(--line-2);border-radius:var(--r-s);font:inherit;font-weight:400}.pf-ajout{margin:8px 0}
+.pf-faits{padding-left:18px}#pf .g-actions .btn[disabled]{opacity:.45;cursor:not-allowed}
+@media (max-width:600px){.pf-plus{grid-template-columns:1fr}.pf-ordre input{width:6.5em}}

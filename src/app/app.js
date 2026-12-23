@@ -53,7 +53,7 @@
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
-  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats'];   // version 2 : dépenses notées, choix « avant le vote »
+  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats', 'prefecture'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
   function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
@@ -313,6 +313,7 @@
   function finirImport(ex, mode, nom, quoi, suite) {
     if (!ex.lignes.length) throw new Error('Aucune ligne de budget reconnue dans ce fichier (' + ex.ecartees.length + ' ligne(s) écartée(s)).');
     if (nom) ex.collectivite = nom;
+    if (ex.tete) { try { ex.entete = window.Prefecture.lireEntete(ex.tete); } catch (e) { ex.entete = null; } delete ex.tete; }   // RG-106 : les codes de l'en-tête ne se retapent pas
     if (GEN && !aiguiller(ex, () => finirImport(ex, mode, ex.collectivite, quoi, suite))) return false;   // RG-77 : même budget, année suivante ou autre budget ?
     const reg = C.reglagesGeneriques(ex, mode, ex.collectivite);
     if (EX && EX.demo && !ex.demo) { entries = {}; versions = []; }   // RG-34 : un vrai fichier remplace la démonstration et ses saisies d'exemple
