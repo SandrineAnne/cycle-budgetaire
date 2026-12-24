@@ -8,7 +8,7 @@
 
 Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
-> 🟢 **Utilisable dès maintenant.** Comparer les totaux affichés à ceux du logiciel financier. Aucun comptable public n'a encore relu l'ensemble.
+> 🟢 **Utilisable dès maintenant.** Il additionne sans soupirer, mais le logiciel financier garde le dernier mot : comparer les totaux affichés aux siens. Aucun comptable public n'a encore relu l'ensemble.
 >
 > Un défaut, une idée ? [Le dire ici](https://github.com/SandrineAnne/cycle-budgetaire/issues) : une correction peut arriver le jour même. [Ce que veut dire cet état](https://sandrineanne.github.io/#ou-en-sont-les-outils).
 
