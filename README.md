@@ -8,6 +8,10 @@
 
 Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
+> 🟢 **Utilisable dès maintenant.** Comparer les totaux affichés à ceux du logiciel financier. Aucun comptable public n'a encore relu l'ensemble.
+>
+> Un défaut, une idée ? [Le dire ici](https://github.com/SandrineAnne/cycle-budgetaire/issues) : une correction peut arriver le jour même. [Ce que veut dire cet état](https://sandrineanne.github.io/#ou-en-sont-les-outils).
+
 <img alt="Version" src="https://img.shields.io/badge/version-2.1.0-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
