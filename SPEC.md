@@ -1,4 +1,4 @@
-# Cycle budgétaire : règles de la version 2.1.0
+# Cycle budgétaire : règles de la version 2.1.1
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.

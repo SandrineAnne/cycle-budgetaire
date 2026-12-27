@@ -1,5 +1,9 @@
 # Journal des versions
 
+## [2.1.1] — 2026-12-27
+**Nouveau**
+- **« Un mot pour l’atelier ? »**, en bas de l’outil : une carte postale pour dire un défaut ou une idée, sans compte. Rien de ce qui est saisi ne part avec.
+
 ## [2.1.0] — 2026-12-23
 L'import a été essayé sur **444 vrais budgets**, et corrigé partout où il se trompait. L'outil vérifie maintenant un budget avant son envoi en préfecture.
 

@@ -922,13 +922,14 @@ html.en-conseil{overflow:hidden}
 <div id="aide-zone"></div>
 <div id="app" tabindex="-1"></div>
 <footer class="pied">
-  Cycle budgétaire v2.1.0. Aucune donnée n'est transmise. <a href="https://github.com/SandrineAnne/cycle-budgetaire">Code public, licence EUPL 1.2</a><!-- Réglages de départ de la version collectivité (créés à l’import) -->
+  Cycle budgétaire v2.1.1. Aucune donnée n'est transmise. <a href="https://github.com/SandrineAnne/cycle-budgetaire">Code public, licence EUPL 1.2</a><!-- Réglages de départ de la version collectivité (créés à l’import) -->
+  <p><a class="mot-atelier" href="https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire" target="_blank" rel="noopener noreferrer"><svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-8px;margin-right:7px;width:24px;height:28px"><path d="M2 2h20v24H2z" fill="#fff" stroke="#8a93b5" stroke-width="2.400" stroke-dasharray="2 2"/><path d="M5 5h14v15H5z" fill="#ffd95a"/><path d="M12 17.500l-4.300-4.300a2.700 2.700 0 0 1 4.300-3.300 2.700 2.700 0 0 1 4.300 3.300z" fill="#c4412f"/></svg>Un mot pour l’atelier ?</a> Une carte postale, sans compte. Rien de ce qui est saisi ici ne part avec.</p>
   <details><summary>Accessibilité : non conforme</summary><p>Cet outil n'a pas fait l'objet d'un audit d'accessibilité : il est donc déclaré non conforme. Il a été conçu pour être utilisable au clavier, avec un lecteur d'écran et en zoom 200 %.</p></details>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="synth" aria-hidden="true"></section>
 <script>
-window.CB_VERSION = '2.1.0';
+window.CB_VERSION = '2.1.1';
 window.CB_PROFIL = {"id": "budget-collectivite", "nom": "Cycle budgétaire", "ns": "cbcol-", "signataire": "", "organisation": "Collectivité", "conseil": "Conseil", "departement": "", "generique": true};
 window.CB_LOGO = '';
 window.CB_REGLAGES = {"format": "cycle-budgetaire-reglages", "version": 1, "source": "Réglages de départ de la version collectivité (créés à l’import)", "commissions": [], "regles": [], "lignes": [], "themes": {}};
@@ -5498,7 +5499,7 @@ window.CB_PLAN_PREF = {"exercices":[2026,2027],"plans":["A","D"],"usages":["DR",
 window.CB_TUTO_GENERIQUE = function (APP) {
   return {
     appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
-    referent: 'à désigner', suppleant: 'à désigner', dateVersion: '2026-12-23', peremptionMois: 6,
+    referent: 'à désigner', suppleant: 'à désigner', dateVersion: '2026-12-27', peremptionMois: 6,
     confidentialite: 'Les fichiers ouverts et les saisies restent sur ce poste. La page ne lit que les comptes officiels publiés avec elle. Le classeur Excel fait avec « Enregistrer » permet de reprendre le travail ailleurs.',
     accueil: {
       intro: 'L\'outil répond à trois questions : où en est le budget, peut-on encore dépenser, que faut-il préparer pour le conseil.',
@@ -5537,7 +5538,7 @@ window.CB_TUTO = function (APP) {
   return {
     appli: APP.id, nom: APP.nom, version: APP.version, bouton: '#aide-zone', ouvertureAuto: false,
     referent: 'à désigner (fonction)', suppleant: 'à désigner (fonction)',
-    dateVersion: '2026-12-23', peremptionMois: 6,
+    dateVersion: '2026-12-27', peremptionMois: 6,
     confidentialite: 'La requête, les saisies et le fichier « Mes données » restent sur ce poste : l\'outil ne fait aucun appel réseau, l\'assistant non plus. Le fichier « Mes données » (.json) se transmet par la messagerie interne ou un partage du Département.',
     accueil: {
       intro: 'L\'outil suit le budget ' + N + ', prépare le BP ' + Np + ' et les DM ' + N + ' à partir de la requête BI « détail crédits annuels », pour chaque commission, et rédige les projets de rapports budgétaires en Word.',
@@ -5581,7 +5582,7 @@ window.CB_TUTO = function (APP) {
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.1.1';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
