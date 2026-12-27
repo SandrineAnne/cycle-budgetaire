@@ -10,7 +10,7 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 
 > 🟢 **Utilisable dès maintenant.** Il additionne sans soupirer, mais le logiciel financier garde le dernier mot : comparer les totaux affichés aux siens. Aucun comptable public n'a encore relu l'ensemble.
 >
-> Un défaut, une idée ? [Le dire ici](https://github.com/SandrineAnne/cycle-budgetaire/issues) : une correction peut arriver le jour même. [Ce que veut dire cet état](https://sandrineanne.github.io/#ou-en-sont-les-outils).
+> Un défaut, une idée ? [Le dire ici](https://github.com/SandrineAnne/cycle-budgetaire/issues) (compte GitHub gratuit nécessaire) : une correction peut arriver le jour même. [Ce que veut dire cet état](https://sandrineanne.github.io/#ou-en-sont-les-outils).
 >
 > **DSI, OPSN, intercommunalité ?** [L'installer chez soi, ou le refaire à son nom](https://sandrineanne.github.io/reprendre/#cycle-budgetaire).
 

@@ -1,0 +1,23 @@
+name: Un défaut, une idée, une question
+description: Quelques mots suffisent
+body:
+  - type: markdown
+    attributes:
+      value: "**Ce message sera public.** Aucun nom de personne ni de fournisseur, aucun montant réel, aucun fichier de la collectivité. Pour un import, la ligne de titres suffit."
+  - type: textarea
+    id: quoi
+    attributes:
+      label: "Que se passe-t-il, ou que manque-t-il ?"
+      placeholder: "Ce qui a été fait, ce qui s'affiche, ce qui était attendu. Ou l'idée, en une phrase."
+    validations:
+      required: true
+  - type: input
+    id: ou
+    attributes:
+      label: "Où, dans l'outil ? (facultatif)"
+      placeholder: "Le nom de la page, de l'écran ou du bouton"
+  - type: input
+    id: version
+    attributes:
+      label: "Version ou date de l'outil (facultatif)"
+      placeholder: "Le numéro ou la date affichés dans l'outil"
