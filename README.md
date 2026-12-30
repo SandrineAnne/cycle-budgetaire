@@ -14,7 +14,7 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 >
 > **DSI, OPSN, intercommunalité ?** [L'installer chez soi, ou le refaire à son nom](https://sandrineanne.github.io/reprendre/#cycle-budgetaire).
 
-<img alt="Version" src="https://img.shields.io/badge/version-2.2.0-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
+<img alt="Version" src="https://img.shields.io/badge/version-2.2.1-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
 
@@ -245,7 +245,7 @@ Les essais de tableurs ont fait corriger beaucoup de lectures fausses. La mesure
 - Les documents sont des modèles. Les opérations d'ordre et les résultats du compte financier unique sont à reprendre avec le comptable public.
 - La fin d'année est une **estimation**. Elle prolonge le rythme des dépenses courantes et ignore les saisons.
 - **L'argent sur le compte** aussi : il compte un douzième par mois. Le compte peut descendre plus bas au milieu d'un mois.
-- **Jusqu'en 2029** : la loi de finances 2027, adoptée le 18 décembre 2026, attend la décision du Conseil constitutionnel. Le taux du FCTVA et la contribution demandée aux collectivités peuvent changer.
+- **Jusqu'en 2029** : le taux du FCTVA (11,404 %, sauf exceptions) et la contribution demandée aux collectivités sont ceux de la loi de finances 2027, maintenus par le Conseil constitutionnel le 30 décembre 2026. Le retour de 90 % de la contribution, prévu en 2028, peut encore être modifié par une loi suivante.
 - Un PDF fait d'images (un scan) ne se lit pas.
 - La ligne proposée pour une dépense vient de mots-clés. **À vérifier** avant d'engager.
 - Les budgets votés en 2026 ne sont pas publiés au niveau national : l'année en cours demande donc un fichier.
