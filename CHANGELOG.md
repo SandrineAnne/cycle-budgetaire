@@ -1,5 +1,13 @@
 # Journal des versions
 
+## [2.2.1] — 2026-12-30
+Le Conseil constitutionnel s'est prononcé sur la loi de finances 2027 le 30 décembre 2026. Les mesures qui touchent les collectivités sont maintenues.
+
+- **Aucun calcul ne change** : FCTVA à 11,404 % sauf exceptions, contribution de 2027 rendue à 90 % en 2028, cotisation de retraite (CNRACL) à 40,65 % en 2027.
+- **« Jusqu'en 2029 »** : les phrases qui annonçaient un changement possible sont remplacées. L'écran rappelle qu'une loi suivante peut encore modifier le retour de la contribution.
+- La loi de finances 2027 est ajoutée aux sources de l'estimation.
+- Un budget enregistré avec la version 2.2.0 s'ouvre sans rien faire.
+
 ## [2.2.0] — 2026-12-30
 Ouvrir un fichier devient un geste. L'outil regarde aussi plus loin : l'argent sur le compte, les années 2027 à 2029, les communes d'une intercommunalité.
 

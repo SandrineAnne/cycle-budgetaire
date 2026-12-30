@@ -42,7 +42,7 @@ Puis `python3 outils/fabriquer_chapitres_m57.py <dossier>`, `python3 outils/fabr
 | Balances comptables DGFiP | exercice 2025 | à la publication des balances 2026 |
 | Dotations notifiées | 2026 | à la notification 2027 |
 | Prix et croissance, trois scénarios (`src/reglages/conjoncture.json`) | Banque de France, 18 décembre 2026 | à chaque projection, en mars, juin, septembre et décembre |
-| Bases des impôts, droits de mutation, part de TVA, taux du FCTVA, contribution de 2027 (même fichier) | loi de finances 2027 adoptée le 18 décembre 2026, non publiée au 30 | dès la décision du Conseil constitutionnel et la publication de la loi |
+| Bases des impôts, droits de mutation, part de TVA, taux du FCTVA, contribution de 2027 (même fichier) | loi de finances 2027 adoptée le 18 décembre 2026, décision du Conseil constitutionnel du 30 décembre (n° 2026-919 DC) | à la publication de la loi au Journal officiel, puis à chaque loi de finances |
 | Cotisation de retraite (CNRACL), point d'indice, taux de l'État à dix ans (même fichier) | décembre 2026 | à chaque décret, et avec les projections de la Banque de France |
 | Écarts mesurés et fourchettes (même fichier, partie `mesures`) | comptes 2018 à 2025 | avec les comptes 2026 : `node --max-old-space-size=6000 outils/mesurer_ecarts.js` |
 | Intercommunalités à cheval sur plusieurs départements (`src/officiel/epci-departements.json`) | geo.api.gouv.fr, 2026 | chaque 1er janvier |
