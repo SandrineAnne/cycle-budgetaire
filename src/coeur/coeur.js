@@ -1364,6 +1364,16 @@
       out.push(puce(run('Dépenses réelles prévues : ' + E(D.tot.ID.es) + ' ; recettes : ' + E(D.tot.IR.es) + '.')));
       D.inv.slice(0, 4).forEach(i => out.push(puce(run(i.lib + ' : ' + E(i.es)))));
       out.push(H1('4. Les engagements pluriannuels'));
+      if (M.horizon && M.horizon.annees && M.horizon.annees.length > 1) {   // RG-113 : la projection de l'écran « Jusqu'en 2029 », avec ses hypothèses
+        const Z = M.horizon, Y = Z.annees, e = v => v == null ? '—' : E(v * 100), w = Math.floor((LARG - 2500) / Y.length);
+        out.push(H2('Les années ' + Y[1].an + ' à ' + Y[Y.length - 1].an + ', à décisions inchangées' + (Z.choix.length ? ', avec les choix listés' : '')));
+        out.push(P(Z.dit, { jc: 'both' }));
+        out.push(tab([LARG - w * Y.length].concat(Y.map(() => w)), ['Budget principal'].concat(Y.map(x => x.an + (x.base ? ' (réel)' : ' (estimé)'))), [['Recettes de fonctionnement', 'rf'], ['Dépenses de fonctionnement', 'df'], ['Épargne brute', 'eb'], ['Remboursement de la dette', 'remb'], ['Épargne nette', 'en'], ['Dépenses d’équipement', 'eq'], ['Emprunt', 'emp'], ['Dette au 31 décembre', 'dette']].filter(([, k]) => Y.some(x => x[k] != null)).map(([n, k]) => [n].concat(Y.map(x => e(x[k]))))));
+        Z.alertes.forEach(x => out.push(puce(run(x, { b: true }))));
+        if (Z.choix.length) { out.push(P('Choix comptés :', { av: 120 }, { b: true })); Z.choix.forEach(x => out.push(puce(run(x)))); }
+        out.push(P('Hypothèses :', { av: 120 }, { b: true })); Z.hypotheses.forEach(x => out.push(puce(run(x))));
+        out.push(P('Estimation, à actualiser. Sources : comptes publiés par la DGFiP et l’OFGL ; Banque de France, projections du 18 décembre 2026 ; décret n° 2025-86 du 30 janvier 2025 (CNRACL).', { ap: 160 }, { i: true, sz: 18, color: '5F6783' }));
+      }
       out.push(par(AC('Autorisations de programme et crédits de paiement, plan pluriannuel d’investissement : projets, montants et calendrier.'), { jc: 'both' }));
       out.push(H1('5. Les dépenses de personnel et les effectifs'));
       out.push(puce(run('Dépenses de personnel (chapitre 012) : ' + E(D.personnel.r1) + ' réalisés en ' + N1 + ', ' + E(D.personnel.bp) + ' au BP ' + N + ', ' + E(D.personnel.es) + ' proposés pour ' + Np + ' (' + pct(D.personnel.es, D.personnel.bp) + ').')));
@@ -1437,6 +1447,20 @@
         if (['F', 'I'].some(s => t(s + 'R') !== t(s + 'D'))) out.push(par(AC('Une décision modificative se vote en équilibre, section par section : ajuster une recette, une autre dépense, ou le virement entre sections'), { jc: 'both' }));
       } else out.push(par(AC('Aucun ajustement saisi : compléter l’écran « Ajuster ' + N + ' »')));
       out.push(H1('Il est proposé au ' + T.assemblee)); out.push(puce(run(BS ? 'd’adopter le budget supplémentaire ' + N + '.' : 'd’adopter la décision modificative n° ' + (M.numDM || '1') + '.')));
+    }
+    // ---------- RG-129 : le cahier de relais ----------
+    if (docs.includes('relais') && M.relais) {
+      const R = M.relais, vide = s => /^\[/.test(s) ? AC(s.slice(1, -1)) : run(s);
+      out.push(entete('Cahier de relais', 'Budget ' + N + ', fait le ' + R.le + '. À relire à chaque changement, au moins deux fois par an.', saut())); if (R.demo) out.push(P('Exemple inventé.', {}, { i: true }));
+      out.push(H1('1. Où en est le budget')); if (R.titre) { out.push(P(R.titre, { ap: 60 }, { b: true, sz: 26 })); out.push(P(R.suite)); out.push(P('Chiffres au ' + R.arret + '.', {}, { i: true, color: '5F6783' })); } else out.push(P('Le budget ' + Np + ' est en préparation, d’après les comptes publiés.'));
+      if (R.chap.length) out.push(tab([4838, 1600, 1600, 1600], ['Chapitre de fonctionnement', 'Voté', 'Utilisé', 'Reste'], R.chap.map(c => [c[0], E(c[1]), E(c[2]), E(c[3])]))); if (R.alertes.length) { out.push(H2('Ce qui demande attention')); R.alertes.forEach(a => out.push(puce(run(a)))); }
+      if (R.notees) out.push(P(R.notees + ' dépense(s) notée(s) dans l’outil, à retrouver dans « Peut-on dépenser ? ».'));
+      out.push(H1('2. Les prochaines dates')); R.dates.forEach(d => out.push(par(run(d[0] + ' : ', { b: true }) + run(d[1]), { puce: true, ap: 60 }))); out.push(par(AC('ajouter les conseils prévus, les échéances d’emprunt, les fins de contrat'), { puce: true, ap: 60 }));
+      out.push(H1('3. L’argent sur le compte')); if (R.caisse) { out.push(P(R.caisse)); if (R.gros.length) R.gros.forEach(g => out.push(puce(run(g[0] + ' : ' + g[1] + ', ' + g[2])))); } else out.push(par(AC('solde du compte 515, et date. L’écran « Sur le compte » en fait une estimation sur douze mois')));
+      out.push(H1('4. Qui appeler')); R.qui.forEach(([n, p, c]) => out.push(par(run(n + '. ', { b: true }) + run(p + ' : ') + vide(c), { ap: 80 })));
+      out.push(H1('5. Ce qu’il faut savoir')); R.textes.forEach(([n, x]) => { out.push(H2(n)); const L = String(x || '').split(/\n+/).filter(Boolean); if (L.length) L.forEach(l => out.push(P(l, { ap: 60 }))); else out.push(par(vide('[à compléter]'))); });
+      out.push(H1('6. Reprendre le travail dans l’outil')); out.push(puce(run('Le travail se trouve dans un classeur Excel fait avec le bouton « Enregistrer ».' + (R.fichier ? ' Le dernier date du ' + R.fichier + '.' : ''))));  out.push(puce(run('Dossier où il est rangé : ') + AC('chemin du dossier partagé'))); out.push(puce(run('Ouvrir l’outil, choisir « Reprendre un travail », puis ce classeur. Les saisies reviennent.')));
+      out.push(P('Ce cahier contient des coordonnées. Il se garde dans un dossier réservé à l’équipe, sans mot de passe écrit dedans.', { av: 240 }, { i: true, color: '5F6783' }));
     }
     // ---------- délibération : décision modificative ----------
     exact = true; if (docs.includes('dm')) {
@@ -1892,6 +1916,14 @@
     if (!ex.annees.includes(ex.N - 1)) ex.annees = [ex.N - 1].concat(ex.annees);
     return n;
   }
+  /* RG-121 : verser l'engagé et le réalisé d'un fichier sans montants votés sur le budget déjà ouvert. Rien n'est réparti à l'aveugle :
+     une ligne sans correspondance unique reste à part, avec son montant ; les totaux par chapitre restent justes. */
+  function verserExecution(st, ex) {
+    const L = st.lignes.map(l => Object.assign({}, l, { en: 0, re: 0 })), par = new Map(), fin = c => String(c || '').replace(/0+$/, ''), k = (l, f) => l.sens + '|' + l.sec + '|' + fin(l.nat) + (f ? '|' + (l.div || '') + '|' + (l.svc || '') : '');
+    L.forEach(l => { for (const f of [0, 1]) { const c = k(l, f); if (!par.has(c)) par.set(c, []); par.get(c).push(l); } }); const servies = new Set(); let seules = 0;
+    for (const e of ex.lignes) { const a = par.get(k(e, 1)) || [], b = par.get(k(e, 0)) || [], l = a.length === 1 ? a[0] : b.length === 1 ? b[0] : null; if (l) { l.en += e.en || 0; l.re += e.re || 0; servies.add(l); } else { L.push(Object.assign({}, e)); seules++; } }
+    return { lignes: L, servies: servies.size, seules };
+  }
   /* réglages d'une collectivité : un « regroupement » (carte) par fonction M57, par service, ou un seul budget */
   function reglagesGeneriques(ex, mode, nom) {
     const codes = [...new Set(ex.lignes.map(l => l.comF).filter(Boolean))].sort();
@@ -1913,7 +1945,7 @@
 
   return { nombre, lireCSV, lireZip, lireXlsx, lireExtraction, dateDuNom, commissionDe, poidsRegle, themeDe, construire, saisieLigne, ecartDetails,
     agreger, controler, ecartsCommission, ecrireXlsx, appliquerAuditions, ouvrirAnnee, reference, arbitrageCommence, projetActif, migrerReglages, avancementAnnee, alerteSuivi, disponible, dmAuDelaDuDisponible, importerJournal, commentairesSeuls, regrouperSaisies, saisiesOrphelines, cts, eur, rapportsBudgetaires, affectationPrecedente, enrichirRapports, ecrireDocx, eurosRapport, evolutionRapport, interrogerChiffres,
-    detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, affecterResultat, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, reglagesGeneriques, modeleSaisieCSV,
+    detecterEntete, proposerCorrespondance, importerTableau, donneesDocsCollectivite, ecrireDocsCollectivite, affecterResultat, TYPES_COLL, decouperImputation, estBalanceDGFiP, importerBalance, verserRealiseN1, verserExecution, reglagesGeneriques, modeleSaisieCSV,
     chapitreDuCompte, sensDuCompte, sectionDuCompte, sectionDuChapitre, compteConnu, CHAMPS_IMPORT, CHAPITRES_M57, FONCTIONS_M57, PLAN_M57_EXERCICE, avisPlan, COLONNES, IGNOREES, LECTURE, lectureAJour };
 });
 /* COEUR-FIN */

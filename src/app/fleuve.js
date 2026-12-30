@@ -142,6 +142,7 @@
     if (B.mes === 'vo' && LIG.some(l => l.m.D.en || l.m.D.re)) { const [h, p] = reponsePoint(K.point(LIG, AV())); R.push({ t: 'Où en est-on ?', vases: true, h, p, html: true }); }
     if (B.mes === 'es') { const A = donneesFl('vo'), mv = []; for (const [g, nom] of [['FD', ''], ['ID', ''], ['FR', ' (recette)'], ['IR', ' (recette)']]) { const ks = new Set(); LIG.forEach(l => { if (l.sec[0].toUpperCase() === g[0]) ks.add(l.pol); }); ks.forEach(k => { let d = 0, n = ''; LIG.forEach(l => { if (l.pol === k && l.sec[0].toUpperCase() === g[0]) { const s = C.saisieLigne(l, entries), v = g[1] === 'D' ? s.ed : s.er; if (v != null) d += v - l.m[g[1]].vo; n = FL.NOMS[g][k] || l.polL; } }); if (Math.abs(d) >= 100) mv.push({ n: n + nom, d }); }); }
       mv.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)); if (mv.length) R.push({ t: 'Ce qui change', bouge: mv.slice(0, 6), h: 'Ce qui change le plus : ' + minus(mv[0].n) + ', ' + (mv[0].d > 0 ? '+' : '−') + Mf(Math.abs(mv[0].d)) + '.', p: 'Budget ' + Np() + ' proposé, comparé au voté ' + Nn() + '.' }); }
+    { const Z = hzResultat(); if (Z) R.push({ t: 'Jusqu’en ' + CJ.jusquen, horizon: Z, html: true, h: Z.ph.dit, p: Z.ph.sous }); }
     if (B.recettes && B.FD.length) R.push({ t: 'Et si… ?', cam: 'etsi', si: true, h: '', p: '' });
     return R;
   }
@@ -166,8 +167,9 @@
     function dire(r) { const L = r.si ? phraseFl(B, donneesFl(X.mes)) : null, h = r.si ? (Object.keys(X.aj).length ? L[1] : 'Et si une dépense augmentait ? Bouger un curseur.') : r.html ? r.h : esc(r.h), p = r.si ? '' : r.html ? r.p : esc(r.p); q('.cs-q').textContent = r.t; q('h2').innerHTML = insecables(h); q('.cs-p').innerHTML = insecables(p || ''); }   // nosec : esc()
     function montrer(k, vite) {
       const r = R[i = Math.max(0, Math.min(R.length - 1, k))]; if (!r.si && Object.keys(X.aj).length) { X.aj = {}; B = donneesFl(X.mes); dessiner(); }
-      z.classList.toggle('jour', !!(r.vases || r.bouge)); z.classList.toggle('avec-si', !!r.si); z.classList.toggle('ouverture', i === 0); dire(r); const x = q('.cs-x'); x.innerHTML = '';
+      z.classList.toggle('jour', !!(r.vases || r.bouge || r.horizon)); z.classList.toggle('avec-si', !!r.si); z.classList.toggle('ouverture', i === 0); dire(r); const x = q('.cs-x'); x.innerHTML = '';
       if (r.vases) { const av = AV(), pt = K.point(LIG, av), Fo = chapUtiles(pt.chapF); x.innerHTML = '<p class="cs-l">L’eau, c’est ce qui reste dans chaque chapitre.' + (av < .995 ? ' Le trait, la part de l’année qui reste.' : '') + '</p>' + vasesHTML('v-cs', Fo, av, 'fonctionnement'); x.querySelectorAll('button').forEach(b => { b.tabIndex = -1; }); dessinerVases('v-cs', Fo, av); }   // nosec : esc()
+      if (r.horizon) x.innerHTML = '<div class="rives cs-hz">' + hzDessin(r.horizon.B, r.horizon.P) + '</div>';   // nosec : montants calculés
       if (r.bouge) { const m = Math.max(...r.bouge.map(b => Math.abs(b.d))); x.innerHTML = '<ul class="cs-m">' + r.bouge.map(b => '<li><span>' + esc(b.n) + '</span><i class="' + (b.d < 0 ? 'moins' : 'plus') + '" style="--l:' + (Math.abs(b.d) / m * 100).toFixed(1) + '%"></i><b>' + (b.d > 0 ? '+' : '−') + Mf(Math.abs(b.d)) + '</b></li>').join('') + '</ul>'; }   // nosec : esc()
       if (r.si) { x.innerHTML = [B.FD[0], B.FD[1], B.FR[0]].filter(Boolean).map(curseurFl).join('') + '<button type="button" class="cs-b" id="cs-raz">Revenir au budget</button>'; const maj = () => { B = donneesFl(X.mes, X.aj); dessiner(); cadrer('etsi', true); dire(r); }; brancherCurseurs(x, maj); q('#cs-raz').addEventListener('click', () => { X.aj = {}; x.querySelectorAll('input').forEach(n => { n.value = 0; n.closest('label').querySelector('output').textContent = '0\u00a0%'; }); maj(); }); }   // nosec : esc()
       if (r.cam) cadrer(r.cam, vite);

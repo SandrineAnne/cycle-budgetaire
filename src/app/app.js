@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.2.0';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -53,7 +53,7 @@
   /* RG-11 (sauvegarde) : sauvegarde de travail dans un fichier, pour ne pas dépendre de la mémoire du navigateur. Le fichier contient tout :
      requête lue, référence N−1, réglages, saisies, versions, préférences et choix des rapports. Il reste sur le poste. */
   const FORMAT_SAUV = 'cycle-budgetaire-sauvegarde';
-  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats', 'prefecture'];   // version 2 : dépenses notées, choix « avant le vote »
+  const CLES_CLAIR = ['officiel', 'notees', 'contexte', 'rar', 'rarHors', 'rarRec', 'dateVote', 'dob', 'docs', 'resultats', 'prefecture', 'horizon', 'caisse', 'relais'];   // version 2 : dépenses notées, choix « avant le vote »
   const oublier = k => { try { localStorage.removeItem(NS + k); } catch (e) { /* stockage indisponible */ } };
   function marquerModifie() { ecrire('modifie', true); majEtatSauvegarde(); if (GEN) rappelGeste(); }
   function etatSauvegarde() { const d = lire('derniereSauvegarde', null), m = lire('modifie', false); return { d, m }; }
@@ -264,19 +264,19 @@
     ok: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>'
   };
   async function importerGenerique(f) {
-    const zone = $('#import-msg');
-    const erreur = e => { if (zone) zone.innerHTML = '<div class="err" role="alert"><b>Import impossible.</b> ' + esc(e.message) + '</div>'; else toast(e.message); };   // nosec : message échappé par esc()
     try {
       if (/\.json$/i.test(f.name)) { restaurer(await lireFichier(f)); return; }
-      if (f.size > 30 * 1024 * 1024) throw new Error('Fichier trop volumineux (plus de 30 Mo).');
-      const brut = await f.arrayBuffer();
       if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour ouvrir un classeur. Utiliser Edge, Chrome ou Firefox à jour, ou un fichier CSV.');
-      const feuilles = await TAB.lireClasseur(brut, f.name, C);                                       // RG-81 : le contenu décide du format, pas l'extension
+      const G = await lireTout([f]); if (!G) return; ouvrirFeuilles(G[0].feuilles, f.name);                                                            // RG-81 : le contenu décide du format, pas l'extension
+    } catch (e) { finAttente(); aiderFichier(e, f.name); }
+  }
+  function ouvrirFeuilles(feuilles, nom) {
+    try {
       const reprise = DOS.lireReprise(feuilles); if (reprise) { restaurer(reprise); relireExcel(feuilles); return; }   // RG-78 : classeur fait avec « Enregistrer »
       if (estExportCSV(feuilles[0])) throw new Error('Ce fichier CSV a été fait par l’outil pour un autre logiciel. Pour reprendre le travail, ouvrir le classeur Excel fait avec le bouton « Enregistrer ».');
       // balance DGFiP : reconnue d'elle-même ; versée en réalisé N−1 si un budget N est déjà chargé
       if (C.estBalanceDGFiP(feuilles[0].lignes[0])) {
-        const b = C.importerBalance(feuilles[0].lignes, { plan: PLAN, fichier: f.name });
+        const b = C.importerBalance(feuilles[0].lignes, { plan: PLAN, fichier: nom });
         if (EX && EX.generique && EX.N === b.N + 1) {
           const n = C.verserRealiseN1(EX, b);
           if (b.avertissements) EX.avertissements = (EX.avertissements || []).concat(b.avertissements);
@@ -285,8 +285,8 @@
         }
         finirImport(b, 'aucun', b.collectivite, 'balance DGFiP ' + b.N + ' (réalisé)'); return;
       }
-      verifierImport(feuilles, f.name);
-    } catch (e) { erreur(e); }
+      verifierImport(feuilles, nom, true);
+    } catch (e) { aiderFichier(e, nom); }
   }
   /* RG-34 : démonstration de la version publique — budget FICTIF d'une communauté de communes (2027 au 30/11/2027),
      importé comme un fichier de l'utilisateur, puis quelques saisies d'exemple (DM proposées, corrections du BP suivant) */
@@ -698,7 +698,7 @@
       '<div class="hero-s">' + (t.n && manque ? 'lignes remplies : <b>' + M(t.base) + '</b> au BP ' + Nn() + ' · toutes les lignes : <b>' + M(t.bp) + '</b>' : 'contre <b>' + M(t.bp) + '</b> au BP ' + Nn()) + ' · voté ' + Nn() + ' <b>' + M(t.vo) + '</b>' + (t.vo !== t.bp ? ' (DM ' + Ms(t.vo - t.bp) + ')' : '') + (SANS_R1() ? '' : ' · réalisé ' + N1() + ' <b>' + M(t.r1) + '</b>') + '</div>' +
       (t.ns ? '<div class="hero-n">✎ ' + t.ns + ' montant' + (t.ns > 1 ? 's' : '') + ' corrigé' + (t.ns > 1 ? 's' : '') + ' dans l\'outil par rapport ' + (PJ() ? (ARB() ? 'à l\'arbitrage' : 'aux auditions') : 'au BP') + '</div>' : '') +
       (t.n && manque ? '<div class="hero-n"><b>Budget incomplet :</b> ' + manque + ' ligne' + (manque > 1 ? 's n’ont' : ' n’a') + ' pas encore de montant ' + Np() + '. L’évolution porte sur les lignes remplies.</div>' : '') +
-      (!t.n ? '<div class="hero-n">Aucun montant ' + Np() + ' : saisissez-le dans le tableau ou utilisez « Initialiser ».</div>' : '') +
+      (!t.n ? '<div class="hero-n">Aucun montant ' + Np() + ' : saisissez-le dans le tableau ou utilisez « ' + (GEN ? 'Un point de départ' : 'Initialiser') + ' ».</div>' : '') +
       '</div><div class="hero-secs">' + blocSection('Fonctionnement', 'fonctionnement', sec('fonctionnement'), sens) + blocSection('Investissement', 'investissement', sec('investissement'), sens) +
       '<div class="hsec hcons"><span class="hsec-l">Réalisé ' + Nn() + ' au ' + jour(EX.dateArrete) + '</span><span class="hsec-v">' + M(t.re) + '</span>' +
       '<span class="cbar" style="position:relative;height:8px;margin:8px 0 4px"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i>' + (av != null ? '<b class="repere" style="left:' + (av * 100).toFixed(1) + '%" title="part de l\'année écoulée"></b>' : '') + '</span>' +
@@ -716,7 +716,7 @@
           '<span class="num">' + chip(o.a.ecart, o.a.base, sens) + '</span></div>'; }).join('') +
       (TH.length ? '' : '<p class="cell-small">Aucune thématique avec un montant.</p>') + '</section>';
     h += '<div class="tsec"><h3 style="margin:0">Détail ligne par ligne</h3><span class="cell-small" style="display:inline">— cliquer sur une ligne pour sa fiche complète</span><span class="sp"></span>' +
-      '<button class="btn" id="b-init" data-tuto="initialiser" title="Remplir les cases vides, ou reprendre les auditions partout">Initialiser ' + Np() + '</button>' +
+      '<button class="btn" id="b-init" data-tuto="initialiser" title="Remplir d’un coup les cases vides">' + (GEN ? 'Un point de départ' : 'Initialiser ' + Np()) + '</button>' +
       '<button class="btn" id="b-plier">Tout replier / déplier</button></div>';
     h += tableau(L, sens, 'bp');
     return h;
@@ -971,7 +971,7 @@
       el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
     const ba = $('#b-alertes'); if (ba) ba.addEventListener('click', () => { S.alertes = !S.alertes; prefs(); rendre(); });
     const is = $('#i-seuil'); if (is) is.addEventListener('change', () => { S.seuil = Math.max(5, Math.min(90, Number(is.value) || 30)); prefs(); rendre(); });
-    const bi = $('#b-init'); if (bi) bi.addEventListener('click', initialiser);
+    const bi = $('#b-init'); if (bi) bi.addEventListener('click', GEN ? tiroirDepart : initialiser);
     document.querySelectorAll('[data-fil]').forEach(b => b.addEventListener('click', () => { const a = b.dataset.fil; if (a === 'synth') { imprimerSynthese(); return; } S.vue = a; prefs(); rendre(); window.scrollTo(0, 0); }));
     const bin = $('#b-info'); if (bin) bin.addEventListener('click', tiroirInfo);
     document.querySelectorAll('[data-fiche]').forEach(b => b.addEventListener('click', () => ficheLigne(b.dataset.fiche)));
@@ -1269,6 +1269,7 @@
       ecrire('docs', M); try { ecrire('resultats', lireRes()); } catch (e) { toast('Un résultat est illisible. Exemple : 45 200,50'); return; } marquerModifie();
       if (!q('#dc-blocres').hidden) M.resultats = majRes();
       if (OFF && !EX.demo) M.officiel = { serie: OF.reperes(OFF).serie, taux: OFF.fiscalite, anTaux: OFF.an };
+      if (GEN && M.docs.includes('rob')) M.horizon = hzPourWord();
       if (M.docs.includes('quart')) M.quart = window.Clair.avantVote(LIG, rarRepris()); if (M.docs.includes('rar')) M.rar = rar;
       const u = C.ecrireDocsCollectivite(C.donneesDocsCollectivite(LIG, entries, EX), M);
       telecharger((dos ? DS[dos][0] : 'Documents budgetaires ' + Np()).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + (M.nom || 'collectivite').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx', u, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');

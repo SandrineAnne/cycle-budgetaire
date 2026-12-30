@@ -198,25 +198,45 @@
         L.push([(NATDEC[doc.padStart(2, '0')] || doc) + (num && +num ? ' n° ' + num : ''), an, nom, ch, nat, v(b, 'Fonction'), v(b, 'Operation'), /^[1-7]\d{2}/.test(nat) ? '' : nat || ch ? { 1: 'investissement' }[+/^(?:001|02[014]|04[01]|1\d|2\d|45\w*|481)$/.test(nat || ch)] || 'fonctionnement' : '', v(b, 'OpBudg') === '1' || v(b, 'OpBudg') === 'true' ? 'ordre' : 'réel', v(b, 'CodRD') === 'R' ? 'recette' : 'dépense', nb(v(b, 'MtReal')), nb(v(b, 'MtBudgPrec')), nb(v(b, 'MtRARPrec') || sup('RARPrec')), nb(v(b, 'MtPropNouv')), nb(v(b, 'MtPrev')), nb(v(b, 'CredOuv')), nb(v(b, 'MtRAR3112'))]); return m; }); });
     return [{ nom: '', lignes: L, xml: { nomenclature: nomen, collectivite: coll, tete: x.slice(0, Math.min(60000, Math.max(0, x.search(/<LigneBudget\b/)))) } }];
   }
-  async function lireClasseur(buf, nom, C, dedans) {
+  const lecteurPDF = () => { const P = typeof module === 'object' && module.exports ? require('./pdf.js') : (typeof self !== 'undefined' ? self : this).LirePDF; if (!P) throw new Error('Lecteur de PDF absent.'); return P; };
+  /* tableaux d'un document Word : une cellule par case, les cellules fusionnées gardent leur place */
+  function lireDocx(x) {
+    const T = [...x.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)].map(m => [...m[0].matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)].map(r => { const L = []; for (const c of r[0].matchAll(/<w:tc[ >][\s\S]*?<\/w:tc>/g)) { const n = /<w:gridSpan w:val="(\d+)"/.exec(c[0]), s = [...c[0].matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map(p => [...p[0].matchAll(/<w:t(?: [^>]*)?>([\s\S]*?)<\/w:t>|<w:(tab|br)\/>/g)].map(z => z[1] != null ? z[1] : ' ').join('')).join(' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim(); L.push(s); for (let k = 1; k < (n ? +n[1] : 1); k++) L.push(''); } return L; })).filter(L => L.length > 1);
+    return T.map((L, i) => ({ nom: T.length > 1 ? 'Tableau ' + (i + 1) : '', lignes: L }));
+  }
+  /* RG-123 : ce que le fichier est, quand ce n'est pas un tableau ; et quoi faire */
+  function reconnaitre(u, nom) {
+    const h = [...u.subarray(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), a = new TextDecoder('latin1').decode(u.subarray(0, 4000)), dit = (m, aide) => Object.assign(new Error(m), { aide });
+    if (/^(?:ffd8ff|89504e47|47494638|49492a00|4d4d002a|424d)/.test(h) || /^.{4}ftyp(?:heic|heix|mif1|avif)/s.test(a) || /^RIFF.{4}WEBP/s.test(a)) return dit('C’est une image : ses chiffres ne peuvent pas être lus.', 'image');
+    if (/^(?:526172211a07|377abcaf271c|1f8b)/.test(h)) return dit('C’est une archive compressée. L’ouvrir, puis déposer ici le fichier qu’elle contient.');
+    if (/^(?:Received|Return-Path|From|Delivered-To|X-[\w-]+|MIME-Version|Date|Subject|Message-ID):\s/im.test(a.slice(0, 600)) && /content-type:/i.test(a)) return dit('C’est un courriel. Enregistrer sa pièce jointe, puis la déposer ici.');
+    if (/^\s*\{[\s\S]*"(?:url|doc_id|resource_id)"/.test(a) || /\.(?:gsheet|gdoc)$/i.test(nom || '')) return dit('C’est un raccourci vers Google Sheets, pas le tableau. Dans Google Sheets : Fichier, Télécharger, Microsoft Excel.');
+    if (/^\[InternetShortcut\]/i.test(a) || /^4c0000000114/.test(h)) return dit('C’est un raccourci, pas le fichier. Ouvrir le dossier où il se trouve, puis déposer l’original.');
+    if (/^\{\\rtf/.test(a)) return dit('C’est un document RTF. L’ouvrir dans Word, copier le tableau, puis le coller ici.');
+    let n = 0, m = Math.min(u.length, 4000); const utf16 = (u[0] === 0xFF && u[1] === 0xFE) || (u[0] === 0xFE && u[1] === 0xFF); if (!utf16) { let nul = 0; for (let i = 0; i < m; i++) { if (u[i] === 0) nul++; else if (u[i] < 9 || u[i] > 13 && u[i] < 32 && u[i] !== 27 && u[i] !== 26) n++; } if (n > m * .02) return dit('Ce format n’est pas connu de l’outil.'); }
+    return null;
+  }
+  async function lireClasseur(buf, nom, C, dedans, suivi) {
     const u = new Uint8Array(buf); if (!u.length) throw new Error('Le fichier est vide.');
-    let R;
+    let R; const faux = reconnaitre(u, nom); if (faux && !(u[0] === 0xD0 || u[0] === 0x50 && u[1] === 0x4B || u[0] === 0x25 && u[1] === 0x50)) throw faux;
     if (u[0] === 0x50 && u[1] === 0x4B) {
       const z = await C.lireZip(buf);
+      if (z.noms.some(n => /^Index\/(?:Document|Tables)/.test(n))) throw new Error('C’est un fichier Numbers. Dans Numbers : Fichier, Exporter vers, Excel. Puis déposer ici le fichier obtenu.');
       if (z.noms.includes('xl/workbook.xml')) R = await lireXlsx(z);
       else if (z.noms.includes('xl/workbook.bin')) throw new Error('Classeur binaire (.xlsb) : l’ouvrir dans Excel, puis « Enregistrer sous », « Classeur Excel (.xlsx) ».');
       else if (z.noms.includes('content.xml')) { const x = await z.lire('content.xml'); if (!/<office:spreadsheet\b/.test(x)) throw new Error('Ce fichier LibreOffice n’est pas un tableur.'); R = lireOds(x); }
-      else if (z.noms.includes('word/document.xml')) throw new Error('C’est un document Word. Copier le tableau dans Excel, l’enregistrer, puis recommencer.');
+      else if (z.noms.includes('word/document.xml')) { R = lireDocx(await z.lire('word/document.xml')); if (!R.length) throw new Error('Ce document Word ne contient pas de tableau.'); }
       else {                                                               // une archive de l'open data : le tableau est dedans, souvent avec une notice
-        R = []; const F = z.noms.filter(n => /\.(?:csv|txt|tsv|xls|xlsx|xlsm|ods|xml)$/i.test(n) && !/(?:^|\/)(?:__MACOSX|\.)/.test(n)).slice(0, 30); let raison = null;
+        R = []; const F = z.noms.filter(n => /\.(?:csv|txt|tsv|xls|xlsx|xlsm|ods|xml|pdf|docx)$/i.test(n) && !/(?:^|\/)(?:__MACOSX|\.)/.test(n)).slice(0, 30); let raison = null;
         if (!dedans) for (const n of F) { try { const x = await z.lire(n, true), f = await lireClasseur(x.buffer.slice(x.byteOffset, x.byteOffset + x.length), n, C, true); f.forEach(g => R.push(Object.assign(g, { nom: [n.replace(/^.*\//, '').replace(/\.\w+$/, ''), g.nom].filter(Boolean).join(', ') }))); } catch (e) { if (!/\.xml$/i.test(n)) raison = raison || e; } }
         if (!R.length) throw raison || new Error('Cette archive ne contient pas de tableur.');
       }
     } else if (u[0] === 0xD0 && u[1] === 0xCF && u[2] === 0x11 && u[3] === 0xE0) {
       const debut = new TextDecoder('latin1').decode(u.subarray(0, Math.min(u.length, 4e6))).replace(/\0/g, '');
       if (/EncryptedPackage/.test(debut)) throw new Error('Ce classeur est protégé par un mot de passe. L’ouvrir dans Excel, retirer le mot de passe, l’enregistrer, puis recommencer.');
-      const o = lireOle(buf), f = o.lire('Workbook') || o.lire('Book'); if (!f) throw new Error('Ce fichier n’est pas un classeur Excel.'); R = lireBiff(f);
-    } else if (u[0] === 0x25 && u[1] === 0x50 && u[2] === 0x44) throw new Error('C’est un PDF. Demander l’export Excel ou CSV au logiciel financier : un PDF ne se lit pas de façon fiable.');
+      const o = lireOle(buf), f = o.lire('Workbook') || o.lire('Book'); if (!f) throw new Error(/W\s*o\s*r\s*d\s*D\s*o\s*c\s*u\s*m\s*e\s*n\s*t/.test(debut) ? 'C’est un ancien document Word (.doc). L’enregistrer au format .docx, ou copier son tableau et le coller ici.' : /__substg1/.test(debut) ? 'C’est un courriel Outlook. Enregistrer sa pièce jointe, puis la déposer ici.' : 'Ce fichier n’est pas un classeur Excel.'); R = lireBiff(f);
+    } else if (u[0] === 0x25 && u[1] === 0x50 && u[2] === 0x44) {              // RG-117 : un PDF, avec sa preuve
+      const P = lecteurPDF(), x = await P.lire(buf, suivi); R = x.feuilles; R.forEach(f => { f.source = { preuve: x.preuve, nom: x.nom, siren: x.siren, vote: x.vote }; }); return R; }
     else {
       const t = decoder(u).replace(/^\ufeff/, ''), tete = t.slice(0, 5000);
       if (/urn:schemas-microsoft-com:office:spreadsheet/.test(tete)) R = lireXml2003(t);
@@ -404,7 +424,7 @@
     const J = {}; b.titres.forEach((h, j) => { const k = MT_SCDL[cle(h)]; if (k) J[k] = j; }); if (!Object.keys(J).length) return map; if (AMOUNTS.some(k => map[k] != null) && !Object.values(J).some(j => b.profil[j].n > b.profil[j].zero)) return map;
     const S = {}, X = {}; for (const k in J) { S[k] = 0; X[k] = { d: 0, r: 0 }; } const style = styleNombres([].concat(...b.lignes.slice(b.entete + 1, b.entete + 400).map(r => Object.values(J).map(j => r[j]).filter(v => typeof v === 'string'))));
     for (let i = b.entete + 1; i < b.lignes.length; i++) { const r = b.lignes[i]; if (b.filtres && !b.filtres.garder(r, b.choix)) continue; for (const k in J) { const v = montant(r[J[k]], style); if (v) { S[k]++; if (map.sens != null) X[k][/^r/.test(sa(r[map.sens]).trim()) ? 'r' : 'd'] += v; } } }
-    AMOUNTS.forEach(k => delete map[k]); const max = Math.max(...Object.values(S), 1), a = k => S[k] > (b.nature === 'dm' ? 0 : .02 * max), met = (ch, k) => { if (J[k] != null && k && a(k)) { map[ch] = J[k]; return true; } return false; }, nat = b.nature;
+    AMOUNTS.forEach(k => delete map[k]); const max = Math.max(...Object.values(S), 1), a = k => S[k] > (b.nature === 'dm' || k === 'rarp' ? 0 : .02 * max), met = (ch, k) => { if (J[k] != null && k && a(k)) { map[ch] = J[k]; return true; } return false; }, nat = b.nature;
     if (nat === 'ca') { met('re', 'real') || met('re', 'cred'); if (map.re !== J.cred) met('vo', 'cred') || met('bp', 'prev') || met('bp', 'prec'); }
     else if (nat === 'dm') { met('dm', 'prev') || met('dm', 'prop'); if (map.dm != null) { met('bp', 'prec'); met('rp', 'rarp'); } else met('vo', 'cred'); }
     else if (met('bp', 'prev') || met('bp', 'prop')) { met('rp', 'rarp'); if (a('real')) b.dit = 'La colonne BGT_MTREAL de ce budget primitif n’est pas reprise : elle ne dit pas de quelle année est ce réalisé'; }
@@ -574,6 +594,20 @@
     if (b.profil) b.titres.forEach((h, j) => { const k = cle(propre(h)), p = b.profil[j]; if (p && p.vals.size === 1 && p.num < p.n && /^(?:nom |coll |entite juridique|collectivite)/.test(k + ' ') && !/\bcode\b/.test(k)) N.push([...p.vals.keys()][0]); });
     N.push(b.choix && b.choix.budget); const vus = new Set(); return N.filter(x => x && /[a-z]{3}/i.test(x) && !vus.has(cle(x)) && vus.add(cle(x))).map(x => x.length > 60 ? x.slice(0, 60) : x).slice(0, 3).join(', ');
   }
+  /* un nom tel qu'on l'écrirait : « VILLE DE BRAY-SUR-TEST - BUDGET PRINCIPAL » devient « Ville de Bray-sur-Test » */
+  const PETITS = /^(?:de|du|des|la|le|les|sur|sous|en|et|aux?|lès|lez|d|l)$/i, SIGLES = /^(?:cc|ca|cu|ccas|cias|sivu|sivom|spanc|za|zac|zi|ht|ttc|rpa|ehpad|teom|reom|sictom|smictom|siaep|epci|m\d\d?)$/i;
+  function nomPropre(s) {
+    const mots = (x, i) => x.replace(/[A-Za-zÀ-ÿ]+/g, (m, k) => SIGLES.test(m) ? (m === m.toUpperCase() ? m : m) : m.length > 1 && m === m.toUpperCase() ? (i || k && PETITS.test(m) ? m.toLowerCase() : m[0] + m.slice(1).toLowerCase()) : k && m === m.toUpperCase() && PETITS.test(m) ? m.toLowerCase() : m);
+    const P = String(s || '').replace(/\s+/g, ' ').trim().split(/\s+[-–—]\s+|\s*,\s*/).filter(Boolean); if (!P.length) return ''; const dit = [];
+    P.forEach((x, k) => { const i = dit.length; if (/^(?:budget\s+)?(?:principal|g[ée]n[ée]ral|primitif)(?:\s+(?:ville|commune|principal|mairie))*(?:\s+20\d\d)?$/i.test(x) && (k || /^budget|^(?:principal|primitif)/i.test(x))) return; const y = mots(x.replace(/\s+20\d\d$/, ''), i); dit.push(!i ? y[0].toUpperCase() + y.slice(1) : /^[A-ZÀ-Ý]{2}/.test(y) ? y : y[0].toLowerCase() + y.slice(1)); }); return dit.join(', ');
+  }
+  /* le nom écrit au-dessus du tableau : « COMMUNE DE … — BUDGET ANNEXE EAU 2026 » */
+  function nommerDessus(feuilles) {
+    for (const F of feuilles.slice(0, 6)) for (const l of F.lignes.slice(0, 14)) { const s = l.filter(x => typeof x === 'string').join('   ').replace(/[\u00a0\u202f]/g, ' '); if (!s || s.length > 240) continue;
+      const m = /(?:^|[\s:(])((?:commune|ville|mairie|communaut[ée] (?:de communes|d[’']\s?agglom[ée]ration|urbaine)|syndicat(?: \w+){0,3}|cc|sivu|sivom)\s+(?:de la |de l[’']|des |du |de |d[’'])[A-ZÀ-Ýa-zà-ÿ][A-Za-zÀ-ÿ’' -]{1,60}?)(?=\s{2,}|\s*[-–—,;:(|]\s|\s*\d|\s+(?:budget|exercice|compte|situation|bp|ca|dm|cfu|balance|suivi|ann[ée]e)\b|\s*$)/i.exec(s);
+      if (!m) continue; const a = /budget\s+(?:annexe\s+)?(?:de la |de l[’']|des |du |de |d[’'])?((?!primitif|principal|vot[ée]|g[ée]n[ée]ral|suppl[ée]mentaire|annexe|pr[ée]visionnel|ex[ée]cut[ée]|total|n\b|exercice|commune|ville|mairie|\d)[A-Za-zÀ-ÿ’']{3,20})/i.exec(s.slice(m.index)); return nomPropre(m[1].trim()) + (a ? ', budget ' + a[1].toLowerCase() : ''); }
+    return '';
+  }
   /* les choix possibles (année, budget, document) d'un classeur, et leur changement */
   const choixDe = A => { const b = [].concat(...A.filter(a => a.prendre).map(a => a.blocs)).find(b => b.filtres && b.filtres.groupes.length > 1); if (!b) return null; const R = b.filtres.cols.map(([id]) => ({ id, options: b.filtres.options(id, b.choix), choisi: b.choix[id] || '' })).filter(x => x.options.length > 1); return R.length ? R : null; };
   const choisir = (A, id, v) => A.forEach(a => a.blocs.forEach(b => { if (!b.filtres) return; const c = Object.assign({}, b.choix); c[id] = v; b.choix = b.filtres.completer(c); if (b.manuel) { b.lu = null; if (b.choix.an) b.annee = +b.choix.an; } else b.refaire(); }));
@@ -645,5 +679,5 @@
     if (date) ex.dateArrete = date;
     return ex;
   }
-  return { lireClasseur, decoder, montant, styleNombres, correspondance, trouverTitres, preparer, importer, nommer, choixDe, choisir, lireBudgetXML, sig, lettre, ILLISIBLE, AMOUNTS };
+  return { lireClasseur, decoder, montant, styleNombres, correspondance, trouverTitres, preparer, importer, nommer, nommerDessus, nomPropre, choixDe, choisir, lireBudgetXML, sig, lettre, ILLISIBLE, AMOUNTS };
 });

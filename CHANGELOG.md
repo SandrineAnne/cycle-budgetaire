@@ -1,5 +1,33 @@
 # Journal des versions
 
+## [2.2.0] — 2026-12-30
+Ouvrir un fichier devient un geste. L'outil regarde aussi plus loin : l'argent sur le compte, les années 2027 à 2029, les communes d'une intercommunalité.
+
+**Nouveau : ouvrir un fichier**
+- **Le PDF du budget voté se lit.** Chaque chapitre est recalculé et comparé au total imprimé. 33 vrais PDF, publiés par dix collectivités et longs de 600 pages au plus, sont relus au centime.
+- **Déposer ou coller n'importe où**, plusieurs fichiers à la fois. Les tableaux des documents Word se lisent aussi.
+- **Quand tout est prouvé, le budget s'ouvre seul.** Un bandeau dit ce qui a été lu. « Annuler » remet tout comme avant.
+- **Un second fichier complète le premier** : les recettes après les dépenses, l'engagé et le payé après le voté.
+- **La collectivité est reconnue**, et ses comptes officiels s'ajoutent.
+- **Un fichier refusé n'est plus une impasse** : la raison, puis quatre autres chemins, dont un message prêt pour le support du logiciel.
+- Un budget ouvert sans l'engagé montre ce qui est voté, chapitre par chapitre.
+
+**Nouveau : voir plus loin**
+- **« Jusqu'en 2029 »** : l'épargne année par année, trois scénarios de prix, projets, impôts, emprunt. Une page pour les élus, un tableau pour Excel, la section du rapport d'orientation.
+- **« Aura-t-on assez d'argent sur le compte ? »** : douze mois, le mois le plus bas, que faire, et le courrier pour demander une avance.
+- **« Les communes, côte à côte »** : carte et tableau des comptes de toutes les communes d'une intercommunalité, et une page pour la conférence des maires.
+- **Le cahier de relais** : un Word pour une absence, un départ ou des congés.
+- **Un point de départ pour le budget suivant** : les hausses attendues, poste par poste, au lieu d'un seul pourcentage.
+- Deux situations de plus dans « Que faire si… ? » : le compte vide, la personne absente.
+
+**Corrigé**
+- Restes à réaliser peu nombreux dans un fichier au schéma national : ils étaient ignorés.
+- FCTVA d'un projet d'intercommunalité : versé l'année suivante depuis la loi de finances 2026, et non plus la même année.
+
+**Revérifié le 30 décembre 2026**
+- Les comptes officiels ont été téléchargés à nouveau : aucune différence pour les 44 702 collectivités.
+- Les 444 budgets réels se lisent comme dans la version précédente. Les projections de 980 collectivités ont été recalculées par un autre programme : aucun écart.
+
 ## [2.1.1] — 2026-12-27
 **Nouveau**
 - **« Un mot pour l’atelier ? »**, en bas de l’outil : une carte postale pour dire un défaut ou une idée, sans compte. Rien de ce qui est saisi ne part avec.

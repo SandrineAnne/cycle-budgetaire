@@ -1,9 +1,9 @@
-# Cycle budgétaire : règles de la version 2.1.1
+# Cycle budgétaire : règles de la version 2.2.0
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.
 **Entrées.** Un fichier de budget au choix ; comptes officiels publics embarqués. **Sorties.** Une réponse à l'écran, des documents Word, Excel, CSV, un agenda.
-**Format.** Une page HTML, sans serveur, sans compte. **Hors périmètre.** Comptabilité, mandatement, prospective sur plusieurs années, saisie à plusieurs.
+**Format.** Une page HTML, sans serveur, sans compte. **Hors périmètre.** Comptabilité, mandatement, saisie à plusieurs, suivi bancaire jour par jour.
 **Réussite.** Un débutant obtient une réponse juste à « peut-on dépenser ? » en moins d'une minute.
 
 Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôles, budgets de référence) sont inchangées ; elles sont décrites dans `CHANGELOG.md` et portées par `tests/generique.test.js` et `tests/reference/`.
@@ -48,12 +48,12 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 
 | Règle | Énoncé |
 |---|---|
-| RG-81 | Le format se reconnaît au contenu, jamais au nom : xlsx, xlsm, xls (97-2003 et 5.0), ods, HTML, XML 2003, CSV et texte (UTF-8, UTF-16, Windows). Fichier protégé, xlsb, Word ou PDF : un message dit quoi faire |
+| RG-81 | Le format se reconnaît au contenu, jamais au nom : xlsx, xlsm, xls (97-2003 et 5.0), ods, HTML, XML 2003, CSV et texte (UTF-8, UTF-16, Windows). PDF : voir RG-117. Word : les tableaux du document. Fichier protégé, xlsb, image, courriel, raccourci : un message dit quoi faire (RG-123) |
 | RG-82 | Les titres peuvent tenir sur une à trois lignes, après un en-tête, ou manquer. Dépenses et recettes : côte à côte, en feuilles séparées ou en colonnes. Montants en euros, milliers ou millions |
 | RG-83 | Les sous-totaux se reconnaissent par le calcul (une ligne égale à la somme des précédentes), pas seulement par le mot « total » |
 | RG-84 | Feuilles récapitulatives, doublons, autres années et budgets annexes : écartés, avec la raison à l'écran, et réintégrables |
 | RG-85 | Les totaux écrits dans le fichier servent de preuve : l'outil les compare à ce qu'il a lu. Un écart est annoncé avant d'importer |
-| RG-86 | Rien n'entre sans avoir été montré : totaux d'abord, puis feuilles, colonnes, premières lignes et lignes écartées. Une lecture incertaine bloque et demande |
+| RG-86 | Une lecture incertaine est montrée avant d'entrer : totaux d'abord, puis feuilles, colonnes, premières lignes et lignes écartées. Une lecture prouvée entre seule (RG-120) |
 
 | RG-99 | Une colonne se comprend à son contenu autant qu'à son titre : compte, fonction, sens, section, ordre ou réel, année, budget, document. Un code n'est jamais un montant. Plusieurs budgets, années ou documents dans un fichier : un seul s'ouvre, au choix |
 | RG-100 | Schéma national des budgets (colonnes `BGT_…`) : la colonne de montant dépend du document. Budget primitif : propositions ou voté. Compte administratif : crédits ouverts et réalisé. Restes à réaliser repris : ajoutés au voté |
@@ -61,6 +61,23 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 | RG-102 | Preuve par l'équilibre : dépenses et recettes votées égales, section par section, ordre et reports compris. Sinon, l'outil dit l'écart. Il avertit aussi d'un virement écrit plusieurs fois, d'une absence de recettes, d'une année contredite par le nom du fichier |
 
 Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, même écrits dans la colonne « Compte » ou sans leur zéro de tête.
+
+## Lire un PDF (`src/coeur/pdf.js`)
+
+| Règle | Contenu |
+|---|---|
+| RG-117 | Un PDF se lit sans bibliothèque : texte et position de chaque mot. S'il n'est pas à la maquette officielle, les colonnes se reconnaissent à leur bord ; l'outil dit alors de comparer les totaux, et n'ouvre jamais seul. Deux nombres dans une case : illisible, donc signalé |
+| RG-118 | Maquette officielle (« III. Vote du budget », détail par article) : budget primitif, supplémentaire ou compte administratif, en M14 ou M57. Le résultat reporté, les restes à réaliser et les opérations sont repris où ils sont imprimés |
+| RG-119 | Preuve : la somme des articles fait le chapitre, la somme des chapitres fait le total imprimé, au centime. Un seul écart et le budget ne s'ouvre pas seul ; l'écran dit le chapitre et les deux montants |
+
+## Ouvrir sans effort (`src/app/importer.js`)
+
+| Règle | Contenu |
+|---|---|
+| RG-120 | Déposer ou coller n'importe où dans la page, un ou plusieurs fichiers. Si tout est prouvé (équilibre, totaux ou maquette), si le nom et l'année sont sûrs et si rien n'est à choisir, le budget s'ouvre seul. Un bandeau dit ce qui a été lu. « Annuler » rend l'état d'avant, budgets mis de côté compris |
+| RG-121 | Un fichier qui apporte l'autre moitié (recettes après dépenses, exécution après voté) complète le budget ouvert, après une question. Une ligne d'exécution sans correspondance unique reste à part, jamais répartie au jugé |
+| RG-122 | La collectivité se reconnaît à son SIREN, sinon à son nom s'il est unique en France. Ses comptes officiels ne s'ajoutent que si le fichier n'est pas un budget annexe et si les montants sont du même ordre (de la moitié au double) |
+| RG-123 | Un fichier illisible n'est pas une impasse : la raison, puis quatre suites (coller, autre fichier, message prêt pour le support, comptes officiels) |
 
 ## Le fleuve du budget et le mode conseil (`src/coeur/fleuve.js`)
 
@@ -85,6 +102,41 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | RG-98 | Budget suivant incomplet, équilibre non atteint, date avant le 31 décembre : le document le dit en jaune. Un total partiel n'est jamais présenté comme le budget |
 
 | RG-107 | Une délibération s'écrit au centime. Un rapport s'arrondit à l'euro |
+
+## Jusqu'en 2029 (`src/coeur/horizon.js`, `src/reglages/conjoncture.json`)
+
+| Règle | Contenu |
+|---|---|
+| RG-108 | Chaque compte de fonctionnement va dans un poste, et chaque poste suit une règle simple, écrite à l'écran. Provisions exclues, reversements et remboursements déduits, ventes de biens en investissement, comme l'Observatoire |
+| RG-109 | Le départ est la dernière année entière réalisée, jamais un budget voté. Dette et réserve : comptes officiels, prolongées d'un an si le fichier est plus récent, ou saisies |
+| RG-110 | Neuf groupes comparables : sept tailles de communes, intercommunalités, syndicats |
+| RG-111 | Taux d'une année : prix (trois scénarios de la Banque de France), hausse légale des bases, croissance, cotisation de retraite, et écart mesuré de 2018 à 2025 dans le groupe. Tout taux se remplace |
+| RG-112 | Investissement courant : moyenne des six dernières années, aux prix de chaque année. Une aide exceptionnelle y est comprise |
+| RG-113 | Un projet se paie sur la réserve, sans descendre sous trois mois de dépenses, puis par l'emprunt. Le FCTVA d'un projet arrive l'année suivante, intercommunalités comprises (CGCT L1615-6, loi de finances 2026, art. 130) ; pour les communautés de communes et d'agglomération, aucun FCTVA courant en 2026 |
+| RG-114 | Fourchette : la moitié des collectivités du groupe est restée dedans quand la méthode a été rejouée sur le passé ([essai](docs/essai-sur-le-passe.md)) |
+| RG-115 | Ce qui pèse : effet d'un point d'impôt, de prix, de point d'indice, de frein, en euros sur l'épargne de 2029 |
+| RG-116 | Un point de départ pour le budget suivant : hausse par poste, arrondie à la dizaine du côté prudent. Ne remplit que les cases vides |
+
+## L'argent sur le compte (`src/coeur/caisse.js`)
+
+| Règle | Contenu |
+|---|---|
+| RG-124 | Solde du compte 515 à la fin d'un mois, puis douze mois : un douzième des recettes, des dépenses courantes, de la dette et de l'investissement courant, plus les gros montants à leur mois. Trois réponses : il manque, de peu (moins d'un mois de dépenses), oui |
+| RG-125 | Proposés d'après le budget ouvert, à placer d'un clic : travaux commandés non payés, subventions, FCTVA et emprunt non reçus |
+| RG-126 | Suites si l'argent manque, avec le texte : douzièmes anticipés (L2332-2), ligne de trésorerie (L2122-22), délai de paiement (R2192-10). Le courrier au préfet est prêt à compléter |
+
+## Les communes d'une intercommunalité (`src/coeur/caisse.js`)
+
+| Règle | Contenu |
+|---|---|
+| RG-127 | Comptes officiels des communes membres, tous départements compris. Trois faits seulement : dépense plus qu'elle ne reçoit, épargne inférieure à la dette de l'année, plus de douze ans pour rembourser. Pas de note, pas de classement |
+| RG-128 | L'estimation 2029 n'est donnée que pour l'ensemble : commune par commune, elle est trop incertaine pour être montrée devant les autres |
+
+## Le cahier de relais (`src/app/caisse.js`)
+
+| Règle | Contenu |
+|---|---|
+| RG-129 | Un Word : état du budget, dates, caisse, qui appeler, ce qu'il faut savoir. Rien n'est inventé : ce qui manque est surligné. L'écran demande de ne noter ni mot de passe ni information de santé |
 
 ## La préfecture (`src/coeur/prefecture.js`)
 
