@@ -5,7 +5,7 @@
   const DOS = window.Dossiers;
   const CLES_ACTIF = ['extraction', 'reference', 'reglages', 'saisie', 'versions', 'prefs', 'rapports', 'modifie', 'derniereSauvegarde'];
   const dossiers = () => lire('dossiers', []);
-  let DEMANDE = null, MIS = null;                                          // réponse déjà donnée ; dernier budget mis de côté
+  let DEMANDE = null, MIS = null, MISB = null;                                          // réponse déjà donnée ; dernier budget mis de côté
   const quelBudget = x => (x.collectivite || 'Budget sans nom') + ' ' + x.N;
   function viderActif() {
     CLES_ACTIF.concat(CLES_CLAIR).forEach(oublier); entries = {}; versions = []; EX = null; REF = null; OFF = null; LIG = []; VUEX = null;
@@ -28,7 +28,7 @@
     setTimeout(() => { const t = tiroir('Ce navigateur ne garde plus le travail', '<p>Sa mémoire est pleine, ou bloquée par un réglage. Le travail reste à l’écran, mais il sera perdu en fermant la page.</p><p><button class="btn pri" type="button" id="np-s">Enregistrer dans un fichier</button> <button class="btn" type="button" id="np-l">Retirer un ancien budget</button></p>');
       t.querySelector('#np-s').addEventListener('click', sauvegarder); t.querySelector('#np-l').addEventListener('click', tiroirBudgets); }, 400);
   }
-  const annonceDossier = () => { const m = MIS; MIS = null; return m ? ' « ' + m + ' » reste gardé sur ce poste.' : ''; };
+  const annonceDossier = () => { const m = MIS; MIS = null; MISB = m; return m ? ' « ' + m + ' » reste gardé sur ce poste.' : ''; };
   function retirerDossier(id) { oublier('d:' + id); ecrire('dossiers', dossiers().filter(d => d.id !== id)); }
   /* le contenu d'un budget mis de côté redevient le budget à l'écran */
   function reprendreDossier(id) {
