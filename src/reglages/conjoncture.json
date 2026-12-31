@@ -1,7 +1,7 @@
 {
- "lu": "2026-12-30",
+ "lu": "2026-12-31",
  "jusquen": 2029,
- "perime": "À relire après chaque projection de la Banque de France (mars, juin, septembre, décembre) et à la publication de la loi de finances 2027.",
+ "perime": "À relire après chaque projection de la Banque de France (mars, juin, septembre, décembre) et à chaque loi de finances. Taux de 16,404 % du FCTVA : à compléter quand l'arrêté fixant les comptes sera publié.",
  "scenarios": {
   "prevu": {
    "nom": "Prévu",
@@ -91,6 +91,23 @@
   "personnelHorsMesures": {
    "2026": 1.1
   },
+  "lissage": {
+   "2025": {
+    "2026": 0.3,
+    "2027": 0.12,
+    "2028": 0.12,
+    "2029": 0.12,
+    "2030": 0.12,
+    "2031": 0.12
+   },
+   "2026": {
+    "2027": 0.18,
+    "2028": 0.18,
+    "2029": 0.18,
+    "2030": 0.18,
+    "2031": 0.18
+   }
+  },
   "fctvaSautee": 2026,
   "fctvaReste": {
    "2026": 1,
@@ -150,9 +167,22 @@
    "dit": "Trois points de plus chaque année jusqu’en 2028 : 37,65 % en 2026, 40,65 % en 2027, 43,65 % en 2028."
   },
   {
-   "titre": "Loi de finances 2027, adoptée le 18 décembre 2026, et décision n° 2026-919 DC du Conseil constitutionnel",
-   "url": "",
-   "dit": "TVA des travaux remboursée à 11,404 % au lieu de 16,404 % à partir de 2027, sauf exceptions comme la voirie et les écoles. Contribution demandée en 2027, rendue à 90 % en 2028."
+   "id": "lf2027",
+   "titre": "Loi n° 2026-1330 du 30 décembre 2026 de finances pour 2027",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055398620",
+   "dit": "TVA des travaux remboursée à 11,404 % au lieu de 16,404 % à partir de 2027, sauf exceptions comme la voirie et les écoles. Contribution demandée en 2027, rendue à 90 % en 2028. Prélèvements de 2025 et 2026 (Dilico) rendus jusqu’en 2031."
+  },
+  {
+   "id": "cc2026919",
+   "titre": "Conseil constitutionnel, décision n° 2026-919 DC du 30 décembre 2026",
+   "url": "https://www.conseil-constitutionnel.fr/decision/2026/2026919DC.htm",
+   "dit": "Ces trois mesures sont maintenues (articles 107, 174 et 177 de la loi)."
+  },
+  {
+   "id": "l1615",
+   "titre": "Code général des collectivités territoriales, article L1615-6",
+   "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053547367",
+   "dit": "Année de versement du FCTVA : deux ans après la dépense en règle générale, l’année suivante pour les communautés de communes et d’agglomération et les signataires des conventions de 2009 et 2010, la même année pour les communes nouvelles."
   },
   {
    "id": "resf",

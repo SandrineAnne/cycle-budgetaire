@@ -1,5 +1,19 @@
 # Journal des versions
 
+## [2.2.2] — 2026-12-31
+La loi de finances 2027 est publiée au Journal officiel (n° 2026-1330). « Jusqu'en 2029 » compte deux choses de plus.
+
+**Nouveau**
+- **Quand la TVA d'un projet revient** : la même année, l'année suivante ou deux ans après. La règle dépend de la collectivité, l'outil comptait toujours un an. Chaque projet dit l'année du remboursement.
+- **Les prélèvements de 2025 et 2026 (Dilico)** : écrire le montant prélevé, l'outil compte ce que l'État rend chaque année. La loi de finances 2027 étale ce retour jusqu'en 2031.
+
+**Précisé**
+- Le taux de 16,404 % du FCTVA : écologie, voirie, bâtiments scolaires, secours. Un arrêté doit fixer les comptes concernés.
+- Les sources citent la loi publiée, la décision du Conseil constitutionnel et l'article du code, avec leurs liens.
+
+**Inchangé**
+- Sans nouveau choix, tous les montants sont ceux de la version 2.2.1. Un budget enregistré avant s'ouvre sans rien faire.
+
 ## [2.2.1] — 2026-12-30
 Le Conseil constitutionnel s'est prononcé sur la loi de finances 2027 le 30 décembre 2026. Les mesures qui touchent les collectivités sont maintenues.
 

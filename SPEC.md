@@ -1,4 +1,4 @@
-# Cycle budgétaire : règles de la version 2.2.1
+# Cycle budgétaire : règles de la version 2.2.2
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.
@@ -112,9 +112,10 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | RG-110 | Neuf groupes comparables : sept tailles de communes, intercommunalités, syndicats |
 | RG-111 | Taux d'une année : prix (trois scénarios de la Banque de France), hausse légale des bases, croissance, cotisation de retraite, et écart mesuré de 2018 à 2025 dans le groupe. Tout taux se remplace |
 | RG-112 | Investissement courant : moyenne des six dernières années, aux prix de chaque année. Une aide exceptionnelle y est comprise |
-| RG-113 | Un projet se paie sur la réserve, sans descendre sous trois mois de dépenses, puis par l'emprunt. Le FCTVA d'un projet arrive l'année suivante, intercommunalités comprises (CGCT L1615-6, loi de finances 2026, art. 130) ; pour les communautés de communes et d'agglomération, aucun FCTVA courant en 2026 |
+| RG-113 | Un projet se paie sur la réserve, sans descendre sous trois mois de dépenses, puis par l'emprunt. Le FCTVA d'un projet revient la même année, l'année suivante ou deux ans après, au choix de la collectivité, qui vaut pour tous ses projets (CGCT L1615-6, II). Sans réponse : l'année suivante, cas des communautés de communes et d'agglomération et des signataires des conventions de 2009 et 2010 ; pour les communautés de communes et d'agglomération, aucun FCTVA courant en 2026 |
 | RG-114 | Fourchette : la moitié des collectivités du groupe est restée dedans quand la méthode a été rejouée sur le passé ([essai](docs/essai-sur-le-passe.md)) |
 | RG-115 | Ce qui pèse : effet d'un point d'impôt, de prix, de point d'indice, de frein, en euros sur l'épargne de 2029 |
+| RG-130 | Prélèvements de 2025 et 2026 (Dilico) : 90 % reviennent à la collectivité. Prélèvement de 2025 : 30 % en 2026, puis 12 % par an de 2027 à 2031. Prélèvement de 2026 : 18 % par an de 2027 à 2031 (loi n° 2026-1330, art. 174). Le montant de l'année de départ est déjà dans les comptes : chaque année compte l'écart avec lui |
 | RG-116 | Un point de départ pour le budget suivant : hausse par poste, arrondie à la dizaine du côté prudent. Ne remplit que les cases vides |
 
 ## L'argent sur le compte (`src/coeur/caisse.js`)
