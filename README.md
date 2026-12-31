@@ -1,15 +1,15 @@
-[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ». Le budget devient ensuite un fleuve, puis une présentation plein écran : « Il reste 51 500 € pour investir ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
-
 # Cycle budgétaire
 
 <p align="center">
-<a href="https://sandrineanne.github.io/cycle-budgetaire/"><img src="https://sandrineanne.github.io/images/boutons/ouvrir.png" width="205" alt="Ouvrir l'outil, sans compte"></a>
-<a href="https://sandrineanne.github.io/#telecharger-cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/telecharger.png" width="205" alt="Télécharger, pour s'en servir sans internet"></a>
-<a href="https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/mettre-a-jour.png" width="205" alt="Mettre à jour, pas à pas, sans rien casser"></a>
-<a href="https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/aide.png" width="205" alt="Poser une question sur une carte postale"></a>
+<a href="https://sandrineanne.github.io/cycle-budgetaire/"><img src="https://sandrineanne.github.io/images/boutons/ouvrir.png" width="200" alt="Ouvrir l'outil, sans compte"></a>
+<a href="https://sandrineanne.github.io/#telecharger-cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/telecharger.png" width="200" alt="Télécharger, pour s'en servir sans internet"></a>
+<a href="https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/mettre-a-jour.png" width="200" alt="Mettre à jour, pas à pas, sans rien casser"></a>
+<a href="https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/aide.png" width="200" alt="Poser une question sur une carte postale"></a>
 </p>
 
 <p align="center"><b>Première visite ici ?</b> Rien à comprendre, rien à casser, pas de compte à créer. <a href="https://sandrineanne.github.io/premiere-visite/">GitHub, en deux minutes</a></p>
+
+[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ». Le budget devient ensuite un fleuve, puis une présentation plein écran : « Il reste 51 500 € pour investir ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
 
 **Novembre. La chaudière de l'école lâche. Reste-t-il de quoi la réparer ?** Dans une petite collectivité, la réponse est dans un tableau de deux cents lignes. Cet outil la donne en une phrase. Il aide aussi à préparer le budget suivant, les documents du conseil et les années jusqu'en 2029.
 
