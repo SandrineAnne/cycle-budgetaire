@@ -96,7 +96,7 @@
       faire: [
         { t: 'Équilibrer le fonctionnement et l’investissement, chacun de son côté.', ref: 'L1612-4', p: 'la section de fonctionnement et la section d\'investissement sont respectivement votées en équilibre' },
         { t: 'Vérifier que les ressources propres couvrent le capital des emprunts à rembourser.', ref: 'L1612-4', p: 'fournit des ressources suffisantes pour couvrir le remboursement en capital des annuités d\'emprunt' },
-        { t: 'Lire l’annexe C1 du budget : elle fait ce calcul, compte par compte. L’outil fait le même dans « Le fichier de la préfecture ».' },
+        { t: 'Lire l’annexe C1 du budget : elle fait ce calcul, compte par compte. L’outil fait le même, avec le bouton « Pour la préfecture ».' },
         { t: 'En cas de doute, appeler le conseiller aux décideurs locaux avant le vote : ensuite, le préfet peut saisir la chambre régionale des comptes.', ref: 'L1612-5', p: 'n\'est pas voté en équilibre réel, la chambre régionale des comptes, saisie par le représentant de l\'Etat' }],
       aller: ['bp', 'Voir le budget suivant'] },
     { id: 'retard-vote', q: 'Le budget ne sera pas voté à temps', mots: '15 avril 30 avril retard vote prefet date limite',

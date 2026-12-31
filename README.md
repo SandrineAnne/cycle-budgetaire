@@ -236,7 +236,9 @@ Les essais de tableurs ont fait corriger beaucoup de lectures fausses. La mesure
 - **Quatre budgets réels** sont relus à chaque modification et comparés au centime. Le bouton « Vérifier l'outil » refait ce test sur place. [Méthode](tests/reference/README.md).
 - **Les comptes embarqués sont recoupés** avec ceux de l'Observatoire. Sur 42 431 budgets, les frais de personnel concordent tous à 20 € près. Les dépenses et les recettes de fonctionnement concordent pour 42 309 ; les écarts restants semblent tenir au traitement des communes du Grand Paris.
 - **Les comptes officiels ont été téléchargés à nouveau le 30 décembre 2026** : aucune différence.
-- **Chaque règle de droit citée** porte son article, lu les 23 et 30 décembre 2026. Un test vérifie que le passage surligné existe mot à mot.
+- **Le fleuve du budget est recoupé avec les comptes publiés.** Hors provisions, son solde égale la variation du fonds de roulement de l'Observatoire pour 39 813 collectivités sur 42 385, soit 94 %. Les écarts qui restent n'ont pas été expliqués un par un.
+- **La dette est-elle couverte ?** L'outil suit l'annexe C1 du [modèle officiel de budget M57 2026](https://www.collectivites-locales.gouv.fr/), compte par compte. Il est essayé sur 57 budgets votés de communes, d'une agglomération, d'un département et de régions, et avec la méthode des chambres régionales des comptes : [Fréjus, avis n° 2025-0056](https://www.ccomptes.fr/fr/publications/commune-de-frejus-var-6), [Notre-Dame-des-Landes, avis n° 2025-07](https://www.ccomptes.fr/sites/default/files/2025-06/Avis%202025-07%20Cne%20Notre-Dame-des-Landes%20L1612-5.pdf).
+- **Chaque règle de droit citée** porte son article, lu les 23 et 30 décembre 2026. Un test vérifie que le passage surligné existe mot à mot. Le 31 décembre, tous ces articles ont été comparés à la base officielle des lois (LEGI) : ils sont en vigueur au 1er janvier 2027.
 
 ### Ce qu'il faut savoir
 
