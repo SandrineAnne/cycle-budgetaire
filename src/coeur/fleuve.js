@@ -27,8 +27,8 @@
   function calculer(lignes, lire, o) {
     o = o || {}; const G = { FR: new Map(), FD: new Map(), IR: new Map(), ID: new Map() };
     const verser = (g, k, nom, v, id) => { if (!v) return; if (!G[g].has(k)) G[g].set(k, { k: g + '|' + k, code: k, nom: NOMS[g][k] || nom, v0: 0, ids: [], chapitres: [] }); const c = G[g].get(k); c.v0 += v; if (id) c.ids.push(id); };
-    let stock = 0, flou = 0;                                                       // réserves reprises au budget ; chapitre 10 sans détail de comptes
-    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I', c = compte(l); if (s === 'I' && /^1068/.test(c)) { stock += (m.R || 0) - (m.D || 0); continue; } if (s === 'I' && l.pol === '10' && c.length < 4) flou += m.R || 0; for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
+    let stock = 0, flou = 0, prov = 0;                                                       // réserves reprises au budget ; chapitre 10 sans détail de comptes
+    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I', c = compte(l); if (s === 'I' && /^1068/.test(c)) { stock += (m.R || 0) - (m.D || 0); continue; } if (s === 'I' && l.pol === '10' && c.length < 4) flou += m.R || 0; if (s === 'F' && /^[67]8/.test(c || l.pol || '')) prov += (m.R || 0) - (m.D || 0); for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
     for (const g in o.reports || {}) stock += (g[1] === 'R' ? 1 : -1) * o.reports[g];
     const R = { neg: [] };
     for (const g in G) for (const [k, c] of G[g]) if (c.v0 < 0) {                    // une annulation (montant négatif) change de rive : le total net ne bouge pas
@@ -46,6 +46,7 @@
     R.epargne = R.tFR - R.tFD;
     R.disponible = Math.max(0, R.epargne) + R.tIR;                                 // de quoi investir
     R.solde = R.tFR + R.tIR - R.tFD - R.tID;                                       // variation du fonds de roulement
+    R.provisions = prov;                                                            // dotations (68) et reprises (78) : les comptes publiés les laissent hors du fonds de roulement
     R.clos = !!o.clos; R.reserves = o.clos ? 0 : stock; R.flou = flou;              // des comptes clos : le prélèvement est un fait, il n'y a rien à couvrir
     R.manque = o.clos ? 0 : Math.max(0, -(R.solde + stock)); R.sansEmploi = o.clos ? 0 : Math.max(0, R.solde + stock); // 0 et 0 quand le budget est équilibré
     R.recettes = R.FR.length > 0; R.investissement = R.ID.length + R.IR.length > 0;

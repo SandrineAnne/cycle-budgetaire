@@ -71,3 +71,27 @@ test('RG-106 : ce qui manque dans l’en-tête est dit en clair ; un SIRET faux 
   assert.equal(P.manque({}).length, 6); assert.throws(() => P.lireEntete('<!DOCTYPE x><EnTeteDocBudgetaire>'), /interdites/); assert.throws(() => P.lireEntete('<a/>'), /document budgétaire/);
   assert.doesNotMatch(fs.readFileSync(__dirname + '/../src/coeur/prefecture.js', 'utf8'), /fetch\(|XMLHttp|localStorage/);
 });
+
+/* RG-141 : de vrais budgets votés, publiés par les collectivités (commune, intercommunalité, département, région), puis les chiffres d'une chambre régionale des comptes */
+const VOTES = require('./donnees/budgets-votes/budgets.json').budgets, lignesVotees = b => b.lignes.map(g => ({ sens: g[0], compte: g[1], typ: g[2], sec: g[3] === 'F' ? 'fonctionnement' : 'investissement', chapitre: '', montant: g[4], rar: g[5], prec: 0, lib: '', fonction: '' }));
+test('RG-141 : vrais budgets votés — en équilibre, dette couverte, ratios égaux à ceux publiés', () => {
+  assert.deepEqual([...new Set(VOTES.map(b => b.type))].sort(), ['commune', 'département', 'intercommunalité', 'région']);
+  for (const b of VOTES) {
+    const X = lignesVotees(b), T = P.parSection(X), K = P.couverture(X);
+    assert.equal(T.FD, T.FR, b.nom + ' : fonctionnement'); assert.equal(T.ID, T.IR, b.nom + ' : investissement');
+    assert.ok(K.capital > 0 && K.solde + K.disponible >= 0, b.nom + ' : dette couverte'); assert.notEqual(P.verifier(X, { plan: 'D', an: 2026, doc: 'bp', fonctions: false, reconduites: [] }).points.find(p => p.cle === 'dette').etat, 'avis', b.nom);
+    if (b.ratios) { const s = c => X.reduce((a, x) => a + (x.sens === c && x.sec === 'fonctionnement' && !x.typ && /^[67]/.test(x.compte) ? x.montant : 0), 0) / 100, r = s('R'), d = s('D'); assert.equal(+((r - d) / r * 100).toFixed(2), b.ratios.epargne, b.nom + ' : épargne'); assert.equal(Math.round(r / b.ratios.population), b.ratios.recettesParHab); assert.equal(Math.round(d / b.ratios.population), b.ratios.depensesParHab); }
+  }
+  const A = P.couverture(lignesVotees(VOTES.find(b => /Autun, budget principal 2025/.test(b.nom)))); assert.equal(A.anterieur, 0, 'Autun 2025 : le 1068 couvre au centime le déficit et les restes à réaliser');
+});
+test('RG-141 : les règles de l’annexe C1, une par une', () => {
+  const x = (sens, compte, montant, typ, rar) => ({ sens, compte, montant, typ: typ || 0, rar: rar || 0, sec: 'investissement', chapitre: '' }), K = l => P.couverture(l);
+  // Fréjus, avis n° 2025-0056 de la chambre Provence-Alpes-Côte d'Azur : 3 820 000 externes + 28 052 621 internes − 100 000 = 31 772 621
+  const F = K([x('R', '10222', 280000000), x('R', '10226', 102000000), x('R', '021', 2805262100, 2), x('D', '10226', 10000000)]); assert.equal(F.propres - F.deduire, 3177262100);
+  assert.equal(K([x('D', '1641', 100), x('D', '16449', 900), x('D', '166', 900), x('D', '165', 50), x('D', '1645', 70)]).capital, 100, 'ni trésorerie, ni refinancement, ni caution');
+  assert.equal(K([x('R', '13146', 1), x('R', '13246', 2), x('R', '138', 4), x('R', '2763', 8), x('R', '261', 16), x('R', '1321', 1000), x('R', '1641', 1000), x('R', '1068', 1000), x('R', '2762', 1000, 1)]).propres, 31, 'subventions affectées, emprunt, réserve et opérations patrimoniales n’en sont pas');
+  assert.equal(K([x('D', '13911', 5, 2), x('D', '198', 7, 2), x('D', '10226', 11)]).deduire, 23);
+  let k = K([x('D', '1641', 100), x('R', '021', 100, 2), x('D', '001', 500), x('D', '2313', 0, 0, 300)]); assert.equal(k.anterieur, -800); assert.equal(k.disponible, 0); assert.equal(k.solde, 0, 'le déficit d’avant ne se retire pas des ressources propres (Notre-Dame-des-Landes, avis n° 2025-07)');
+  k = K([x('D', '1641', 100), x('R', '10222', 60), x('R', '1068', 200), x('D', '001', 90), x('D', '2313', 0, 0, 80), x('R', '1321', 0, 0, 10)]); assert.equal(k.disponible, 40); assert.equal(k.solde + k.disponible, 0, 'le 1068 sert d’abord au déficit et aux restes à réaliser');
+  assert.equal(K([x('R', '10222', 10, 0, 90)]).propres, 10, 'les restes à réaliser ne comptent pas deux fois');
+});

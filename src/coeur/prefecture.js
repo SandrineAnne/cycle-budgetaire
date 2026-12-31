@@ -91,6 +91,19 @@
   /* le virement qui équilibre le fonctionnement : ce qui reste des recettes, une fois tout le reste payé (jamais négatif) */
   const virementEquilibre = L => { const T = parSection(L.filter(x => !/^02[13]$/.test(x.compte))); return Math.max(0, T.FR - T.FD); };
 
+  /* ---------- RG-141 : le remboursement de la dette, comme l'annexe C1 du budget M57 (C1.1 à C1.3, maquette 2026) ----------
+     D = capital des emprunts (hors lignes de trésorerie et refinancements) + reprises et reversements (10, 139, 198, stocks) ;
+     E = ressources propres de l'année ; les crédits de l'année seulement, sans les restes à réaliser.
+     Années d'avant : 1068 + résultat 001 + solde des restes à réaliser. Négatif, il ne se retire pas des ressources propres (instruction M57, tome II). */
+  const CAPITAL = /^(?:1631|1641|1643|16441|1671|1672|1678|1681|1682|1687)/, REPRISES = /^(?:10|139|198|3)/, EXTERNES = /^(?:021$|024$|10222|10226|10227|10228|13146|13156|13246|13256|138|26|27)/, INTERNES = /^(?:15|169|28|29|3|481|49|59)/;
+  function couverture(L) {
+    const I = L.filter(x => x.sec === 'investissement'), s = (f, k) => I.reduce((a, x) => a + (f(x) ? x[k || 'montant'] || 0 : 0), 0), cpt = x => x.compte || (CHAP_SEULS.test(x.chapitre || '') ? x.chapitre : '');
+    const capital = s(x => x.sens === 'D' && !x.typ && CAPITAL.test(cpt(x))), deduire = s(x => x.sens === 'D' && x.typ !== 1 && REPRISES.test(cpt(x)));
+    const propres = s(x => x.sens === 'R' && x.typ !== 1 && (EXTERNES.test(cpt(x)) || x.typ === 2 && INTERNES.test(cpt(x))));
+    const reprise = s(x => x.sens === 'R' && /^(?:1068|001)$/.test(cpt(x))) - s(x => x.sens === 'D' && cpt(x) === '001'), restes = s(x => x.sens === 'R', 'rar') - s(x => x.sens === 'D', 'rar'), anterieur = reprise + restes;
+    return { capital, deduire, aCouvrir: capital + deduire, propres, anterieur, disponible: Math.max(0, anterieur), solde: propres - capital - deduire };
+  }
+
   /* ---------- RG-105 : ce que TotEM et la préfecture regardent ----------
      Chaque point : { cle, etat : 'ok' | 'ko' | 'avis', titre, dit, lignes : [texte] }. « ko » empêche l'envoi. */
   const euros = c => { const n = Math.abs(c), e = Math.floor(n / 100), d = n % 100; return (c < 0 ? '−' : '') + String(e).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + (d ? ',' + String(d).padStart(2, '0') : '') + '\u00a0€'; };
@@ -133,9 +146,10 @@
     const F = PLAN.F[plan] || new Set(), sansF = M.filter(x => !x.fonction && !x.ordre && !x.report && !CHAP_SEULS.test(x.compte)), fausses = [...new Set(M.filter(x => x.fonction && !F.has(x.fonction)).map(x => x.fonction))];
     if (o.fonctions) { if (sansF.length) dit('fct', 'ko', pl(sansF.length, 'ligne sans fonction', 'lignes sans fonction'), 'La présentation par fonction est obligatoire à partir de 3 500 habitants.', sansF.map(nomme)); if (fausses.length) dit('fctx', 'ko', pl(fausses.length, 'code de fonction inconnu', 'codes de fonction inconnus'), 'Codes absents de la nomenclature M57 : ' + fausses.slice(0, 20).join(', ') + '.'); if (!sansF.length && !fausses.length) dit('fct', 'ok', 'Chaque ligne a sa fonction', pl(new Set(M.map(x => x.fonction).filter(Boolean)).size, 'fonction.', 'fonctions.')); }
     else if (plan === 'D') dit('fct', 'avis', 'Présentation sans les fonctions', 'Elle est obligatoire à partir de 3 500 habitants.');
-    // dette : le capital remboursé par des ressources propres (art. L1612-4), sur les comptes que l'on sait classer
-    if (o.doc !== 'dm') { const cap = somme(M, x => x.sens === 'D' && !x.typ && /^(?:163|164(?!49)|167|168)/.test(x.compte)), propres = somme(M, x => x.sens === 'R' && x.sec === 'investissement' && (x.compte === '021' || x.chapitre === '021' || x.compte === '024' || /^102/.test(x.compte) && !x.typ || /^(?:28|29|39|15|481)/.test(x.compte) && x.typ === 2)) - somme(M, x => x.sens === 'D' && x.sec === 'investissement' && !x.typ && /^10/.test(x.compte)) + Math.max(0, somme(M, x => x.sens === 'R' && /^(?:1068|001)$/.test(x.compte)) - somme(M, x => x.sens === 'D' && x.compte === '001'));
-      if (cap) dit('dette', propres >= cap ? 'ok' : 'avis', propres >= cap ? 'Le capital de la dette est couvert par des ressources propres' : 'Le capital de la dette semble dépasser les ressources propres', euros(cap) + ' à rembourser, ' + euros(propres) + ' de virement, amortissements, FCTVA, taxe d’aménagement, cessions et excédent reporté.' + (propres >= cap ? '' : ' Un emprunt ne peut pas rembourser un emprunt : à vérifier.')); }
+    // dette : le capital remboursé par des ressources propres (art. L1612-4), calculé comme l'annexe C1 du budget M57 (RG-141)
+    if (o.doc !== 'dm') { const c = couverture(M), bon = c.solde >= 0 || c.solde + c.disponible >= 0;
+      if (c.capital) dit('dette', bon ? 'ok' : 'avis', bon ? 'Le capital de la dette est couvert par des ressources propres' : 'Le capital de la dette semble dépasser les ressources propres', euros(c.aCouvrir) + ' à couvrir, ' + euros(c.propres) + ' de ressources propres de l’année' + (c.solde < 0 && c.disponible ? ', plus ' + euros(c.disponible) + ' disponibles des années d’avant' : '') + '.' + (bon ? '' : ' Un emprunt ne peut pas rembourser un emprunt : à vérifier, puis comparer à l’annexe C1 du budget.'),
+        bon ? [] : ['À couvrir : capital de la dette ' + euros(c.capital) + (c.deduire ? ', reversements et reprises ' + euros(c.deduire) : ''), 'Ressources propres : virement, amortissements, FCTVA, taxe d’aménagement, cessions, remboursements de prêts', 'Années d’avant : ' + (c.anterieur > 0 ? euros(c.anterieur) + ' une fois payés le déficit et les restes à réaliser' : 'rien de disponible, une fois payés le déficit et les restes à réaliser')]); }
     if (o.parFonction) dit('vote', 'ko', 'Budget voté par fonction', 'Départements, régions et quelques grandes collectivités votent par fonction. Ce fichier est fait pour un vote par nature : garder le logiciel financier.');
     if (o.operations) dit('ope', 'avis', 'Budget voté avec des opérations d’équipement', 'Le fichier ne les porte pas : les ajouter dans TotEM, ou garder le fichier du logiciel financier.');
     const tp = M.filter(x => { const t = tiers(x.compte, plan, an); return t && t.numero === '0'; }); if (tp.length) dit('tiers', 'avis', pl(tp.length, 'opération pour un tiers', 'opérations pour un tiers') + ' sans numéro', 'Travaux pour le compte d’un propriétaire ou d’une autre collectivité : ajouter le numéro et le nom de l’opération dans TotEM.', tp.map(nomme));
@@ -180,5 +194,5 @@
     const v = n => { const m = new RegExp('<' + n + '\\b[^>]*?\\bV\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')').exec(x); return m ? de(m[1] != null ? m[1] : m[2]).trim() : ''; }, no = v('Nomenclature');
     return { collectivite: v('LibelleColl'), siret: v('IdColl') || v('IdEtab'), poste: v('IdPost'), nomPoste: v('LibellePoste'), natCEPL: v('NatCEPL'), departement: v('Departement'), budget: v('LibelleEtab'), siretBudget: v('IdEtab'), insee: v('CodInseeColl'), codColl: v('CodColl'), codBud: v('CodBud'), plan: /M57_A/.test(no) ? 'A' : /M57/.test(no) ? 'D' : '', annexe: v('CodTypBud') === 'A', siretPrincipal: v('IdEtabPal'), fonctions: v('NatFonc') ? v('NatFonc') !== '1' : null, parFonction: v('NatFonc') === '2', operations: v('OpeEquip') === 'true' };
   }
-  return { SCHEMA, charger, remplacer, paire, etatCompte, tiers, repartir, lignes, parSection, virementEquilibre, devinerPlan, verifier, manque, siretBon, ecrire, lireEntete, euros, dernierPlan };
+  return { SCHEMA, charger, remplacer, paire, etatCompte, tiers, repartir, lignes, parSection, virementEquilibre, couverture, devinerPlan, verifier, manque, siretBon, ecrire, lireEntete, euros, dernierPlan };
 });

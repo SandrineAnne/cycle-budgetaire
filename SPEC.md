@@ -1,4 +1,4 @@
-# Cycle budgétaire : règles de la version 2.2.4
+# Cycle budgétaire : règles de la version 2.2.5
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.
@@ -85,7 +85,7 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 |---|---|
 | RG-87 | Un courant par chapitre, le reste dans « Autres ». La somme des courants est la somme des lignes |
 | RG-88 | Ce qui reste pour investir = recettes moins dépenses de fonctionnement de l'année, opérations réelles |
-| RG-140 | Les réserves sont un stock, pas une recette : résultats reportés (001, 002) et compte 1068 n'entrent dans aucun total. Le solde du schéma est la variation du fonds de roulement. Négatif, il est pris sur les réserves reprises au budget, dessinées à part ; au-delà, il manque. Des comptes clos : tout le prélèvement est pris sur les réserves |
+| RG-140 | Les réserves sont un stock, pas une recette : résultats reportés (001, 002) et compte 1068 n'entrent dans aucun total. Le solde du schéma est la variation du fonds de roulement. Négatif, il est pris sur les réserves reprises au budget, dessinées à part ; au-delà, il manque. Des comptes clos : tout le prélèvement est pris sur les réserves. Contrôle du 31/12/2026 sur les comptes 2025 de toute la France : hors provisions, le solde égale la variation publiée par l'Observatoire des finances et de la gestion publique locales pour 39 813 communes, intercommunalités et syndicats sur 42 385 (93,9 %) ; avec les réserves en recettes, 12 727 (30 %) |
 | RG-89 | Ce qui manque ou reste sans emploi est un courant à part, jamais caché |
 | RG-90 | La largeur est proportionnelle au montant, à la même échelle du haut en bas |
 | RG-91 | « Et si… ? » : de −30 à +30 % sur un courant. Rien n'est enregistré |
@@ -147,6 +147,7 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | RG-103 | Plan de comptes officiel des deux derniers exercices, abrégé et développé, avec l'usage permis de chaque compte : dépense ou recette, réel ou ordre. Un compte est juste, à préciser, supprimé, du mauvais côté ou absent ; l'outil propose les comptes possibles. Même table que les contrôles de TotEM |
 | RG-104 | Trois documents : budget primitif N+1, décision modificative ou budget supplémentaire N, budget primitif N du fichier. Une proposition qui couvre plusieurs lignes se répartit selon le voté, au centime. Le virement proposé est celui qui équilibre le fonctionnement. Une opération d'ordre s'inscrit toujours des deux côtés |
 | RG-105 | Bloquant : section en déficit, opération d'ordre sans pendant, compte fautif, fonction absente ou inconnue, montant négatif au budget primitif, vote par fonction. À regarder : excédent (permis, L1612-6 et L1612-7), capital de la dette au-dessus des ressources propres (L1612-4), lignes sans proposition, opérations pour un tiers sans numéro |
+| RG-141 | Couverture de la dette, comme l'annexe C1 du budget M57 (maquettes 2026, C1.1 à C1.3). À couvrir : capital des emprunts (1631, 1641, 1643, 16441, 1671, 1672, 1678, 1681, 1682, 1687) plus reprises et reversements (10, 139, 198, stocks). Ressources propres de l'année : 021, 024, 10222, 10226 à 10228, attributions de compensation (13146, 13156, 13246, 13256), 138, 26, 27, amortissements, provisions budgétaires, 169, 481, stocks. Restes à réaliser exclus des deux côtés. Années d'avant : 1068 + résultat 001 + solde des restes à réaliser ; négatif, il ne se retire pas (instruction M57, tome II ; avis de chambres régionales des comptes : Notre-Dame-des-Landes, n° 2025-07, et SyMEG, 2026). Une alerte est « à regarder », jamais bloquante |
 | RG-106 | Fichier au schéma 118 de la DGCL, nomenclature M57. Sans date de vote, c'est un projet. Pas de scellement : seul TotEM scelle. Un point bloquant ou un code manquant empêche le téléchargement. Les codes se reprennent d'un ancien fichier |
 
 Chaque règle a son test dans `tests/` : `clair`, `tableur`, `formes`, `fleuve`, `documents` et `prefecture`.

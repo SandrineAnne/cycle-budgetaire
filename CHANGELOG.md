@@ -1,5 +1,18 @@
 # Journal des versions
 
+## [2.2.5] — 2026-12-31
+L'outil est passé au contrôle : maquettes officielles 2026, avis de chambres régionales des comptes, vrais budgets votés.
+
+**Corrigé**
+- **« Le capital de la dette est-il couvert ? »** (fichier de la préfecture) : le calcul suit maintenant, ligne à ligne, l'annexe C1 du budget M57. Il oubliait les remboursements de prêts (27), les attributions de compensation d'investissement (13146 et voisins) et les reprises de subventions (139). Il comptait aussi des réserves déjà promises aux restes à réaliser. Sur 57 budgets votés, l'ancien calcul donnait cinq fausses alertes ; le nouveau n'en donne aucune.
+
+**Vérifié**
+- **Le fleuve du budget** : hors provisions, son solde retombe sur la variation du fonds de roulement publiée pour 39 813 communes, intercommunalités et syndicats sur 42 385. Avec l'ancien calcul, 12 727. L'écran dit maintenant quand des provisions expliquent l'écart.
+- **De vrais budgets font partie des essais** : Autun, Rodez Agglomération, Dordogne, Normandie. Épargne et recettes par habitant d'Autun : les mêmes que les ratios publiés par la ville.
+
+**Inchangé**
+- Un budget enregistré avant s'ouvre sans rien faire.
+
 ## [2.2.4] — 2026-12-31
 **Corrigé**
 - **« Jusqu'en 2029 », droits de mutation** : l'outil comptait + 3 % en 2027, la prévision de l'État en octobre. L'État l'a abaissée en décembre, à 17 Md€. L'outil compte maintenant − 5,5 %. Un scénario moins favorable n'est jamais meilleur que le scénario central.

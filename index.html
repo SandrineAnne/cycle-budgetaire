@@ -966,7 +966,7 @@ i.cm-c,i.cm-b,i.cm-a,i.cm-n,i.cm-x{display:inline-block;width:12px;height:12px;b
 <div id="aide-zone"></div>
 <div id="app" tabindex="-1"></div>
 <footer class="pied">
-  Cycle budgétaire v2.2.4. Aucune donnée n'est transmise. <a href="https://github.com/SandrineAnne/cycle-budgetaire">Code public, licence EUPL 1.2</a><!-- Réglages de départ de la version collectivité (créés à l’import) -->
+  Cycle budgétaire v2.2.5. Aucune donnée n'est transmise. <a href="https://github.com/SandrineAnne/cycle-budgetaire">Code public, licence EUPL 1.2</a><!-- Réglages de départ de la version collectivité (créés à l’import) -->
   <p><a class="mot-atelier" href="https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire" target="_blank" rel="noopener noreferrer"><svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-8px;margin-right:7px;width:24px;height:28px"><path d="M2 2h20v24H2z" fill="#fff" stroke="#8a93b5" stroke-width="2.400" stroke-dasharray="2 2"/><path d="M5 5h14v15H5z" fill="#ffd95a"/><path d="M12 17.500l-4.300-4.300a2.700 2.700 0 0 1 4.300-3.300 2.700 2.700 0 0 1 4.300 3.300z" fill="#c4412f"/></svg>Un mot pour l’atelier ?</a> Une carte postale, sans compte. Rien de ce qui est saisi ici ne part avec.</p>
   <p class="garde"><b>Au travail :</b> aucun nom, rien sur la santé dans une IA. L’avis du DPO et du RSSI avant de l’installer pour un service. L’outil calcule, une personne vérifie et décide. <a href="https://sandrineanne.github.io/mentions/#travail" target="_blank" rel="noopener noreferrer">Précautions et mentions légales</a>.</p>
   <details><summary>Accessibilité : non conforme</summary><p>Cet outil n'a pas fait l'objet d'un audit d'accessibilité : il est donc déclaré non conforme. Il a été conçu pour être utilisable au clavier, avec un lecteur d'écran et en zoom 200 %.</p></details>
@@ -974,7 +974,7 @@ i.cm-c,i.cm-b,i.cm-a,i.cm-n,i.cm-x{display:inline-block;width:12px;height:12px;b
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="synth" aria-hidden="true"></section>
 <script>
-window.CB_VERSION = '2.2.4';
+window.CB_VERSION = '2.2.5';
 window.CB_PROFIL = {"id": "budget-collectivite", "nom": "Cycle budgétaire", "ns": "cbcol-", "signataire": "", "organisation": "Collectivité", "conseil": "Conseil", "departement": "", "generique": true};
 window.CB_LOGO = '';
 window.CB_REGLAGES = {"format": "cycle-budgetaire-reglages", "version": 1, "source": "Réglages de départ de la version collectivité (créés à l’import)", "commissions": [], "regles": [], "lignes": [], "themes": {}};
@@ -4634,8 +4634,8 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
   function calculer(lignes, lire, o) {
     o = o || {}; const G = { FR: new Map(), FD: new Map(), IR: new Map(), ID: new Map() };
     const verser = (g, k, nom, v, id) => { if (!v) return; if (!G[g].has(k)) G[g].set(k, { k: g + '|' + k, code: k, nom: NOMS[g][k] || nom, v0: 0, ids: [], chapitres: [] }); const c = G[g].get(k); c.v0 += v; if (id) c.ids.push(id); };
-    let stock = 0, flou = 0;                                                       // réserves reprises au budget ; chapitre 10 sans détail de comptes
-    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I', c = compte(l); if (s === 'I' && /^1068/.test(c)) { stock += (m.R || 0) - (m.D || 0); continue; } if (s === 'I' && l.pol === '10' && c.length < 4) flou += m.R || 0; for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
+    let stock = 0, flou = 0, prov = 0;                                                       // réserves reprises au budget ; chapitre 10 sans détail de comptes
+    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I', c = compte(l); if (s === 'I' && /^1068/.test(c)) { stock += (m.R || 0) - (m.D || 0); continue; } if (s === 'I' && l.pol === '10' && c.length < 4) flou += m.R || 0; if (s === 'F' && /^[67]8/.test(c || l.pol || '')) prov += (m.R || 0) - (m.D || 0); for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
     for (const g in o.reports || {}) stock += (g[1] === 'R' ? 1 : -1) * o.reports[g];
     const R = { neg: [] };
     for (const g in G) for (const [k, c] of G[g]) if (c.v0 < 0) {                    // une annulation (montant négatif) change de rive : le total net ne bouge pas
@@ -4653,6 +4653,7 @@ window.CB_REFERENCE = {"format":"cycle-budgetaire-reference","version":1,"regle"
     R.epargne = R.tFR - R.tFD;
     R.disponible = Math.max(0, R.epargne) + R.tIR;                                 // de quoi investir
     R.solde = R.tFR + R.tIR - R.tFD - R.tID;                                       // variation du fonds de roulement
+    R.provisions = prov;                                                            // dotations (68) et reprises (78) : les comptes publiés les laissent hors du fonds de roulement
     R.clos = !!o.clos; R.reserves = o.clos ? 0 : stock; R.flou = flou;              // des comptes clos : le prélèvement est un fait, il n'y a rien à couvrir
     R.manque = o.clos ? 0 : Math.max(0, -(R.solde + stock)); R.sansEmploi = o.clos ? 0 : Math.max(0, R.solde + stock); // 0 et 0 quand le budget est équilibré
     R.recettes = R.FR.length > 0; R.investissement = R.ID.length + R.IR.length > 0;
@@ -4826,6 +4827,19 @@ window.CB_PLAN_PREF = {"exercices":[2026,2027],"plans":["A","D"],"usages":["DR",
   /* le virement qui équilibre le fonctionnement : ce qui reste des recettes, une fois tout le reste payé (jamais négatif) */
   const virementEquilibre = L => { const T = parSection(L.filter(x => !/^02[13]$/.test(x.compte))); return Math.max(0, T.FR - T.FD); };
 
+  /* ---------- RG-141 : le remboursement de la dette, comme l'annexe C1 du budget M57 (C1.1 à C1.3, maquette 2026) ----------
+     D = capital des emprunts (hors lignes de trésorerie et refinancements) + reprises et reversements (10, 139, 198, stocks) ;
+     E = ressources propres de l'année ; les crédits de l'année seulement, sans les restes à réaliser.
+     Années d'avant : 1068 + résultat 001 + solde des restes à réaliser. Négatif, il ne se retire pas des ressources propres (instruction M57, tome II). */
+  const CAPITAL = /^(?:1631|1641|1643|16441|1671|1672|1678|1681|1682|1687)/, REPRISES = /^(?:10|139|198|3)/, EXTERNES = /^(?:021$|024$|10222|10226|10227|10228|13146|13156|13246|13256|138|26|27)/, INTERNES = /^(?:15|169|28|29|3|481|49|59)/;
+  function couverture(L) {
+    const I = L.filter(x => x.sec === 'investissement'), s = (f, k) => I.reduce((a, x) => a + (f(x) ? x[k || 'montant'] || 0 : 0), 0), cpt = x => x.compte || (CHAP_SEULS.test(x.chapitre || '') ? x.chapitre : '');
+    const capital = s(x => x.sens === 'D' && !x.typ && CAPITAL.test(cpt(x))), deduire = s(x => x.sens === 'D' && x.typ !== 1 && REPRISES.test(cpt(x)));
+    const propres = s(x => x.sens === 'R' && x.typ !== 1 && (EXTERNES.test(cpt(x)) || x.typ === 2 && INTERNES.test(cpt(x))));
+    const reprise = s(x => x.sens === 'R' && /^(?:1068|001)$/.test(cpt(x))) - s(x => x.sens === 'D' && cpt(x) === '001'), restes = s(x => x.sens === 'R', 'rar') - s(x => x.sens === 'D', 'rar'), anterieur = reprise + restes;
+    return { capital, deduire, aCouvrir: capital + deduire, propres, anterieur, disponible: Math.max(0, anterieur), solde: propres - capital - deduire };
+  }
+
   /* ---------- RG-105 : ce que TotEM et la préfecture regardent ----------
      Chaque point : { cle, etat : 'ok' | 'ko' | 'avis', titre, dit, lignes : [texte] }. « ko » empêche l'envoi. */
   const euros = c => { const n = Math.abs(c), e = Math.floor(n / 100), d = n % 100; return (c < 0 ? '−' : '') + String(e).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + (d ? ',' + String(d).padStart(2, '0') : '') + '\u00a0€'; };
@@ -4868,9 +4882,10 @@ window.CB_PLAN_PREF = {"exercices":[2026,2027],"plans":["A","D"],"usages":["DR",
     const F = PLAN.F[plan] || new Set(), sansF = M.filter(x => !x.fonction && !x.ordre && !x.report && !CHAP_SEULS.test(x.compte)), fausses = [...new Set(M.filter(x => x.fonction && !F.has(x.fonction)).map(x => x.fonction))];
     if (o.fonctions) { if (sansF.length) dit('fct', 'ko', pl(sansF.length, 'ligne sans fonction', 'lignes sans fonction'), 'La présentation par fonction est obligatoire à partir de 3 500 habitants.', sansF.map(nomme)); if (fausses.length) dit('fctx', 'ko', pl(fausses.length, 'code de fonction inconnu', 'codes de fonction inconnus'), 'Codes absents de la nomenclature M57 : ' + fausses.slice(0, 20).join(', ') + '.'); if (!sansF.length && !fausses.length) dit('fct', 'ok', 'Chaque ligne a sa fonction', pl(new Set(M.map(x => x.fonction).filter(Boolean)).size, 'fonction.', 'fonctions.')); }
     else if (plan === 'D') dit('fct', 'avis', 'Présentation sans les fonctions', 'Elle est obligatoire à partir de 3 500 habitants.');
-    // dette : le capital remboursé par des ressources propres (art. L1612-4), sur les comptes que l'on sait classer
-    if (o.doc !== 'dm') { const cap = somme(M, x => x.sens === 'D' && !x.typ && /^(?:163|164(?!49)|167|168)/.test(x.compte)), propres = somme(M, x => x.sens === 'R' && x.sec === 'investissement' && (x.compte === '021' || x.chapitre === '021' || x.compte === '024' || /^102/.test(x.compte) && !x.typ || /^(?:28|29|39|15|481)/.test(x.compte) && x.typ === 2)) - somme(M, x => x.sens === 'D' && x.sec === 'investissement' && !x.typ && /^10/.test(x.compte)) + Math.max(0, somme(M, x => x.sens === 'R' && /^(?:1068|001)$/.test(x.compte)) - somme(M, x => x.sens === 'D' && x.compte === '001'));
-      if (cap) dit('dette', propres >= cap ? 'ok' : 'avis', propres >= cap ? 'Le capital de la dette est couvert par des ressources propres' : 'Le capital de la dette semble dépasser les ressources propres', euros(cap) + ' à rembourser, ' + euros(propres) + ' de virement, amortissements, FCTVA, taxe d’aménagement, cessions et excédent reporté.' + (propres >= cap ? '' : ' Un emprunt ne peut pas rembourser un emprunt : à vérifier.')); }
+    // dette : le capital remboursé par des ressources propres (art. L1612-4), calculé comme l'annexe C1 du budget M57 (RG-141)
+    if (o.doc !== 'dm') { const c = couverture(M), bon = c.solde >= 0 || c.solde + c.disponible >= 0;
+      if (c.capital) dit('dette', bon ? 'ok' : 'avis', bon ? 'Le capital de la dette est couvert par des ressources propres' : 'Le capital de la dette semble dépasser les ressources propres', euros(c.aCouvrir) + ' à couvrir, ' + euros(c.propres) + ' de ressources propres de l’année' + (c.solde < 0 && c.disponible ? ', plus ' + euros(c.disponible) + ' disponibles des années d’avant' : '') + '.' + (bon ? '' : ' Un emprunt ne peut pas rembourser un emprunt : à vérifier, puis comparer à l’annexe C1 du budget.'),
+        bon ? [] : ['À couvrir : capital de la dette ' + euros(c.capital) + (c.deduire ? ', reversements et reprises ' + euros(c.deduire) : ''), 'Ressources propres : virement, amortissements, FCTVA, taxe d’aménagement, cessions, remboursements de prêts', 'Années d’avant : ' + (c.anterieur > 0 ? euros(c.anterieur) + ' une fois payés le déficit et les restes à réaliser' : 'rien de disponible, une fois payés le déficit et les restes à réaliser')]); }
     if (o.parFonction) dit('vote', 'ko', 'Budget voté par fonction', 'Départements, régions et quelques grandes collectivités votent par fonction. Ce fichier est fait pour un vote par nature : garder le logiciel financier.');
     if (o.operations) dit('ope', 'avis', 'Budget voté avec des opérations d’équipement', 'Le fichier ne les porte pas : les ajouter dans TotEM, ou garder le fichier du logiciel financier.');
     const tp = M.filter(x => { const t = tiers(x.compte, plan, an); return t && t.numero === '0'; }); if (tp.length) dit('tiers', 'avis', pl(tp.length, 'opération pour un tiers', 'opérations pour un tiers') + ' sans numéro', 'Travaux pour le compte d’un propriétaire ou d’une autre collectivité : ajouter le numéro et le nom de l’opération dans TotEM.', tp.map(nomme));
@@ -4915,7 +4930,7 @@ window.CB_PLAN_PREF = {"exercices":[2026,2027],"plans":["A","D"],"usages":["DR",
     const v = n => { const m = new RegExp('<' + n + '\\b[^>]*?\\bV\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')').exec(x); return m ? de(m[1] != null ? m[1] : m[2]).trim() : ''; }, no = v('Nomenclature');
     return { collectivite: v('LibelleColl'), siret: v('IdColl') || v('IdEtab'), poste: v('IdPost'), nomPoste: v('LibellePoste'), natCEPL: v('NatCEPL'), departement: v('Departement'), budget: v('LibelleEtab'), siretBudget: v('IdEtab'), insee: v('CodInseeColl'), codColl: v('CodColl'), codBud: v('CodBud'), plan: /M57_A/.test(no) ? 'A' : /M57/.test(no) ? 'D' : '', annexe: v('CodTypBud') === 'A', siretPrincipal: v('IdEtabPal'), fonctions: v('NatFonc') ? v('NatFonc') !== '1' : null, parFonction: v('NatFonc') === '2', operations: v('OpeEquip') === 'true' };
   }
-  return { SCHEMA, charger, remplacer, paire, etatCompte, tiers, repartir, lignes, parSection, virementEquilibre, devinerPlan, verifier, manque, siretBon, ecrire, lireEntete, euros, dernierPlan };
+  return { SCHEMA, charger, remplacer, paire, etatCompte, tiers, repartir, lignes, parSection, virementEquilibre, couverture, devinerPlan, verifier, manque, siretBon, ecrire, lireEntete, euros, dernierPlan };
 });
 </script>
 <script>
@@ -5280,6 +5295,7 @@ window.CB_EPCI_DEP = {"200006682":["21","71"],"200030435":["32","40"],"200030526
       faire: [
         { t: 'Équilibrer le fonctionnement et l’investissement, chacun de son côté.', ref: 'L1612-4', p: 'la section de fonctionnement et la section d\'investissement sont respectivement votées en équilibre' },
         { t: 'Vérifier que les ressources propres couvrent le capital des emprunts à rembourser.', ref: 'L1612-4', p: 'fournit des ressources suffisantes pour couvrir le remboursement en capital des annuités d\'emprunt' },
+        { t: 'Lire l’annexe C1 du budget : elle fait ce calcul, compte par compte. L’outil fait le même dans « Le fichier de la préfecture ».' },
         { t: 'En cas de doute, appeler le conseiller aux décideurs locaux avant le vote : ensuite, le préfet peut saisir la chambre régionale des comptes.', ref: 'L1612-5', p: 'n\'est pas voté en équilibre réel, la chambre régionale des comptes, saisie par le représentant de l\'Etat' }],
       aller: ['bp', 'Voir le budget suivant'] },
     { id: 'retard-vote', q: 'Le budget ne sera pas voté à temps', mots: '15 avril 30 avril retard vote prefet date limite',
@@ -6342,7 +6358,7 @@ window.CB_TUTO = function (APP) {
 (function () {
   'use strict';
   const C = window.Coeur;
-  const APP_VERSION = '2.2.4';
+  const APP_VERSION = '2.2.5';
   // Deux outils fabriqués à partir des mêmes sources (RG-23) : « Suivi 2026 et BP 2027 » (requête de l'année N, BP N+1 en
   // préparation) et « Suivi 2027 et BP 2028 » (même outil, une année plus tard : suivi 2027, DM 2027, préparation du BP 2028).
   const PROFIL = window.CB_PROFIL || { id: 'cycle-budgetaire', nom: 'Cycle budgétaire', ns: 'cb-' };
@@ -8805,7 +8821,7 @@ window.CB_TUTO = function (APP) {
   const noteFl = B => (B.aCompleter ? B.aCompleter + ' ligne' + (B.aCompleter > 1 ? 's' : '') + ' sans montant ' + Np() + ' : le voté ' + Nn() + ' y est repris. ' : '') + 'La largeur suit le montant, à la même échelle du haut en bas. Opérations réelles de l’année, sans les écritures d’ordre.' + (B.flou > 100 ? ' Le fichier ne détaille pas le chapitre 10 : s’il contient des réserves (compte 1068), elles sont comptées ici comme une recette.' : '') +
     (Math.abs(B.solde) > 100 && !Object.values(etatFl().aj).some(Boolean) ? ' ' + solde(B) : '');
   /* RG-140 : le solde du schéma est la variation du fonds de roulement ; les réserves reprises au budget sont dites à part */
-  const solde = B => 'Recettes moins dépenses de l’année : ' + (B.solde > 0 ? '+' : '') + Mf(B.solde) + '. C’est la variation du fonds de roulement' + (B.mes === 'vo' || B.mes === 'es' ? ' prévue' : B.mes === 're' ? ' à cette date' : '') + '. ' +
+  const solde = B => 'Recettes moins dépenses de l’année : ' + (B.solde > 0 ? '+' : '') + Mf(B.solde) + '. C’est la variation du fonds de roulement' + (B.mes === 'vo' || B.mes === 'es' ? ' prévue' : B.mes === 're' ? ' à cette date' : '') + '. ' + (Math.abs(B.provisions) > 100 ? 'Provisions comprises : ' + (B.provisions > 0 ? '+' : '') + Mf(B.provisions) + '. Les comptes publiés par l’État les laissent de côté. ' : '') +
     (B.solde < 0 ? (B.clos ? 'Cette somme est prise sur les réserves des années d’avant.' : B.reserves > 0 ? Mf(Math.min(B.reserves, -B.solde)) + ' sont pris sur les réserves des années d’avant (résultats reportés, compte 1068) : un stock, pas une recette de l’année.' : '') : B.clos ? 'Les réserves augmentent d’autant.' : B.reserves < 0 ? Mf(Math.min(-B.reserves, B.solde)) + ' comblent le déficit des années d’avant.' : '') +
     (B.manque > 100 ? ' Il manque ' + Mf(B.manque) + ' : ' + (B.mes === 'es' ? 'à couvrir par le résultat ' + Nn() + ', un emprunt ou des dépenses en moins.' : 'le fichier ne contient peut-être pas les résultats reportés (001 et 002).') : B.sansEmploi > 100 ? ' Il reste ' + Mf(B.sansEmploi) + ' sans emploi : à vérifier avant le vote.' : '');
   function tableFl(B) {

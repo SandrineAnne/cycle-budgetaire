@@ -67,3 +67,16 @@ test('RG-140, au hasard : rien ne se perd entre l’année, les réserves et ce 
     const C = FL.calculer(L, lire, { clos: true }), Q = FL.tracer(C, { W: 900 }); assert.equal(S(Q, 'manque'), 0); assert.equal(S(Q, 'reserve') - S(Q, 'reste'), -C.solde);
   }
 });
+test('RG-140, vrais comptes du Loiret : le solde, hors provisions, est la variation du fonds de roulement publiée', async () => {
+  const fs = require('fs'), path = require('path'), O = require('../src/coeur/officiel.js'), plan = require('../src/reglages/plan-m57.json'), w = {};
+  new Function('window', fs.readFileSync(path.join(__dirname, '..', 'donnees', '45.js'), 'utf8'))(w);   // nosec : fichier du dépôt
+  const P = await O.ouvrirPaquet(w.CB_PAQUETS['45']); let n = 0, juste = 0, avant = 0;
+  for (const c of P.c) {
+    const o = O.deplier(P, c[0]), f = o.agregats && o.agregats['Fonds de roulement']; if (!f || f[2025] == null || f[2024] == null || !/^M57/.test(o.nomen || '')) continue;
+    const ex = O.enExtraction(o, C, plan); if (ex.N !== 2025) continue; const reg = C.reglagesGeneriques(ex, 'chapitre', ex.collectivite), L = C.construire(ex, C.migrerReglages(reg, reg)).lignes;
+    const B = FL.calculer(L, x => ({ D: x.m.D.re, R: x.m.R.re }), { clos: true }), publie = f[2025] - f[2024], pres = v => Math.abs(v / 100 - publie) <= Math.max(5, B.tFR / 1e5);
+    const r1068 = L.reduce((a, x) => a + (/^1068/.test(String(x.nat || x.cpt || '')) ? (x.m.R.re || 0) - (x.m.D.re || 0) : 0), 0);
+    n++; if (pres(B.solde - B.provisions)) juste++; if (pres(B.solde - B.provisions + r1068)) avant++;
+  }
+  assert.ok(n > 400, n + ' collectivités'); assert.ok(juste / n > .9, juste + ' sur ' + n); assert.ok(avant / n < .5, 'avec les réserves en recettes, le solde ne veut plus rien dire : ' + avant);
+});
