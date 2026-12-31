@@ -2,9 +2,18 @@
 
 # Cycle budgétaire
 
+<p align="center">
+<a href="https://sandrineanne.github.io/cycle-budgetaire/"><img src="https://sandrineanne.github.io/images/boutons/ouvrir.png" width="205" alt="Ouvrir l'outil, sans compte"></a>
+<a href="https://sandrineanne.github.io/#telecharger-cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/telecharger.png" width="205" alt="Télécharger, pour s'en servir sans internet"></a>
+<a href="https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/mettre-a-jour.png" width="205" alt="Mettre à jour, pas à pas, sans rien casser"></a>
+<a href="https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire"><img src="https://sandrineanne.github.io/images/boutons/aide.png" width="205" alt="Poser une question sur une carte postale"></a>
+</p>
+
+<p align="center"><b>Première visite ici ?</b> Rien à comprendre, rien à casser, pas de compte à créer. <a href="https://sandrineanne.github.io/premiere-visite/">GitHub, en deux minutes</a></p>
+
 **Novembre. La chaudière de l'école lâche. Reste-t-il de quoi la réparer ?** Dans une petite collectivité, la réponse est dans un tableau de deux cents lignes. Cet outil la donne en une phrase. Il aide aussi à préparer le budget suivant, les documents du conseil et les années jusqu'en 2029.
 
-[**Ouvrir l'outil**](https://sandrineanne.github.io/cycle-budgetaire/) · [Le télécharger](https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire) · [Ce qui a changé](CHANGELOG.md)
+[Ce qui a changé, version par version](CHANGELOG.md)
 
 Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
