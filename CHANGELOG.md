@@ -1,5 +1,12 @@
 # Journal des versions
 
+## [2.2.6] — 2026-12-31
+**Nouveau**
+- **Mettre à jour sans crainte** : un lien en bas de l'outil dit si le fichier téléchargé est à jour, et une page explique comment le remplacer, pas à pas, sans perdre son travail. Rien ne part tout seul : il faut cliquer.
+
+**Inchangé**
+- Aucun calcul. Un budget enregistré avant s'ouvre sans rien faire.
+
 ## [2.2.5] — 2026-12-31
 L'outil est passé au contrôle : maquettes officielles 2026, avis de chambres régionales des comptes, vrais budgets votés.
 

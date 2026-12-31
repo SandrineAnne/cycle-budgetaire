@@ -4,7 +4,7 @@
 
 **Novembre. La chaudière de l'école lâche. Reste-t-il de quoi la réparer ?** Dans une petite collectivité, la réponse est dans un tableau de deux cents lignes. Cet outil la donne en une phrase. Il aide aussi à préparer le budget suivant, les documents du conseil et les années jusqu'en 2029.
 
-[**Ouvrir l'outil**](https://sandrineanne.github.io/cycle-budgetaire/) · [Le télécharger](https://github.com/SandrineAnne/cycle-budgetaire/releases/latest) · [Ce qui a changé](CHANGELOG.md)
+[**Ouvrir l'outil**](https://sandrineanne.github.io/cycle-budgetaire/) · [Le télécharger](https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire) · [Ce qui a changé](CHANGELOG.md)
 
 Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalités et les syndicats, en nomenclature M57.
 
@@ -12,9 +12,11 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 >
 > Un défaut, une idée ? [Écrire une carte postale](https://sandrineanne.github.io/ecrire/?outil=cycle-budgetaire), sans compte, ou [ouvrir un ticket](https://github.com/SandrineAnne/cycle-budgetaire/issues) (compte GitHub gratuit nécessaire) : une correction peut arriver le jour même. [Ce que veut dire cet état](https://sandrineanne.github.io/#ou-en-sont-les-outils).
 >
+> **Déjà téléchargé ?** [Le mettre à jour, pas à pas](https://sandrineanne.github.io/mettre-a-jour/#cycle-budgetaire). Rien d'urgent, rien à casser : l'ancien fichier reste là, et le travail se garde.
+>
 > **DSI, OPSN, intercommunalité ?** [L'installer chez soi, ou le refaire à son nom](https://sandrineanne.github.io/reprendre/#cycle-budgetaire).
 
-<img alt="Version" src="https://img.shields.io/badge/version-2.2.5-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
+<img alt="Version" src="https://img.shields.io/badge/version-2.2.6-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
 
