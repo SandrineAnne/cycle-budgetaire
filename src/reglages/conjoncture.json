@@ -59,7 +59,7 @@
   },
   "dmto": {
    "2026": 1,
-   "2027": 3
+   "2027": -5.5
   },
   "tva": {
    "2026": 0.5,
@@ -188,7 +188,13 @@
    "id": "resf",
    "titre": "Rapport économique, social et financier du projet de loi de finances 2027",
    "url": "",
-   "dit": "Droits de mutation : + 1 % en 2026, + 3 % en 2027. Dépenses de fonctionnement des collectivités : + 1,7 % en 2027."
+   "dit": "Droits de mutation : + 1 % en 2026. Dépenses de fonctionnement des collectivités : + 1,7 % en 2027."
+  },
+  {
+   "id": "hcfp",
+   "titre": "Haut Conseil des finances publiques, avis n° 2026-7 du 17 décembre 2026",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055298642",
+   "dit": "Droits de mutation en 2027 : la prévision de l’État baisse de 1,7 Md€, à 17 Md€. Soit environ − 5,5 % sur un an, au lieu de + 3 % prévus en octobre."
   },
   {
    "id": "lbp",

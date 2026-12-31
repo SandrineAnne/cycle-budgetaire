@@ -26,7 +26,7 @@ test('RG-110 : les groupes de collectivités comparables', () => {
 });
 test('RG-111 : les taux suivent la règle écrite', () => {
   assert.equal(H.bases(J, 'prevu', 2026), .8); assert.equal(H.bases(J, 'prevu', 2027), 3.1); assert.equal(H.bases(J, 'prevu', 2028), 2.5); assert.equal(H.bases(J, 'prevu', 2029), 2); assert.equal(H.bases(J, 'choc', 2027), 3.1, 'la hausse de 2027 est déjà fixée'); assert.equal(H.bases(J, 'choc', 2028), 4.6);
-  assert.equal(H.tva(J, 'prevu', 2028), .5); assert.equal(H.tva(J, 'choc', 2028), 0, 'jamais de baisse'); assert.equal(H.dmto(J, 'prevu', 2027), 3); assert.equal(H.dmto(J, 'choc', 2027), -.8);
+  assert.equal(H.tva(J, 'prevu', 2028), .5); assert.equal(H.tva(J, 'choc', 2028), 0, 'jamais de baisse'); assert.equal(H.dmto(J, 'prevu', 2027), -5.5, 'prévision de l’État révisée le 17 décembre 2026'); assert.equal(H.dmto(J, 'choc', 2027), -5.5, 'jamais mieux que le scénario central');
   const e = J.mesures.ecarts.c10000; pres(H.tauxPoste(J, 'prevu', 'achats', 2027, 'c10000', 0), 2.9 + e.achats); pres(H.tauxPoste(J, 'prevu', 'personnel', 2028, 'c10000', .4), e.personnel + 1.2); pres(H.tauxPoste(J, 'prevu', 'personnel', 2029, 'c10000', .4), e.personnel, 'plus de hausse CNRACL en 2029'); assert.equal(H.tauxPoste(J, 'prevu', 'fiscrev', 2028, 'c10000', 0), 0);
 });
 test('RG-111 : les hypothèses sont complètes et datées', () => {

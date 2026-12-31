@@ -14,7 +14,7 @@
     impots: ['R', 'Impôts locaux', 'La hausse des bases décidée chaque année par la loi. Taux inchangés, aucune construction nouvelle.'],
     fiscrev: ['R', 'Attribution de compensation et autres reversements reçus', 'Montants fixes.'],
     tva: ['R', 'Part de TVA', 'La TVA de l’année d’avant, moins la hausse des prix. La loi ne l’a voté que pour 2027. À partir de 2028, rien n’est décidé : l’outil garde la même règle, par prudence. Sans elle, cette recette suivrait aussi les prix.'],
-    dmto: ['R', 'Droits de mutation (ventes de logements)', 'La prévision de l’État pour 2026 et 2027, puis la croissance.'],
+    dmto: ['R', 'Droits de mutation (ventes de logements)', 'La prévision de l’État : une baisse en 2027, d’après sa révision de décembre. Puis la croissance.'],
     taxes: ['R', 'Autres taxes', 'La hausse des prix.'],
     dgf: ['R', 'Dotation de l’État (DGF)', 'Le montant notifié en 2026, puis le rythme constaté pour les collectivités de même taille.'],
     aides: ['R', 'Compensations, aides de l’État, de la région et du département', 'Montants fixes.'],
@@ -76,7 +76,7 @@
   const v = (o, a) => o && o[a] != null ? o[a] : null;
   function bases(J, sc, a) { const k = v(J.connu.bases, a); if (k != null) return k; const p = J.scenarios[sc].prix; return Math.round((p[a - 1] + p[a]) / 2 * 10) / 10; }   // la loi retient la hausse des prix de novembre à novembre
   function tva(J, sc, a) { const k = v(J.connu.tva, a); return k != null ? k : Math.max(0, J.scenarios[sc].croissance[a - 1]); }
-  function dmto(J, sc, a) { const k = v(J.connu.dmto, a), c = J.scenarios[sc].croissance[a]; return k != null && (sc === 'prevu' || a <= 2026) ? k : c; }
+  function dmto(J, sc, a) { const k = v(J.connu.dmto, a), c = J.scenarios[sc].croissance[a]; return k == null ? c : sc === 'prevu' || a <= 2026 ? k : Math.min(k, c); }   // un scénario moins favorable n'est jamais meilleur que le central
   /* part : poids du traitement des titulaires dans le personnel (la cotisation CNRACL ne porte que sur lui) */
   function tauxPoste(J, sc, k, a, g, part) {
     const S = J.scenarios[sc], E = (J.mesures && J.mesures.ecarts[g]) || {}, prix = S.prix[a], e = n => E[n] || 0;

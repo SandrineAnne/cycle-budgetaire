@@ -1,5 +1,12 @@
 # Journal des versions
 
+## [2.2.4] — 2026-12-31
+**Corrigé**
+- **« Jusqu'en 2029 », droits de mutation** : l'outil comptait + 3 % en 2027, la prévision de l'État en octobre. L'État l'a abaissée en décembre, à 17 Md€. L'outil compte maintenant − 5,5 %. Un scénario moins favorable n'est jamais meilleur que le scénario central.
+
+**Nouveau**
+- En bas de l'outil : trois précautions avant de s'en servir au travail, et les mentions légales. Demandé par un utilisateur.
+
 ## [2.2.3] — 2026-12-31
 Un professionnel des finances locales a écrit à l'atelier. Ses deux remarques étaient justes. Les autres fiches ont été relues dans la foulée, article par article.
 
