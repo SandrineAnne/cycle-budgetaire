@@ -1,4 +1,4 @@
-# Cycle budgétaire : règles de la version 2.2.2
+# Cycle budgétaire : règles de la version 2.2.3
 
 **Besoin.** Une petite collectivité doit savoir, en cours d'année, si elle peut encore dépenser et si son budget tiendra.
 **Pour qui.** Secrétaires généraux de mairie, élus, agents des finances. Communes, intercommunalités, syndicats, en M57.
@@ -18,7 +18,7 @@ Les règles RG-01 à RG-42 (import, préparation du budget, documents, contrôle
 | RG-63 | Réponses possibles : tient, tient avec un chapitre à surveiller, ne tient pas, chapitre dépassé, pas encore d'exécution. Un écart sous 500 € ou 1 % ne déclenche rien | Choix de l'outil |
 | RG-64 | À regarder, du plus grave au moins grave : chapitres dépassés ou tendus, recettes en retard de 30 points, projets sans engagement après la mi-année, lignes dépassées dans un chapitre qui suffit | Choix de l'outil |
 | RG-65 | Une dépense écrite en mots ordinaires donne un montant et cinq lignes au plus, par mots-clés. L'agent peut toujours changer | Aucune IA |
-| RG-66 | Ordre des solutions : ligne, chapitre, virement, décision modificative. Virement : 7,5 % au plus des dépenses réelles de la section, seulement si le conseil l'a délégué, jamais pour le personnel | CGCT, L1612-28 |
+| RG-66 | Ordre des solutions, dans l'outil et dans les fiches : ligne, chapitre, virement, décision modificative. Une autorisation « dépenses imprévues » ne contient pas de crédits (R1612-61) : elle vient après le virement et ne le remplace pas. Virement : 7,5 % au plus des dépenses réelles de la section, seulement si le conseil l'a délégué, jamais pour le personnel | CGCT, L1612-28 |
 | RG-67 | Avant le vote : le quart des crédits d'investissement ouverts l'année d'avant, hors dette. Les restes à réaliser repris sont exclus et les décisions modificatives incluses, selon les fiches de préfectures. Arrondi à l'euro inférieur | CGCT, L1612-1 |
 | RG-68 | Restes à réaliser : dépenses engagées non mandatées. Les recettes sont proposées, l'agent coche celles qui sont certaines | CGCT, R1612-52 et R1612-64 |
 | RG-69 | Dates : 31 décembre, 21 et 31 janvier, 15 avril (30 avril l'année d'un renouvellement), 30 juin ; dix semaines et douze jours avant le vote | CGCT, L1612-2, L1612-11, L1612-12, L1612-26 |
@@ -84,7 +84,8 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | Règle | Énoncé |
 |---|---|
 | RG-87 | Un courant par chapitre, le reste dans « Autres ». La somme des courants est la somme des lignes |
-| RG-88 | Ce qui reste pour investir = recettes moins dépenses de fonctionnement, opérations réelles, résultat reporté compris |
+| RG-88 | Ce qui reste pour investir = recettes moins dépenses de fonctionnement de l'année, opérations réelles |
+| RG-140 | Les réserves sont un stock, pas une recette : résultats reportés (001, 002) et compte 1068 n'entrent dans aucun total. Le solde du schéma est la variation du fonds de roulement. Négatif, il est pris sur les réserves reprises au budget, dessinées à part ; au-delà, il manque. Des comptes clos : tout le prélèvement est pris sur les réserves |
 | RG-89 | Ce qui manque ou reste sans emploi est un courant à part, jamais caché |
 | RG-90 | La largeur est proportionnelle au montant, à la même échelle du haut en bas |
 | RG-91 | « Et si… ? » : de −30 à +30 % sur un courant. Rien n'est enregistré |
@@ -110,7 +111,7 @@ Résultats reportés (001, 002) et virements (021, 023) : hors des tableaux, mê
 | RG-108 | Chaque compte de fonctionnement va dans un poste, et chaque poste suit une règle simple, écrite à l'écran. Provisions exclues, reversements et remboursements déduits, ventes de biens en investissement, comme l'Observatoire |
 | RG-109 | Le départ est la dernière année entière réalisée, jamais un budget voté. Dette et réserve : comptes officiels, prolongées d'un an si le fichier est plus récent, ou saisies |
 | RG-110 | Neuf groupes comparables : sept tailles de communes, intercommunalités, syndicats |
-| RG-111 | Taux d'une année : prix (trois scénarios de la Banque de France), hausse légale des bases, croissance, cotisation de retraite, et écart mesuré de 2018 à 2025 dans le groupe. Tout taux se remplace |
+| RG-111 | Taux d'une année : prix (trois scénarios de la Banque de France), hausse légale des bases, croissance, cotisation de retraite, et écart mesuré de 2018 à 2025 dans le groupe. Part de TVA : la hausse des prix en est retirée ; la loi ne le prévoit que pour 2027 (loi n° 2026-1330, art. 108), l'outil le prolonge par prudence et le dit. Tout taux se remplace |
 | RG-112 | Investissement courant : moyenne des six dernières années, aux prix de chaque année. Une aide exceptionnelle y est comprise |
 | RG-113 | Un projet se paie sur la réserve, sans descendre sous trois mois de dépenses, puis par l'emprunt. Le FCTVA d'un projet revient la même année, l'année suivante ou deux ans après, au choix de la collectivité, qui vaut pour tous ses projets (CGCT L1615-6, II). Sans réponse : l'année suivante, cas des communautés de communes et d'agglomération et des signataires des conventions de 2009 et 2010 ; pour les communautés de communes et d'agglomération, aucun FCTVA courant en 2026 |
 | RG-114 | Fourchette : la moitié des collectivités du groupe est restée dedans quand la méthode a été rejouée sur le passé ([essai](docs/essai-sur-le-passe.md)) |

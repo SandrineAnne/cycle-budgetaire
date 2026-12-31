@@ -13,7 +13,7 @@
   const POSTES = {
     impots: ['R', 'Impôts locaux', 'La hausse des bases décidée chaque année par la loi. Taux inchangés, aucune construction nouvelle.'],
     fiscrev: ['R', 'Attribution de compensation et autres reversements reçus', 'Montants fixes.'],
-    tva: ['R', 'Part de TVA', 'La TVA de l’année d’avant, dont l’État retire la hausse des prix.'],
+    tva: ['R', 'Part de TVA', 'La TVA de l’année d’avant, moins la hausse des prix. La loi ne l’a voté que pour 2027. À partir de 2028, rien n’est décidé : l’outil garde la même règle, par prudence. Sans elle, cette recette suivrait aussi les prix.'],
     dmto: ['R', 'Droits de mutation (ventes de logements)', 'La prévision de l’État pour 2026 et 2027, puis la croissance.'],
     taxes: ['R', 'Autres taxes', 'La hausse des prix.'],
     dgf: ['R', 'Dotation de l’État (DGF)', 'Le montant notifié en 2026, puis le rythme constaté pour les collectivités de même taille.'],

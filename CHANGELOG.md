@@ -1,5 +1,22 @@
 # Journal des versions
 
+## [2.2.3] — 2026-12-31
+Un professionnel des finances locales a écrit à l'atelier. Ses deux remarques étaient justes. Les autres fiches ont été relues dans la foulée, article par article.
+
+**Corrigé après son message**
+- **« Une grosse dépense imprévue tombe »** : le virement entre chapitres passe en premier. L'autorisation « dépenses imprévues » vient après, et ne le remplace pas : elle ne contient pas de crédits (CGCT, R1612-61).
+- **Le fleuve du budget ne compte plus les réserves comme une recette.** Les résultats reportés (001, 002) et l'excédent capitalisé (compte 1068) sont un stock. Ce qui est pris dessus est dessiné à part, en violet. Le solde du dessin est maintenant la variation du fonds de roulement, et l'écran l'écrit. Sur la commune d'exemple, « ce qui reste pour investir » passe de 83 500 € à 51 500 €.
+
+**Corrigé en relisant le reste**
+- « Une facture est due, mais il n'y a pas de crédits » : le virement passe aussi avant la décision modificative.
+- « Une facture de décembre arrive en janvier » : le rattachement à l'année qui finit manquait.
+- « Que faire du résultat ? » : l'ordre d'affectation est écrit. D'abord le besoin de l'investissement (R1612-53).
+- « Il faut investir avant le vote » : le cas des autorisations de programme déjà ouvertes, un tiers par chapitre (L1612-1).
+- « Jusqu'en 2029 » : la loi ne retire la hausse des prix de la part de TVA que pour 2027. L'outil garde cette règle après, par prudence. Il le dit maintenant.
+
+**Inchangé**
+- Aucun autre calcul. Un budget enregistré avant s'ouvre sans rien faire.
+
 ## [2.2.2] — 2026-12-31
 La loi de finances 2027 est publiée au Journal officiel (n° 2026-1330). « Jusqu'en 2029 » compte deux choses de plus.
 

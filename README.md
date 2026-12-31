@@ -1,4 +1,4 @@
-[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ». Le budget devient ensuite un fleuve, puis une présentation plein écran : « Il reste 83 500 € pour investir ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
+[![L'entrée de l'outil : la carte de France des communes, sous l'eau. On écrit « tigy », la carte plonge vers la commune et ses comptes de 2018 à 2025 apparaissent. Puis, sur une commune inventée : « Oui, le budget tient », et des vases plus ou moins remplis, un par chapitre. On écrit « réparer la chaudière de l'école, 4 500 € » : l'outil répond « Oui, grâce au chapitre ». Le budget devient ensuite un fleuve, puis une présentation plein écran : « Il reste 51 500 € pour investir ».](docs/captures/banniere-animee.webp)](https://sandrineanne.github.io/cycle-budgetaire/)
 
 # Cycle budgétaire
 
@@ -14,7 +14,7 @@ Gratuit. Sans compte. Rien n'est envoyé. Pour les communes, les intercommunalit
 >
 > **DSI, OPSN, intercommunalité ?** [L'installer chez soi, ou le refaire à son nom](https://sandrineanne.github.io/reprendre/#cycle-budgetaire).
 
-<img alt="Version" src="https://img.shields.io/badge/version-2.2.2-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
+<img alt="Version" src="https://img.shields.io/badge/version-2.2.3-1f7d9a"> <img alt="Licence EUPL 1.2" src="https://img.shields.io/badge/licence-EUPL%201.2-0b2f3d"> [![Tests](https://github.com/SandrineAnne/cycle-budgetaire/actions/workflows/tests.yml/badge.svg)](tests/reference/README.md)
 
 ---
 
@@ -52,9 +52,9 @@ On écrit « réparer la chaudière de l'école, 4 500 € ». L'outil trouve la
 
 ### 3. D'où vient l'argent ?
 
-Le budget devient un fleuve. Chaque courant est large comme son montant. En doré : **ce qui reste pour investir**.
+Le budget devient un fleuve. Chaque courant est large comme son montant. En doré : **ce qui reste pour investir**. En violet : ce qui est pris sur les réserves des années d'avant. Ce n'est pas une recette, et le solde du dessin donne donc la variation du fonds de roulement.
 
-![Le fleuve du budget d'une commune inventée : les impôts, les dotations et les taxes entrent à gauche ; le personnel et les achats sortent à droite ; un courant doré continue vers l'investissement.](docs/captures/fleuve.jpg)
+![Le fleuve du budget d'une commune inventée : le personnel et les achats sortent à droite ; un courant doré continue vers l'investissement, où entrent les emprunts, les subventions et, en violet, 50 000 € pris sur les réserves.](docs/captures/fleuve.jpg)
 
 Un curseur répond aux « et si ? » : personnel à +3 %, impôts à −2 %. Le fleuve bouge, la phrase aussi. Il s'imprime, ou s'enregistre en image pour le bulletin municipal.
 
@@ -92,7 +92,7 @@ Une ligne dépassée, une facture de décembre en janvier, un compte vide, une s
 
 **À l'écran, le mode conseil** : une phrase par scène, en plein écran. Les flèches ou la télécommande suffisent.
 
-![Le mode conseil : « Il reste 83 500 € pour investir », et le courant doré qui traverse l'écran.](docs/captures/conseil.jpg)
+![Le mode conseil : « Il reste 51 500 € pour investir », et le courant doré qui traverse l'écran.](docs/captures/conseil.jpg)
 
 **Sur papier** : le point budget sur une page, la synthèse recto verso, le fleuve en affiche.
 

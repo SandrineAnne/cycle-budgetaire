@@ -155,3 +155,8 @@ test('RG-80 : le budget à préparer change au lendemain de la date limite de vo
   const a = d => DOS.anneeAPreparer(d, K.limiteVote);
   assert.equal(a('2026-04-30'), 2026); assert.equal(a('2026-05-01'), 2027); assert.equal(a('2026-12-31'), 2027); assert.equal(a('2027-01-01'), 2027); assert.equal(a('2027-04-15'), 2027); assert.equal(a('2027-04-16'), 2028); assert.equal(a('2032-04-30'), 2032);
 });
+test('RG-66 : dans les fiches, le virement passe toujours avant l’autorisation « dépenses imprévues » et avant la décision modificative', () => {
+  const rang = (s, f) => s.faire.findIndex(f), virement = x => x.ref === 'L1612-28' && /virement/.test(x.t), dm = x => /décision modificative/.test(x.t) && x.ref === 'L1612-11';
+  for (const id of ['imprevu', 'facture-due']) { const s = situations.find(x => x.id === id); assert.ok(rang(s, virement) >= 0 && rang(s, virement) < rang(s, dm), id); }
+  const i = situations.find(x => x.id === 'imprevu'); assert.ok(rang(i, virement) < rang(i, x => x.ref === 'L1612-37')); assert.ok(i.faire.some(x => x.ref === 'R1612-61'), 'l’autorisation ne contient pas de crédits');
+});

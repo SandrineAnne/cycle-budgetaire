@@ -1,7 +1,7 @@
 /* ==========================================================================
    Le fleuve du budget — d'où vient l'argent, où il va, ce qui reste pour investir.
    Deux fonctions pures : calculer (les montants) et tracer (le dessin). Sans interface, sans réseau, sans stockage.
-   Montants en centimes entiers. Règles RG-87 à RG-90 de SPEC.md.
+   Montants en centimes entiers. Règles RG-87 à RG-90 et RG-140 de SPEC.md.
    ========================================================================== */
 (function (racine, fabrique) {
   if (typeof module === 'object' && module.exports) module.exports = fabrique();
@@ -12,20 +12,24 @@
   const NOMS = {
     FR: { '002': 'Excédent reporté', '013': 'Remboursements sur salaires', '70': 'Ventes et services', '73': 'Impôts et taxes', '731': 'Impôts locaux', '74': 'Dotations et aides', '75': 'Loyers et autres recettes', '76': 'Produits financiers', '77': 'Recettes spécifiques', '78': 'Reprises sur provisions' },
     FD: { '002': 'Déficit reporté', '011': 'Achats et services', '012': 'Personnel', '014': 'Reversements', '65': 'Subventions et contributions', '66': 'Intérêts des emprunts', '67': 'Dépenses spécifiques', '68': 'Provisions' },
-    IR: { '001': 'Excédent reporté', '024': 'Ventes de biens', '10': 'TVA remboursée et réserves', '13': 'Subventions reçues', '16': 'Emprunts', '27': 'Prêts remboursés' },
+    IR: { '001': 'Excédent reporté', '024': 'Ventes de biens', '10': 'TVA remboursée et taxe d’aménagement', '13': 'Subventions reçues', '16': 'Emprunts', '27': 'Prêts remboursés' },
     ID: { '001': 'Déficit reporté', '10': 'Dotations à rendre', '13': 'Subventions à rendre', '16': 'Dette remboursée', '20': 'Études et logiciels', '204': 'Aides à l’équipement', '21': 'Achats durables', '23': 'Travaux' }
   };
   const MAXI = { FR: 6, FD: 6, IR: 4, ID: 5 };
 
   /* RG-87 : un courant par chapitre, le reste réuni dans « Autres ». Rien n'est perdu : la somme des courants est la somme des lignes.
-     RG-88 : ce qui reste pour investir = recettes de fonctionnement − dépenses de fonctionnement (opérations réelles et résultat reporté).
+     RG-88 : ce qui reste pour investir = recettes de fonctionnement − dépenses de fonctionnement de l'année (opérations réelles).
+     RG-140 : les réserves sont un stock, pas une recette de l'année : résultats reportés (001, 002) et excédent capitalisé (compte 1068) n'entrent dans aucun
+     total. Le solde du schéma est donc la variation du fonds de roulement. S'il est négatif, le prélèvement sur les réserves est dessiné à part.
      RG-89 : ce qui manque ou ce qui n'est pas affecté est un courant à part, jamais caché.
-     lire(l) → { D, R } en centimes ; o.reports → { FR, FD, IR, ID } ; o.ajust → { 'FD|012': 3 } en pour cent. */
+     lire(l) → { D, R } en centimes ; o.reports → { FR, FD, IR, ID } ; o.clos : des comptes, pas un budget ; o.ajust → { 'FD|012': 3 } en pour cent. */
+  const compte = l => String(l.nat || l.cpt || '');
   function calculer(lignes, lire, o) {
     o = o || {}; const G = { FR: new Map(), FD: new Map(), IR: new Map(), ID: new Map() };
     const verser = (g, k, nom, v, id) => { if (!v) return; if (!G[g].has(k)) G[g].set(k, { k: g + '|' + k, code: k, nom: NOMS[g][k] || nom, v0: 0, ids: [], chapitres: [] }); const c = G[g].get(k); c.v0 += v; if (id) c.ids.push(id); };
-    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I'; for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
-    for (const g in o.reports || {}) verser(g, g[0] === 'F' ? '002' : '001', '', o.reports[g]);
+    let stock = 0, flou = 0;                                                       // réserves reprises au budget ; chapitre 10 sans détail de comptes
+    for (const l of lignes) { const m = lire(l), s = l.sec === F ? 'F' : 'I', c = compte(l); if (s === 'I' && /^1068/.test(c)) { stock += (m.R || 0) - (m.D || 0); continue; } if (s === 'I' && l.pol === '10' && c.length < 4) flou += m.R || 0; for (const S of ['D', 'R']) verser(s + S, l.pol || '?', l.polL || 'Chapitre ' + l.pol, m[S] || 0, l.id); }
+    for (const g in o.reports || {}) stock += (g[1] === 'R' ? 1 : -1) * o.reports[g];
     const R = { neg: [] };
     for (const g in G) for (const [k, c] of G[g]) if (c.v0 < 0) {                    // une annulation (montant négatif) change de rive : le total net ne bouge pas
       G[g].delete(k); const h = g[0] + (g[1] === 'D' ? 'R' : 'D'); verser(h, 'net', 'Annulations', -c.v0); G[h].get('net').ids.push(...c.ids); R.neg.push(c.k);
@@ -41,7 +45,9 @@
     }
     R.epargne = R.tFR - R.tFD;
     R.disponible = Math.max(0, R.epargne) + R.tIR;                                 // de quoi investir
-    R.solde = R.tFR + R.tIR - R.tFD - R.tID;                                       // 0 quand le budget est équilibré
+    R.solde = R.tFR + R.tIR - R.tFD - R.tID;                                       // variation du fonds de roulement
+    R.clos = !!o.clos; R.reserves = o.clos ? 0 : stock; R.flou = flou;              // des comptes clos : le prélèvement est un fait, il n'y a rien à couvrir
+    R.manque = o.clos ? 0 : Math.max(0, -(R.solde + stock)); R.sansEmploi = o.clos ? 0 : Math.max(0, R.solde + stock); // 0 et 0 quand le budget est équilibré
     R.recettes = R.FR.length > 0; R.investissement = R.ID.length + R.IR.length > 0;
     return R;
   }
@@ -50,7 +56,7 @@
   function tracer(B, o) {
     const W = o.W, etroit = W < 560, r = etroit ? 8 : 16, ligne = etroit ? 60 : 62, marge = etroit ? Math.round(W * .31) : Math.min(250, Math.round(W * .27)), dev = etroit ? 0 : W * .035;
     const T = Math.min(300, W * .29, 2 * (W / 2 - dev - marge - 10 - r) - 4);       // la place de tourner avant la rive
-    const epF = Math.max(0, B.epargne), manqueF = Math.max(0, -B.epargne), eI = B.disponible - B.tID, manqueI = Math.max(0, -eI), resteI = Math.max(0, eI);
+    const epF = Math.max(0, B.epargne), manqueF = Math.max(0, -B.epargne), passe = Math.max(0, -(B.reserves || 0)), eI = B.disponible - B.tID - passe, manqueI = Math.max(0, -eI), resteI = Math.max(0, eI);
     const max = Math.max(B.tFR + manqueF, B.disponible + manqueI, 1), u = T / max, L = v => v > 0 ? Math.max(1, v * u) : 0, somme = A => A.reduce((a, c) => a + L(c.v), 0), cx = W / 2;
     const P = { W, courants: [], tronc: [], titres: [], phases: {}, u, manqueF, manqueI, resteI };
     const f1 = x => Math.round(x * 10) / 10;
@@ -81,7 +87,9 @@
       const mince = Math.abs(w - w2) < 2 && w < 60;                                  // un filet garde sa largeur même en oblique
       P.tronc.push({ cle: cle || '', w, mince: mince && 'M' + f1((a + b) / 2) + ' ' + f1(y0) + 'C' + f1((a + b) / 2) + ' ' + f1(m) + ' ' + f1((a2 + b2) / 2) + ' ' + f1(m) + ' ' + f1((a2 + b2) / 2) + ' ' + f1(y1), d: 'M' + f1(a) + ' ' + f1(y0) + 'C' + f1(a) + ' ' + f1(m) + ' ' + f1(a2) + ' ' + f1(m) + ' ' + f1(a2) + ' ' + f1(y1) + 'H' + f1(b2) + 'C' + f1(b2) + ' ' + f1(m) + ' ' + f1(b) + ' ' + f1(m) + ' ' + f1(b) + ' ' + f1(y0) + 'Z',
         fils: filets(Math.max(w, w2)).map(t => { const k = t / Math.max(w, w2), p = a + w * k, q = a2 + w2 * k; return 'M' + f1(p) + ' ' + f1(y0) + 'C' + f1(p) + ' ' + f1(m) + ' ' + f1(q) + ' ' + f1(m) + ' ' + f1(q) + ' ' + f1(y1); }) }); };
-    const coude = etroit ? 46 : 74, manque = (g, v) => v > 0 ? [{ k: g + '|manque', code: 'manque', nom: 'Il manque', v, v0: v, ids: [], chapitres: [], manque: true }] : [];
+    const coude = etroit ? 46 : 74, a_part = (g, code, nom, v) => v > 0 ? [{ k: g + '|' + code, code, nom, v, v0: v, ids: [], chapitres: [], [code]: true }] : [];
+    let libre = B.clos ? Infinity : Math.max(0, B.reserves || 0);                   // RG-140 : le besoin se prend d'abord sur les réserves ; au-delà, il manque
+    const manque = (g, v) => { const pris = Math.min(v, libre); libre -= pris; return a_part(g, 'reserve', 'Pris sur les réserves', pris).concat(a_part(g, 'manque', 'Il manque', v - pris)); };
 
     let y0 = y; const srcF = B.FR.concat(manque('FR', manqueF)), usF = B.FD, wF = somme(srcF), wE = L(epF);
     let [a, b] = gauche(srcF, cx + dev + wF / 2); P.phases.sources = [y0, y]; P.titres.push({ cle: 'sources', x: b, cote: 'd', y: y0 });
@@ -90,7 +98,7 @@
     b = droite(usF, a1 + wB, a1, y - 1); P.phases.usages = [y0 - coude * .4, y]; P.titres.push({ cle: 'usages', x: a1, cote: 'g', y: y0 + 10 });
     let fondE = y0 - 1;
     if (B.investissement || epF) {
-      const srcI = B.IR.concat(manque('IR', manqueI)), usI = B.ID.concat(resteI > 0 ? [{ k: 'ID|reste', code: 'reste', nom: 'Reste sans emploi', v: resteI, v0: resteI, ids: [], chapitres: [], reste: true }] : []), wI = somme(srcI) + wE;
+      const srcI = B.IR.concat(manque('IR', manqueI)), usI = B.ID.concat(a_part('ID', 'deficit', 'Déficit passé à combler', passe), a_part('ID', 'reste', B.clos ? 'Mis en réserve' : 'Reste sans emploi', resteI)), wI = somme(srcI) + wE;
       const yE = y + (etroit ? 120 : 130); P.phases.reste = [y - 30, yE + 20];
       if (wE) lit(a1, a1 + wE, fondE, y, a1, a1 + wE, 'epargne');
       P.epargne = { x: a1 + wE, y: y + 26, w: wE };
