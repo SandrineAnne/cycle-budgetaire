@@ -1,6 +1,6 @@
 /* ==========================================================================
    « Jusqu'en 2029 » : ce que deviennent les comptes à décisions inchangées, projets et choix ajoutés un par un
-   Sans interface, sans réseau. Montants en euros. Règles RG-108 à RG-116 de SPEC.md.
+   Sans interface, sans réseau. Montants en euros. Règles RG-108 à RG-116 et RG-130 de SPEC.md.
    Hypothèses : src/reglages/conjoncture.json (sources et dates dedans). Écarts et marges : outils/mesurer_ecarts.js.
    ========================================================================== */
 (function (racine, fabrique) {
@@ -105,12 +105,16 @@
     return { annees: [L[0].an, fin], equipement: Math.max(0, eq), partFctva: Math.min(.25, Math.max(0, fc)), partAides: Math.min(1, ri), autres: k ? au / k : 0 };
   }
 
+  /* RG-130 : prélèvements de 2025 et 2026 (Dilico). 90 % reviennent à la collectivité, étalés par la loi de finances 2027 (art. 174).
+     Les postes concernés gardent un montant fixe : le net de l'année de départ y est donc déjà, chaque année compte l'écart avec lui. */
+  function fluxLissage(J, leve, m, a) { const r = J.connu.lissage && J.connu.lissage[leve]; return !r ? 0 : a === leve ? -m : m * (r[a] || 0); }
+
   /* ---------- RG-113 : la projection ----------
      B : { an, postes, traitement, groupe, serie, dette, remb, interets, reserve, dgf2026 }
-     X : { scenario, projets:[{an, cout, aides, fctva, fonct, emprunt}], connus:[{sens, montant, de, a}], impots:{pct, an}, frein:%, coussin:mois, taux:{poste:{an:%}}, invest:{an:€} } */
+     X : { scenario, projets:[{an, cout, aides, fctva, fonct, emprunt}], tvaDelai:0|1|2, connus:[{sens, montant, de, a} ou {leve:2025|2026, montant}], impots:{pct, an}, frein:%, coussin:mois, taux:{poste:{an:%}}, invest:{an:€} } */
   function projeter(B, X, J) {
     X = X || {}; const sc = X.scenario || 'prevu', fin = J.jusquen, H = B.serie ? habitudes(B.serie, J) : null, S = J.scenarios[sc];
-    const part = B.postes.personnel > 0 ? Math.min(.6, B.traitement / B.postes.personnel) : 0, projets = X.projets || [], connus = X.connus || [], dureeE = X.duree || J.choix.dureeEmprunt, coussin = X.coussin != null ? X.coussin : J.choix.coussin;
+    const part = B.postes.personnel > 0 ? Math.min(.6, B.traitement / B.postes.personnel) : 0, projets = X.projets || [], tvaDelai = X.tvaDelai != null ? X.tvaDelai : 1, connus = X.connus || [], dureeE = X.duree || J.choix.dureeEmprunt, coussin = X.coussin != null ? X.coussin : J.choix.coussin;
     const R = [{ an: B.an, base: true, postes: Object.assign({}, B.postes), taux: {}, rf: total(B.postes, 'R'), df: total(B.postes, 'D'), dette: B.dette, reserve: B.reserve }];
     R[0].eb = R[0].rf - R[0].df;
     let P = Object.assign({}, B.postes), dette0 = B.dette == null ? null : Math.max(0, B.dette), reserve = B.reserve, impotsFaits = false; const prets = [], cumul = { prix: 1 };
@@ -129,7 +133,7 @@
       if (dette0 == null) { N.interets = P.interets; } else { N.interets = dette0 * tauxPaye + prets.reduce((t, p) => t + p.reste * p.taux, 0); if (!(B.interets > 0) && !prets.length) N.interets = P.interets; }
       T.interets = P.interets > 0 ? (N.interets / P.interets - 1) * 100 : 0;
       P = N; const vu = Object.assign({}, N), ligne = { an: a, postes: vu, taux: T, connusR: 0, connusD: 0 };
-      for (const c of connus) if (a >= c.de && a <= (c.a || fin)) ligne[c.sens === 'R' ? 'connusR' : 'connusD'] += c.montant;
+      for (const c of connus) if (c.leve) ligne.connusR += fluxLissage(J, c.leve, c.montant, a) - fluxLissage(J, c.leve, c.montant, B.an); else if (a >= c.de && a <= (c.a || fin)) ligne[c.sens === 'R' ? 'connusR' : 'connusD'] += c.montant;
       for (const p of projets) if (a > p.an && p.fonct) ligne.connusD += p.fonct;
       ligne.rf = total(vu, 'R') + ligne.connusR; ligne.df = total(vu, 'D') + ligne.connusD; ligne.eb = ligne.rf - ligne.df;
       if (dette0 != null) {
@@ -137,9 +141,9 @@
         const r0 = Math.min(dette0, B.remb || 0), r1 = prets.reduce((t, p) => t + Math.min(p.reste, p.part), 0);
         const actif = projets.filter(p => p.an === a), eqP = actif.reduce((t, p) => t + p.cout, 0), eqC = X.invest && X.invest[a] != null ? X.invest[a] : H ? H.equipement * cumul.prix : 0;
         const fr = B.tvaSautee && a === J.connu.fctvaSautee ? 0 : J.connu.fctvaReste[a] != null ? J.connu.fctvaReste[a] : 1;   // une dépense ne donne droit qu'une fois au FCTVA : les dépenses 2025 des CC et CA l'ont eu en 2025
-        // FCTVA d'un projet : versé l'année suivante. Communautés de communes et d'agglomération comprises depuis la loi de finances 2026, art. 130 (CGCT, art. L1615-6)
+        // FCTVA d'un projet : versé la même année, l'année suivante (sans précision) ou deux ans après, selon la collectivité (CGCT, art. L1615-6, II)
         ligne.equipement = eqC + eqP; ligne.projets = eqP; ligne.autres = H ? H.autres : 0;
-        ligne.aides = eqC * (H ? H.partAides + H.partFctva * fr : 0) + actif.reduce((t, p) => t + (p.aides || 0), 0) + projets.filter(p => p.an + 1 === a).reduce((t, p) => t + p.cout * (p.fctva || 0) / 100, 0);
+        ligne.aides = eqC * (H ? H.partAides + H.partFctva * fr : 0) + actif.reduce((t, p) => t + (p.aides || 0), 0) + projets.filter(p => p.an + tvaDelai === a).reduce((t, p) => t + p.cout * (p.fctva || 0) / 100, 0);
         ligne.remb = r0 + r1; ligne.en = ligne.eb - ligne.remb;
         // la réserve sert d'abord, sans descendre sous le coussin de sécurité ; l'emprunt couvre le reste
         const besoin = ligne.equipement + ligne.autres + ligne.remb - ligne.aides - ligne.eb, libre = reserve == null ? 0 : Math.max(0, reserve - coussin / 12 * ligne.df), force = actif.reduce((t, p) => t + (p.emprunt || 0), 0), pris = Math.min(Math.max(0, besoin - force), libre);
@@ -205,5 +209,5 @@
     return { an, postes: b.postes, traitement: b.traitement, groupe: groupe(o ? o.type : type || 'C', o ? o.pop : pop || 1500), serie: serie.concat([point]), dette: point.dette, detteAvant: suit ? p.dette : point.dette, remb, interets: b.postes.interets, reserve: point.fdr, dgf2026: null, fichier: true, tvaSautee: !!(off && off.tvaSautee) };
   }
 
-  return { baseOfficielle, baseFichier, POSTES, poste, baseDe, total, GROUPES, groupe, nomGroupe, bases, tva, dmto, tauxPoste, habitudes, projeter, marge, leviers, pointDeDepart };
+  return { baseOfficielle, baseFichier, POSTES, poste, baseDe, total, GROUPES, groupe, nomGroupe, bases, tva, dmto, tauxPoste, habitudes, fluxLissage, projeter, marge, leviers, pointDeDepart };
 });

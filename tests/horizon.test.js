@@ -1,4 +1,4 @@
-/* RG-108 à RG-116 — « Jusqu'en 2029 ». Comptes officiels publics ; budget d'essai inventé.
+/* RG-108 à RG-116, RG-130 — « Jusqu'en 2029 ». Comptes officiels publics ; budget d'essai inventé.
    Lancer : node --test tests/horizon.test.js */
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
@@ -60,6 +60,17 @@ test('RG-113 : taux d’impôts, frein, taux saisi, montant connu', () => {
 });
 test('RG-113 : communautés de communes et d’agglomération, aucun FCTVA courant en 2026 (loi de finances 2026, art. 130)', () => {
   const h = { serie: [2023, 2024, 2025].map(an => ({ an, rf: 100000, df: 90000, eb: 10000, eq: 20000, ri: 5000, emp: 0, remb: 0, dette: 0, fdr: 1e6, fctva: 2000 })) }, a = H.projeter(Object.assign(base(), h, { an: 2025, groupe: 'epci', dette: 0, reserve: 1e6 }), {}, J).annees, b = H.projeter(Object.assign(base(), h, { an: 2025, groupe: 'epci', dette: 0, reserve: 1e6, tvaSautee: true }), {}, J).annees; pres(a[1].aides - b[1].aides, a[1].equipement * .1, 'une année de FCTVA en moins'); pres(a[2].aides, b[2].aides, '2027 inchangée');
+});
+test('RG-113 : la TVA d’un projet revient la même année, l’année suivante ou deux ans après', () => {
+  const f = d => { const X = { projets: [{ an: 2027, cout: 100000, fctva: 11.404 }] }; if (d != null) X.tvaDelai = d; return H.projeter(base(), X, J).annees.slice(1).map(a => Math.round(a.aides)); };
+  assert.deepEqual(f(0), [11404, 0, 0]); assert.deepEqual(f(1), [0, 11404, 0]); assert.deepEqual(f(2), [0, 0, 11404]); assert.deepEqual(f(), f(1), 'sans réponse : comme avant');
+});
+test('RG-130 : prélèvements de 2025 et 2026, rendus à 90 % jusqu’en 2031 (loi n° 2026-1330, art. 174)', () => {
+  const L = J.connu.lissage, som = o => Object.values(o).reduce((a, b) => a + b, 0); pres(som(L[2025]), .9); pres(som(L[2026]), .9); pres(L[2025][2026], .9 / 3); pres(L[2025][2027], .9 * 2 / 3 / 5); pres(L[2026][2027], .9 / 5); assert.equal(Object.keys(L[2025]).pop(), '2031');
+  const ecart = (an, leve) => { const B = Object.assign(base(), { an }), a = H.projeter(B, {}, J).annees, b = H.projeter(B, { connus: [{ leve, sens: 'R', montant: 10000, de: 0, a: 0 }] }, J).annees; return b.map((x, i) => Math.round(x.rf - a[i].rf)); };
+  assert.deepEqual(ecart(2025, 2025), [0, 13000, 11200, 11200, 11200], 'départ 2025 : le prélèvement est dans les comptes et ne se répète pas');
+  assert.deepEqual(ecart(2026, 2025), [0, -1800, -1800, -1800], 'départ 2026 : 3 000 € reçus en 2026, 1 200 € ensuite');
+  assert.deepEqual(ecart(2025, 2026), [0, -10000, 1800, 1800, 1800]); assert.deepEqual(ecart(2026, 2026), [0, 11800, 11800, 11800]);
 });
 test('RG-114 : la marge vient de l’essai sur le passé et grandit avec la petite taille', () => {
   const m = g => { const x = H.marge(J, g, 3, 100); return x[1] - x[0]; }; assert.ok(m('c200') > m('c2000') && m('c2000') > m('c10000') && m('c10000') > m('cplus')); assert.equal(H.marge(J, 'c200', 0, 100), null);
